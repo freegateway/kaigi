@@ -6,12 +6,20 @@ const net = require('node:net');
 const { spawnSync, execFileSync } = require('node:child_process');
 const { cleanEnvironment } = require('./StartupEnvironment');
 let inspectionStage = 'paths';
-const { diagnose, formatDiagnostic } = require('./StartupDiagnostics');
+const { diagnose, formatDiagnostic, contextualize, at } = require('./StartupDiagnostics');
 let inspectionResource = 'instance paths';
 
 const { noSymlinks, resolvePath, loadInstanceConfiguration } = require('./PathPolicy');
 
+// Only explicitly constructed, bounded public summaries bypass the formatter.
+function publicFailure(message) {
+    const error = Error(message);
+    if (message.length <= 4096 && !/[\0-\x1f\x7f]/.test(message)) error.startupSummary = message;
+    return error;
+}
+
 function writeMetadata(filename, data, mode = 0o600) {
+    return at({ stage: 'runtime', resource: 'launch metadata', file: filename, operation: 'write' }, () => {
     noSymlinks(filename);
     const temporary = `${filename}.${require('node:crypto').randomUUID()}`;
     const fd = fs.openSync(temporary, 'wx', mode);
@@ -24,15 +32,19 @@ function writeMetadata(filename, data, mode = 0o600) {
     } finally { fs.closeSync(fd); }
     try { fs.renameSync(temporary, filename); }
     finally { try { fs.unlinkSync(temporary); } catch (error) { if (error.code !== 'ENOENT') throw error; } }
+    });
 }
 
 function readMetadata(filename) {
+    return at({ stage: 'runtime', resource: 'launch metadata', file: filename, operation: 'read' }, () => {
     noSymlinks(filename);
     const stat = fs.lstatSync(filename);
     if (!stat.isFile() || stat.size > 65536 || (stat.mode & 0o022) || (stat.uid !== 0 && stat.uid !== process.getuid?.())) {
         throw Error('Unsafe launch metadata');
     }
-    return JSON.parse(fs.readFileSync(filename, 'utf8'));
+    try { return JSON.parse(fs.readFileSync(filename, 'utf8')); }
+    catch (error) { if (error instanceof SyntaxError) contextualize(error, { reason: 'json' }); throw error; }
+    });
 }
 
 function addressOverlaps(a, b) {
@@ -51,6 +63,11 @@ function addressOverlaps(a, b) {
 }
 
 function checkPlans(plans, cpuCount = require('node:os').cpus().length) {
+    if (plans.some(plan => !/^[a-z][a-z0-9_]{0,31}$/.test(plan.name || '') ||
+        !Array.isArray(plan.listeners) || !Number.isSafeInteger(plan.workers) || plan.workers < 1 ||
+        (plan.allocation !== undefined && plan.allocation !== 'running') || plan.listeners.some(listener =>
+            !['web', 'media'].includes(listener.kind) || !['tcp', 'udp', 'unix'].includes(listener.protocol) ||
+            (listener.protocol !== 'unix' && (!net.isIP(listener.ip) || !Number.isInteger(listener.min) || !Number.isInteger(listener.max)))))) throw Error('Invalid instance plan');
     const allocations = new Map(plans.map(plan => [plan,
         [plan.config, plan.state, plan.recordings].filter(Boolean).map(value => resolvePath(value))]));
     const contains = (parent, child) => {
@@ -63,16 +80,16 @@ function checkPlans(plans, cpuCount = require('node:os').cpus().length) {
             if (a.name === b.name) continue;
             for (const x of a.listeners) for (const y of b.listeners) {
                 if (x.protocol === 'unix' || y.protocol === 'unix') {
-                    if (x.protocol === y.protocol && x.path === y.path) throw Error(`Instances ${a.name} and ${b.name}: duplicate web socket path`);
+                    if (x.protocol === y.protocol && x.path === y.path) throw publicFailure(`Instances ${a.name} and ${b.name}: duplicate web socket path`);
                     continue;
                 }
                 if (x.protocol === y.protocol && addressOverlaps(x.ip, y.ip) && x.min <= y.max && y.min <= x.max) {
-                    throw Error(`Instances ${a.name} and ${b.name}: overlapping ${x.protocol} ${x.kind}/${y.kind} ports ${Math.max(x.min, y.min)}..${Math.min(x.max, y.max)} (${a.name} ${a.allocation || 'configured'} ${x.min}..${x.max}; ${b.name} ${b.allocation || 'configured'} ${y.min}..${y.max})`);
+                    throw publicFailure(`Instances ${a.name} and ${b.name}: overlapping ${x.protocol} ${x.kind}/${y.kind} ports ${Math.max(x.min, y.min)}..${Math.min(x.max, y.max)} (${a.name} ${a.allocation || 'configured'} ${x.min}..${x.max}; ${b.name} ${b.allocation || 'configured'} ${y.min}..${y.max})`);
                 }
             }
             for (const x of allocations.get(a)) for (const y of allocations.get(b)) {
                 if (contains(x, y) || contains(y, x)) {
-                    throw Error(`Instances ${a.name} and ${b.name}: overlapping configuration/state paths`);
+                    throw publicFailure(`Instances ${a.name} and ${b.name}: overlapping configuration/state paths`);
                 }
             }
         }
@@ -94,9 +111,12 @@ async function inspect(name, configDirectory, stateDirectory, user, group) {
     inspectionStage = 'credentials';
     const readSecret = filename => {
         inspectionResource = path.basename(filename);
-        const stat = fs.lstatSync(filename);
-        if (!stat.isFile() || (stat.mode & 0o022)) throw Error('Unsafe credential file');
-        return fs.readFileSync(filename, 'utf8').trim();
+        return at({ file: filename, resource: inspectionResource, stage: 'credentials', operation: 'read' }, () => {
+            const stat = fs.lstatSync(filename);
+            if (!stat.isFile() || (stat.mode & 0o022)) throw contextualize(Error('Unsafe credential file'),
+                { uid: stat.uid, mode: stat.mode & 0o7777 });
+            return fs.readFileSync(filename, 'utf8').trim();
+        });
     };
     process.env.JWT_SECRET = fs.existsSync(path.join(configDirectory, 'jwt-secret'))
         ? readSecret(path.join(configDirectory, 'jwt-secret')) : require('node:crypto').randomBytes(32).toString('hex');
@@ -104,20 +124,25 @@ async function inspect(name, configDirectory, stateDirectory, user, group) {
     inspectionStage = 'account';
     inspectionResource = 'service account';
     const commandOptions = { encoding: 'utf8', timeout: 1000, stdio: ['ignore', 'pipe', 'pipe'] };
-    const uid = Number(execFileSync('/usr/bin/id', ['-u', user], commandOptions).trim());
-    const gid = Number(execFileSync('/usr/bin/getent', ['group', group], commandOptions).trim().split(':')[2]);
+    const uid = at({ stage: 'account', resource: 'service account', operation: 'lookup', account: user, reason: 'account_user' },
+        () => Number(execFileSync('/usr/bin/id', ['-u', user], commandOptions).trim()));
+    const gid = at({ stage: 'account', resource: 'service account', operation: 'lookup', account: group, reason: 'account_group' },
+        () => Number(execFileSync('/usr/bin/getent', ['group', group], commandOptions).trim().split(':')[2]));
     inspectionStage = 'configuration';
     inspectionResource = 'kaigi.conf';
-    const config = require('./config');
+    const config = at({ file: path.join(configDirectory, 'kaigi.conf'), resource: 'kaigi.conf', operation: 'validate' }, () => require('./config'));
     if (config.security?.ldap?.enabled) require('./LdapAuth.cjs').initializeBindSecret(config.security.ldap);
     if (process.getuid?.() === 0) {
-        process.initgroups(user, gid);
-        process.setgid(gid);
-        process.setuid(uid);
+        at({ stage: 'account', resource: 'service account', account: user, uid, gid, reason: 'privilege', operation: 'drop privileges' }, () => {
+            process.initgroups(user, gid);
+            process.setgid(gid);
+            process.setuid(uid);
+        });
     } else if (uid !== process.getuid?.()) throw Error('Cannot validate service account');
     inspectionStage = 'configuration';
     inspectionResource = 'kaigi.conf';
-    fs.accessSync(path.join(configDirectory, 'kaigi.conf'), fs.constants.R_OK);
+    at({ file: path.join(configDirectory, 'kaigi.conf'), operation: 'read' },
+        () => fs.accessSync(path.join(configDirectory, 'kaigi.conf'), fs.constants.R_OK));
     try { require('./JwtSecret').getJwtKeys(config.security.jwt.key); }
     catch { const error = Error(); error.startupReason = 'jwt'; throw error; }
     try { require('./middleware/ResourcePolicy').buildResourcePolicy(config.server.hostUrl); }
@@ -132,11 +157,12 @@ async function inspect(name, configDirectory, stateDirectory, user, group) {
     if (config.webDeployment.mode === 'direct') {
         inspectionStage = 'tls';
         inspectionResource = 'TLS certificate';
-        const cert = fs.readFileSync(path.resolve(__dirname, config.server.ssl.cert));
+        const certFile = path.resolve(__dirname, config.server.ssl.cert), keyFile = path.resolve(__dirname, config.server.ssl.key);
+        const cert = at({ file: certFile, operation: 'read', resource: 'TLS certificate' }, () => fs.readFileSync(certFile));
         inspectionResource = 'TLS private key';
-        const key = fs.readFileSync(path.resolve(__dirname, config.server.ssl.key));
+        const key = at({ file: keyFile, operation: 'read', resource: 'TLS private key' }, () => fs.readFileSync(keyFile));
         inspectionResource = 'TLS certificate/key pair';
-        require('node:tls').createSecureContext({ cert, key });
+        at({ file: certFile, operation: 'validate', resource: 'TLS certificate/key pair' }, () => require('node:tls').createSecureContext({ cert, key }));
     }
     if (config.webDeployment.socketPath) require('./WebDeployment').validateSocketPath(config.webDeployment.socketPath);
     const media = config.mediasoup.webRtcTransport.listenInfos;
@@ -158,17 +184,19 @@ async function inspect(name, configDirectory, stateDirectory, user, group) {
     if (config.media.recording.enabled && (!stateDirectory || fs.existsSync(stateDirectory))) {
         let parent = config.media.recording.dir;
         while (!fs.existsSync(parent)) parent = path.dirname(parent);
-        fs.accessSync(parent, fs.constants.W_OK | fs.constants.X_OK);
+        at({ file: parent, operation: 'write', resource: 'state/recordings' }, () => fs.accessSync(parent, fs.constants.W_OK | fs.constants.X_OK));
     }
-    if (stateDirectory && fs.existsSync(stateDirectory)) fs.accessSync(stateDirectory, fs.constants.R_OK | fs.constants.W_OK | fs.constants.X_OK);
+    if (stateDirectory && fs.existsSync(stateDirectory)) at({ file: stateDirectory, operation: 'write', resource: 'state directory' },
+        () => fs.accessSync(stateDirectory, fs.constants.R_OK | fs.constants.W_OK | fs.constants.X_OK));
     return { name, config: configDirectory, state: stateDirectory, recordings: config.media.recording.dir,
         workers: config.mediasoup.numWorkers, listeners };
 }
 
 function signalReady() {
     if (!process.env.KAIGI_READY_FILE) return;
-    fs.writeFileSync(process.env.KAIGI_READY_FILE, JSON.stringify({ pid: process.pid,
-        nonce: process.env.KAIGI_STARTUP_NONCE }), { flag: 'wx', mode: 0o600 });
+    at({ stage: 'readiness', resource: 'readiness receipt', file: process.env.KAIGI_READY_FILE, operation: 'write' },
+        () => fs.writeFileSync(process.env.KAIGI_READY_FILE, JSON.stringify({ pid: process.pid,
+            nonce: process.env.KAIGI_STARTUP_NONCE }), { flag: 'wx', mode: 0o600 }));
 }
 
 function processStamp(pid) {
@@ -187,7 +215,7 @@ async function main(args) {
             try { await main(['ready', filename, pidfile, nonce]); return; } catch {}
             await new Promise(resolve => setTimeout(resolve, 50));
         }
-        throw Error('Readiness deadline expired');
+        throw contextualize(Error('Readiness deadline expired'), { stage: 'readiness', resource: 'readiness receipt', file: filename, operation: 'wait' });
     } else if (mode === 'inspect') {
         const [name, configDirectory, stateDirectory, user, group] = rest;
         const plan = await inspect(name, configDirectory, stateDirectory, user, group);
@@ -198,6 +226,7 @@ async function main(args) {
         const plans = [];
         for (let i = 0; i < instances.length; i += 3) {
             const [name, user, group] = instances.slice(i, i + 3);
+            if (!/^[a-z][a-z0-9_]{0,31}$/.test(name)) throw Error('Invalid instance plan');
             const config = path.join(configRoot, name);
             const state = path.join(stateRoot, name);
             const environment = cleanEnvironment({ PATH: process.env.PATH, NODE_ENV: process.env.NODE_ENV || 'production',
@@ -212,12 +241,17 @@ async function main(args) {
                 if (!detail) detail = result.error?.code === 'ETIMEDOUT'
                     ? 'startup configuration validation failed: inspector exceeded its 15-second deadline'
                     : 'startup configuration validation failed: inspector could not complete';
-                throw Error(`Instance ${name}: ${detail}`);
+                if (!result.stderr || !detail.includes('validation failed (')) {
+                    if (Number.isInteger(result.status)) detail += `; exit status ${result.status}`;
+                    if (/^SIG[A-Z0-9]{1,16}$/.test(result.signal || '')) detail += `; signal ${result.signal}`;
+                    detail += '; check the instance configuration and matching application dependencies';
+                }
+                throw publicFailure(`Instance ${name}: ${detail}`);
             }
             plans.push(JSON.parse(result.stdout));
         }
         const active = [];
-        for (const entry of fs.readdirSync(runRoot, { withFileTypes: true })) {
+        for (const entry of at({ file: runRoot, stage: 'runtime', resource: 'launch metadata', operation: 'read' }, () => fs.readdirSync(runRoot, { withFileTypes: true }))) {
             const name = entry.name;
             if (!entry.isDirectory() || !/^[a-z][a-z0-9_]{0,31}$/.test(name)) continue;
             // Only a single selected instance is guaranteed to stop before its
@@ -229,14 +263,14 @@ async function main(args) {
             const pidfile = path.join(directory, 'kaigi.pid');
             if (!fs.existsSync(pidfile)) continue;
             noSymlinks(pidfile);
-            const pid = Number(fs.readFileSync(pidfile, 'utf8').trim());
-            if (!Number.isSafeInteger(pid) || pid < 2) throw Error(`Instance ${name}: invalid PID`);
+            const pid = at({ file: pidfile, resource: 'PID file', operation: 'read' }, () => Number(fs.readFileSync(pidfile, 'utf8').trim()));
+            if (!Number.isSafeInteger(pid) || pid < 2) throw publicFailure(`Instance ${name}: invalid PID`);
             try { process.kill(pid, 0); } catch (error) { if (error.code === 'ESRCH') continue; throw error; }
             const snapshot = path.join(directory, 'launch-plan.json');
             noSymlinks(snapshot);
-            if (!fs.existsSync(snapshot)) throw Error(`Instance ${name}: running allocation is unknown; stop it before upgrading startup safety`);
+            if (!fs.existsSync(snapshot)) throw publicFailure(`Instance ${name}: running allocation is unknown; stop it before upgrading startup safety (missing ${JSON.stringify(snapshot)})`);
             const plan = readMetadata(snapshot);
-            if (plan.pid !== pid || !plan.started || plan.started !== processStamp(pid)) throw Error(`Instance ${name}: stale process identity; inspect its PID file`);
+            if (plan.pid !== pid || !plan.started || plan.started !== processStamp(pid)) throw publicFailure(`Instance ${name}: stale process identity; inspect its PID file`);
             active.push({ ...plan, allocation: 'running' });
         }
         const warning = checkPlans([...plans, ...active]);
@@ -245,7 +279,9 @@ async function main(args) {
         writeMetadata(path.join(runRoot, 'preflight.json'), plans);
     } else if (mode === 'save-plan') {
         const [filename, name, destination] = rest;
-        const plan = readMetadata(filename).find(item => item.name === name);
+        const plans = readMetadata(filename);
+        if (!Array.isArray(plans)) throw contextualize(Error('Unsafe launch metadata'), { file: filename });
+        const plan = plans.find(item => item.name === name);
         if (!plan) throw Error('Missing validated launch plan');
         noSymlinks(destination);
         writeMetadata(destination, plan, 0o644);
@@ -257,10 +293,10 @@ async function main(args) {
         process.stdout.write(value);
     } else if (mode === 'ready') {
         const [filename, pidfile, nonce] = rest;
-        const stat = fs.lstatSync(filename);
+        const stat = at({ file: filename, resource: 'readiness receipt', operation: 'read' }, () => fs.lstatSync(filename));
         if (!stat.isFile() || stat.size > 4096) throw Error('Invalid readiness receipt');
-        const data = JSON.parse(fs.readFileSync(filename, 'utf8'));
-        const pid = Number(fs.readFileSync(pidfile, 'utf8').trim());
+        const data = at({ file: filename, resource: 'readiness receipt', operation: 'parse' }, () => JSON.parse(fs.readFileSync(filename, 'utf8')));
+        const pid = at({ file: pidfile, resource: 'PID file', operation: 'read' }, () => Number(fs.readFileSync(pidfile, 'utf8').trim()));
         if (!Number.isSafeInteger(pid) || pid < 2 || data.pid !== pid || data.nonce !== nonce) throw Error('Not ready');
         process.kill(pid, 0);
         const snapshot = path.join(path.dirname(pidfile), 'launch-plan.json');
@@ -273,15 +309,22 @@ async function main(args) {
         if (!fs.existsSync(snapshot)) return; // Explicit stop of a pre-safety installation.
         noSymlinks(snapshot);
         const plan = readMetadata(snapshot);
-        const pid = Number(fs.readFileSync(pidfile, 'utf8').trim());
+        const pid = at({ file: pidfile, resource: 'PID file', operation: 'read' }, () => Number(fs.readFileSync(pidfile, 'utf8').trim()));
         if (!Number.isSafeInteger(pid) || pid < 2 || pid !== plan.pid || !plan.started || processStamp(pid) !== plan.started) throw Error('Stale process identity');
     } else throw Error('Unknown startup-safety operation');
 }
 
 if (require.main === module) main(process.argv.slice(2)).catch(error => {
     // Structured catalogued diagnostics only; never forward exception text.
-    if (process.argv[2] === 'preflight') process.stderr.write(`kaigi: ${error.message}\n`);
+    if (process.argv[2] === 'preflight') process.stderr.write(`kaigi: ${error.startupSummary || formatDiagnostic(diagnose(error, 'runtime', 'startup helper'))}\n`);
     if (process.argv[2] === 'inspect') process.stderr.write(JSON.stringify(diagnose(error, inspectionStage, inspectionResource)));
+    if (!['preflight', 'inspect'].includes(process.argv[2])) {
+        const mode = process.argv[2];
+        contextualize(error, { stage: ['wait', 'ready'].includes(mode) ? 'readiness' : 'runtime',
+            resource: mode === 'identity' ? 'PID file' : ['wait', 'ready'].includes(mode) ? 'readiness receipt' : 'launch metadata',
+            file: process.argv[3], operation: mode === 'identity' ? 'identity' : mode === 'wait' ? 'wait' : 'read' });
+        process.stderr.write(`kaigi: ${formatDiagnostic(diagnose(error, 'runtime', 'startup helper'))}\n`);
+    }
     process.exitCode = 1;
 });
 module.exports = { addressOverlaps, checkPlans, noSymlinks, signalReady, inspect };

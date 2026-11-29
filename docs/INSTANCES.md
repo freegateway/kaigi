@@ -305,3 +305,28 @@ to acquire that membership. Keep state directories mode 0700 and credentials
 root-owned mode 0600. Before upgrading an existing deployment, stop Kaigi and
 migrate ownership of each instance's writable state to the chosen service user;
 do not change ownership of credentials or application code.
+## Startup diagnostics
+
+Startup/preflight failures identify the instance, failed initialization stage,
+resource, full administrative file path where applicable, and a fixed reason.
+Messages distinguish an absent file from a missing parent, dangling link,
+non-directory ancestor, permission failure, invalid file type or unsafe mode.
+For configuration syntax errors, check the reported line or setting; JSON
+grant failures identify the affected resource and entry without printing its
+contents. Account failures identify the lookup or privilege operation. Listener
+failures retain the system error, bind address and port; worker failures identify
+the worker and suggest checks for the installed worker and media allocation.
+
+For example, a missing main configuration for `freegateway` names
+`/usr/local/etc/kaigi/freegateway/kaigi.conf` and asks the administrator to create
+that instance file or correct `KAIGI_CONFIG_DIR`. A missing parent is reported
+separately with the failing directory component. The actual configured path is
+used, including a permitted directory alias; diagnostic text never guesses a
+deployment path.
+
+If startup does not become ready, inspect the exact instance log reported by
+the rc script, normally `/var/log/kaigi/<instance>/kaigi.log`. Readiness and
+launch-metadata errors name their protected runtime files without showing
+nonces, tokens or JSON contents. Paths and service identities are administrative
+metadata; passwords, secret contents and arbitrary exception messages are not
+included. Browser login errors remain generic.

@@ -64,7 +64,7 @@ function format(d) {
     if (operations.has(d.operation)) parts.push(`operation ${d.operation}`);
     if (Object.hasOwn(causes, d.cause)) parts.push(causes[d.cause]);
     // Paths are privileged configuration metadata, JSON-quoted to prevent log injection.
-    if (typeof d.file === 'string' && d.file.startsWith('/') && d.file.length <= 4096) parts.push(`file ${JSON.stringify(d.file)}`);
+    if (typeof d.file === 'string' && d.file.startsWith('/') && d.file.length <= 4096 && !/[\0-\x1f\x7f]/.test(d.file)) parts.push(`file ${JSON.stringify(d.file)}`);
     if (Number.isSafeInteger(d.uid) && d.uid >= 0) parts.push(`owner UID ${d.uid}${d.uid === 0 ? ' (root)' : ''}`);
     if (Number.isInteger(d.mode) && d.mode >= 0 && d.mode <= 0o7777) parts.push(`mode ${d.mode.toString(8).padStart(4, '0')}`);
     return parts.join('; ');

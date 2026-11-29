@@ -2,15 +2,23 @@
 const fs = require('node:fs');
 
 function loadConfigFile(configPath, requiredFile = false) {
+    let operation = 'read';
     try {
-    if (!fs.existsSync(configPath)) {
-        if (requiredFile) throw new Error(`Required configuration file is missing: ${configPath}`);
-        return Object.create(null);
+    let source;
+    try { source = fs.readFileSync(configPath, 'utf8'); }
+    catch (error) {
+        if (error.code !== 'ENOENT') throw error;
+        // Do not mistake an inaccessible file for an absent optional file.
+        if (!requiredFile) return Object.create(null);
+        const failure = new Error(`Required configuration file is missing: ${configPath}`);
+        failure.code = 'ENOENT';
+        throw failure;
     }
+    operation = 'parse';
 
     const values = new Map();
 
-    for (const [lineNumber, sourceLine] of fs.readFileSync(configPath, 'utf8').split(/\r?\n/).entries()) {
+    for (const [lineNumber, sourceLine] of source.split(/\r?\n/).entries()) {
         const line = sourceLine.trim();
 
         if (!line || line.startsWith('#')) {
@@ -65,7 +73,8 @@ function loadConfigFile(configPath, requiredFile = false) {
     return config;
     } catch (error) {
         error.configResource = configPath.endsWith('/ldap/ldap.conf') ? 'ldap/ldap.conf' : 'kaigi.conf';
-        throw error;
+        throw require('./StartupDiagnostics').contextualize(error, { file: require('node:path').resolve(configPath),
+            resource: error.configResource, operation });
     }
 }
 

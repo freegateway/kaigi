@@ -1,6 +1,7 @@
 'use strict';
 const dns = require('node:dns').promises;
 const os = require('node:os');
+const { at, contextualize } = require('./StartupDiagnostics');
 
 async function configureFreeBSDNetwork(config, { environment = process.env, lookup = dns.lookup, interfaces = os.networkInterfaces } = {}) {
     const infos = () => config.mediasoup.webRtcServerActive ? config.mediasoup.webRtcServerOptions.listenInfos : config.mediasoup.webRtcTransport.listenInfos;
@@ -22,13 +23,14 @@ async function configureFreeBSDNetwork(config, { environment = process.env, look
     const mediaAnnouncedHost = environment.MEDIA_ANNOUNCED_HOST;
     const explicitMediaAnnouncedIp = environment.SFU_ANNOUNCED_IP;
 
-    const resolveIPv4 = async (hostname) => {
-        const addresses = await lookup(hostname, { family: 4, all: true });
+    const resolveIPv4 = async (hostname, setting) => {
+        const addresses = await at({ stage: 'network', resource: 'kaigi.conf', operation: 'lookup', setting, reason: 'dns' },
+            () => lookup(hostname, { family: 4, all: true }));
         return [...new Set(addresses.map(({ address }) => address))];
     };
 
     if (!explicitWebListenIp && webListenHost && config.webDeployment?.mode !== 'proxy') {
-        const resolved = await resolveIPv4(webListenHost);
+        const resolved = await resolveIPv4(webListenHost, 'WEB_LISTEN_HOST');
         const local = new Set();
         for (const entries of Object.values(interfaces())) {
             for (const entry of entries || []) {
@@ -37,11 +39,11 @@ async function configureFreeBSDNetwork(config, { environment = process.env, look
         }
         const matches = resolved.filter((address) => local.has(address));
         if (matches.length !== 1) {
-            throw new Error(
+            throw contextualize(new Error(
                 `WEB_LISTEN_HOST "${webListenHost}" resolves to ${resolved.join(', ') || 'no IPv4 addresses'}, ` +
                     `but ${matches.length === 0 ? 'none is' : 'more than one is'} assigned to this host; ` +
                     'set WEB_LISTEN_IP explicitly'
-            );
+            ), { stage: 'network', resource: 'kaigi.conf', operation: 'resolve', setting: 'WEB_LISTEN_HOST', reason: 'local' });
         }
         config.server.listen.ip = matches[0];
         if (!explicitMediaListenIp) updateListenAddress(matches[0]);
@@ -50,12 +52,13 @@ async function configureFreeBSDNetwork(config, { environment = process.env, look
     if (!explicitMediaAnnouncedIp) {
         const announcedHost = mediaAnnouncedHost || webListenHost;
         if (announcedHost) {
-            const resolved = await resolveIPv4(announcedHost);
+            const setting = mediaAnnouncedHost ? 'MEDIA_ANNOUNCED_HOST' : 'WEB_LISTEN_HOST';
+            const resolved = await resolveIPv4(announcedHost, setting);
             if (resolved.length !== 1) {
-                throw new Error(
+                throw contextualize(new Error(
                     `Media announced host "${announcedHost}" resolves to ${resolved.length} IPv4 addresses; ` +
                         'set MEDIA_ANNOUNCED_IP explicitly'
-                );
+                ), { stage: 'network', resource: 'kaigi.conf', operation: 'resolve', setting, reason: 'media' });
             }
             announcedAddress = resolved[0];
             updateAnnouncedAddress(announcedAddress);

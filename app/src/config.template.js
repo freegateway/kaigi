@@ -22,6 +22,7 @@
 
 const os = require('os');
 const fs = require('fs');
+const { at: startupAt, contextualize: startupContext } = require('./StartupDiagnostics');
 const splitChar = ',';
 // Kaigi owns a separate configuration namespace from upstream MiroTalk.
 const sourceCodeUrl = process.env.KAIGI_SOURCE_URL || 'https://github.com/freegateway/kaigi';
@@ -42,9 +43,11 @@ let ldapSettings = { enabled: false };
 if (freeBSDConfig.LDAP_ENABLED === 'true') {
     if (!ldapCompiled) throw new Error('LDAP_ENABLED=true requires LDAP support');
     const ldapValues = loadFreeBSDConfig(require('path').join(configDirectory, 'ldap/ldap.conf'), true);
-    if (Object.hasOwn(ldapValues, 'LDAP_ENABLED')) throw new Error('LDAP_ENABLED belongs only in kaigi.conf');
-    for (const name of Object.keys(ldapValues)) if (!name.startsWith('LDAP_')) throw new Error(`Invalid LDAP configuration setting: ${name}`);
-    ldapSettings = require('./LdapAuth.cjs').ldapConfig({ ...ldapValues, LDAP_ENABLED: 'true' }, require('path').join(configDirectory, 'ldap/group-meetings.json'));
+    startupAt({ file: require('path').join(configDirectory, 'ldap/ldap.conf'), resource: 'ldap/ldap.conf', operation: 'validate' }, () => {
+        if (Object.hasOwn(ldapValues, 'LDAP_ENABLED')) throw new Error('LDAP_ENABLED belongs only in kaigi.conf');
+        for (const name of Object.keys(ldapValues)) if (!name.startsWith('LDAP_')) throw new Error(`Invalid LDAP configuration setting: ${name}`);
+        ldapSettings = require('./LdapAuth.cjs').ldapConfig({ ...ldapValues, LDAP_ENABLED: 'true' }, require('path').join(configDirectory, 'ldap/group-meetings.json'));
+    });
 }
 
 // Administrator-owned public text only; never publish the deployment config.
@@ -53,24 +56,24 @@ const siteTranslationsPath = require('path').join(configDirectory, 'site-transla
 const loadSiteTranslations = () => {
     let source;
     try { source = fs.readFileSync(siteTranslationsPath, 'utf8'); }
-    catch (error) { if (error.code === 'ENOENT') return {}; throw new Error(`Cannot read site translation file ${siteTranslationsPath} (${error.code}).`); }
+    catch (error) { if (error.code === 'ENOENT') return {}; throw error; }
     if (require('node:buffer').Buffer.byteLength(source, 'utf8') > 262144) throw new Error(`Site translation file ${siteTranslationsPath} exceeds 256 KiB.`);
     let data;
     try { data = JSON.parse(source); } catch { throw new Error(`Site translation file ${siteTranslationsPath} is not valid JSON.`); }
     if (!data || typeof data !== 'object' || Array.isArray(data)) throw new Error('Site translations must be an object keyed by language code.');
     const result = Object.create(null);
-    for (const [language, entries] of Object.entries(data)) {
-        if (!/^[a-z]{2}(?:-[A-Z]{2})?$/.test(language) || !entries || typeof entries !== 'object' || Array.isArray(entries)) throw new Error(`Invalid site translation language entry: ${language}`);
+    for (const [index, [language, entries]] of Object.entries(data).entries()) {
+        if (!/^[a-z]{2}(?:-[A-Z]{2})?$/.test(language) || !entries || typeof entries !== 'object' || Array.isArray(entries)) throw startupContext(new Error(`Invalid site translation language entry: ${language}`), { entry: index + 1 });
         result[language] = Object.create(null);
         for (const [name, value] of Object.entries(entries)) {
-            if (!siteTextSettings.includes(name)) throw new Error(`Unsupported site translation setting: ${name}`);
-            if (typeof value !== 'string' || value.includes('\0') || value.length > 8192) throw new Error(`Site translation ${language}.${name} must be text without NUL, at most 8192 characters.`);
+            if (!siteTextSettings.includes(name)) throw startupContext(new Error(`Unsupported site translation setting: ${name}`), { entry: index + 1, setting: name });
+            if (typeof value !== 'string' || value.includes('\0') || value.length > 8192) throw startupContext(new Error(`Site translation ${language}.${name} must be text without NUL, at most 8192 characters.`), { entry: index + 1, setting: name });
             result[language][name] = value;
         }
     }
     return result;
 };
-const siteTranslations = loadSiteTranslations();
+const siteTranslations = startupAt({ file: siteTranslationsPath, resource: 'site-translations.json', operation: 'validate' }, loadSiteTranslations);
 const meetingSettings = require('./MeetingSettings').loadMeetingSettings(configDirectory);
 // FreeBSD-facing names are translated once into MiroTalk's existing
 // environment-variable configuration interface.  Existing environment values
@@ -660,7 +663,8 @@ module.exports = {
                 ? ((hostUsers) => { delete process.env.HOST_USERS; return hostUsers; })(process.env.HOST_USERS)
                       .split('\n')
                       .filter((userStr) => userStr.trim() !== '' && !userStr.trimStart().startsWith('#'))
-                      .map((userStr) => {
+                      .map((userStr, index) => startupAt({ file: require('path').join(configDirectory, 'users'),
+                          resource: 'users', operation: 'parse', reason: 'grants', entry: index + 1 }, () => {
                       const fields = userStr.split('|');
                       const [username, password, displayname] = fields.slice(0, 3).map(field => field.trim());
                       const allowedRoomsStr = fields.slice(3).join('|').trim();
@@ -672,7 +676,7 @@ module.exports = {
                           displayname: displayname || '',
                           allowed_rooms: allowedRooms,
                       };
-                  })
+                  }))
                 : [],
 
             // HARDENED: authorized attendees have equal standing. No automatic or

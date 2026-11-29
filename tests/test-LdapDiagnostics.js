@@ -24,6 +24,6 @@ describe('actionable LDAP diagnostics', () => {
     });
     it('does not forward arbitrary messages, causes, metadata or injected newlines', () => {
         const d = diagnostic('DIRECTORY_UNAVAILABLE', 'password=private', { cause: 'secret\nforged', operation: 'secret', file: '/file\nforged', uid: 'private', mode: 'private', rule: 'private' });
-        const result = format(d); assert.doesNotMatch(result, /private|\n|secret/); assert.match(result, /\\nforged/);
+        const result = format(d); assert.doesNotMatch(result, /private|\n|secret/); assert.doesNotMatch(result, /forged/);
     });
 });

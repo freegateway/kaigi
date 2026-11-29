@@ -15,7 +15,8 @@ describe('service privilege drop', () => {
         };
         vm.runInNewContext(fs.readFileSync(path.join(__dirname, '../app/src/ServiceStartup.js'), 'utf8'), {
             module, process, require: name => name === 'node:child_process'
-                ? { execFileSync: command => command.endsWith('/id') ? '123\n' : 'kaigi:*:456:\n' } : {},
+                ? { execFileSync: command => command.endsWith('/id') ? '123\n' : 'kaigi:*:456:\n' }
+                : name === './StartupDiagnostics' ? require('../app/src/StartupDiagnostics') : {},
         });
         module.exports.dropPrivileges('kaigi', 'kaigi');
         assert.equal(JSON.stringify(calls), JSON.stringify([['groups', 'kaigi', 456], ['gid', 456], ['uid', 123]]));

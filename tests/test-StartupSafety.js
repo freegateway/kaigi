@@ -167,7 +167,7 @@ describe('startup safety preflight', function () {
             assert.ok(!result.stderr.includes('do-not-print-this'));
             f.configure('staff', { LDAP_ENABLED: 'true' });
             result = f.check();
-            assert.match(result.stderr, /ldap\/ldap.conf.*file is missing/);
+            assert.match(result.stderr, /ldap\/ldap.conf.*parent directory is missing/);
             fs.unlinkSync(path.join(f.config, 'staff/users'));
             result = f.check();
             assert.match(result.stderr, /Instance staff: credentials validation failed \(users\): file is missing/);
@@ -198,11 +198,12 @@ describe('startup safety preflight', function () {
         const f = fixture();
         try {
             for (const options of [{ MEDIA_NUM_WORKERS: 0 }, { MEDIA_NUM_WORKERS: '1.5' }, { MEDIA_NUM_WORKERS: '-1' },
-                { WEB_URL: 'invalid' }, { CONNECTION_INITIAL_TIMEOUT: 0 }, { HTTP_HEADERS_TIMEOUT: 'bad' }, { WEB_SSL_KEY: '/missing-secret-password-value' }]) {
-                f.configure('public', options);
+                { WEB_URL: 'invalid' }, { CONNECTION_INITIAL_TIMEOUT: 0 }, { HTTP_HEADERS_TIMEOUT: 'bad' }, { WEB_SSL_KEY: '/missing-private-key-file' }]) {
+                f.configure('public', { ...options, SITE_DESCRIPTION: 'missing-secret-password-value' });
                 const result = f.check();
                 assert.notEqual(result.status, 0);
                 assert(!result.stderr.includes('missing-secret-password-value'));
+                if (options.WEB_SSL_KEY) assert.match(result.stderr, /missing-private-key-file/);
             }
             f.configure('public');
             const invalidAccount = spawnSync(process.execPath, [helper, 'inspect', 'public', path.join(f.config, 'public'),
@@ -278,6 +279,7 @@ describe('startup safety preflight', function () {
                     KAIGI_READY_FILE: ready, KAIGI_STARTUP_NONCE: 'fixture', KAIGI_TEST_WORKER_FAIL: '1' },
             });
             assert.equal(result.status, 1, result.stderr);
+            assert.match(result.stderr, /Instance staff: worker validation failed.*worker 1/);
             assert(!fs.existsSync(ready));
         } finally { f.cleanup(); }
     });
@@ -299,6 +301,8 @@ describe('startup safety preflight', function () {
             });
             assert.notEqual(result.status, null);
             assert.match(result.stdout + result.stderr, /EADDRINUSE/);
+            assert.match(result.stderr, /Instance staff: listener validation failed.*127\.0\.0\.1/);
+            assert(result.stderr.includes(`port ${port}`));
             assert(!fs.existsSync(ready));
         } finally { await new Promise(resolve => server.close(resolve)); f.cleanup(); }
     });
