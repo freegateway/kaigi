@@ -1,5 +1,18 @@
 'use strict';
 require('./StartupEnvironment');
+const startupDiagnostics = require('./StartupDiagnostics');
+let startupReady = false;
+function reportStartupFailure(error, context = { stage: 'configuration', resource: 'kaigi.conf', operation: 'validate',
+    file: process.env.KAIGI_CONFIG_DIR ? require('node:path').join(process.env.KAIGI_CONFIG_DIR, 'kaigi.conf') : undefined }) {
+    startupDiagnostics.contextualize(error, context);
+    const instance = /^[a-z][a-z0-9_]{0,31}$/.test(process.env.KAIGI_INSTANCE || '') ? `Instance ${process.env.KAIGI_INSTANCE}: ` : '';
+    console.error(`kaigi: ${instance}${startupDiagnostics.formatDiagnostic(startupDiagnostics.diagnose(error, context.stage, context.resource))}`);
+    process.exit(1);
+}
+// Cover synchronous import/configuration failures in direct Node launches too.
+const earlyStartupFailure = error => reportStartupFailure(error);
+process.once('uncaughtException', earlyStartupFailure);
+
 
 /*
 ███████ ███████ ██████  ██    ██ ███████ ██████  
@@ -200,8 +213,12 @@ const app = express();
 const webDeployment = config.webDeployment || { mode: 'direct', socketPath: '' };
 const webListener = require('./WebDeployment');
 const options = webDeployment.mode === 'proxy' ? {} : {
-    cert: fs.readFileSync(path.resolve(__dirname, config?.server?.ssl.cert || '../ssl/cert.pem'), 'utf-8'),
-    key: fs.readFileSync(path.resolve(__dirname, config?.server?.ssl.key || '../ssl/key.pem'), 'utf-8'),
+    cert: startupDiagnostics.at({ stage: 'tls', resource: 'TLS certificate', operation: 'read',
+        file: path.resolve(__dirname, config?.server?.ssl.cert || '../ssl/cert.pem') },
+        () => fs.readFileSync(path.resolve(__dirname, config?.server?.ssl.cert || '../ssl/cert.pem'), 'utf-8')),
+    key: startupDiagnostics.at({ stage: 'tls', resource: 'TLS private key', operation: 'read',
+        file: path.resolve(__dirname, config?.server?.ssl.key || '../ssl/key.pem') },
+        () => fs.readFileSync(path.resolve(__dirname, config?.server?.ssl.key || '../ssl/key.pem'), 'utf-8')),
 };
 
 const corsOptions = {
@@ -215,7 +232,8 @@ const webHandler = (req, res) => {
     app(req, res);
 };
 const server = webDeployment.mode === 'proxy' ? require('node:http').createServer(webHandler)
-    : httpolyglot.createServer(options, webHandler);
+    : startupDiagnostics.at({ stage: 'tls', resource: 'TLS certificate/key pair', operation: 'validate',
+        file: path.resolve(__dirname, config.server.ssl.cert) }, () => httpolyglot.createServer(options, webHandler));
 
 const io = socketIo(server, {
     maxHttpBufferSize: 1e7,
@@ -241,8 +259,7 @@ let jwtKeys;
 try {
     jwtKeys = getJwtKeys(config?.security?.jwt?.key);
 } catch (err) {
-    log.error('Invalid JWT configuration', err.message);
-    process.exit(1);
+    reportStartupFailure(err, { stage: 'credentials', resource: 'jwt-secret', setting: 'JWT_SECRET', reason: 'jwt', operation: 'validate' });
 }
 
 const jwtCfg = {
@@ -296,7 +313,8 @@ if (
     (hostCfg.protected || hostCfg.user_auth) &&
     (!Array.isArray(hostCfg.users) || hostCfg.users.some((user) => !user || !Validator.isValidPassword(user.password)))
 ) {
-    throw new Error('HOST_USERS passwords must contain between 1 and 36 characters');
+    throw startupDiagnostics.contextualize(new Error('HOST_USERS passwords must contain between 1 and 36 characters'),
+        { stage: 'credentials', resource: 'users', file: path.join(runtimePaths.configDirectory, 'users'), operation: 'validate' });
 }
 
 // Fail closed: refuse to start host protection with publicly known credentials
@@ -314,10 +332,8 @@ if (
         PUBLIC_DEFAULT_CREDENTIALS.some((d) => u.username === d.username && u.password === d.password)
     )
 ) {
-    log.error(
-        'HOST_USERS contains publicly known default credentials (admin/admin, guest/guest, username/password...). Set your own in the users file'
-    );
-    process.exit(1);
+    reportStartupFailure(Error('Default local credentials'), { stage: 'credentials', resource: 'users',
+        file: path.join(runtimePaths.configDirectory, 'users'), reason: 'users_default', operation: 'validate' });
 }
 
 const widget = {
@@ -656,8 +672,7 @@ configureFreeBSDNetwork(config)
         startServer();
     })
     .catch((err) => {
-        log.error('Network configuration failed', err.message);
-        process.exit(1);
+        reportStartupFailure(err, { stage: 'network', resource: 'kaigi.conf', operation: 'resolve' });
     });
 
 // Custom middleware function for OIDC authentication
@@ -2180,6 +2195,9 @@ function startServer() {
     // ####################################################
 
     function startServer() {
+        server.once('error', error => reportStartupFailure(error, { stage: 'listener', resource: 'web listener',
+            file: webDeployment.socketPath || undefined, address: config.server.listen.ip,
+            port: Number(config.server.listen.port), operation: 'listen' }));
         webListener.prepareListener(webDeployment);
         server.listen(webListener.listenOptions(config), () => {
             webListener.listenerReady(webDeployment);
@@ -2202,6 +2220,7 @@ function startServer() {
             }
             log.info('Server config', getServerConfig());
             require('./StartupSafety').signalReady();
+            startupReady = true;
 
             // Warn if default secrets are still in use
             if (config.api?.keySecret === 'mirotalksfu_default_secret') {
@@ -2227,8 +2246,7 @@ function startServer() {
             await createWorkers();
             startServer();
         } catch (err) {
-            log.error('Create Worker ERROR --->', err);
-            process.exit(1);
+            reportStartupFailure(err, { stage: 'worker', resource: 'mediasoup worker', operation: 'spawn', reason: 'worker' });
         }
     })();
 
@@ -2241,11 +2259,11 @@ function startServer() {
 
         for (let i = 0; i < numWorkers; i++) {
             //
-            const worker = await mediasoup.createWorker({
+            const worker = await startupDiagnostics.at({ stage: 'worker', resource: 'mediasoup worker', worker: i + 1, file: mediasoup.workerBin, operation: 'spawn', reason: 'worker' }, () => mediasoup.createWorker({
                 logLevel: logLevel,
                 logTags: logTags,
                 disableLiburing: Boolean(disableLiburing),
-            });
+            }));
 
             if (webRtcServerActive) {
                 const webRtcServerOptions = clone(config.mediasoup.webRtcServerOptions);
@@ -2262,7 +2280,10 @@ function startServer() {
                     webRtcServerOptions: webRtcServerOptions,
                 });
 
-                const webRtcServer = await worker.createWebRtcServer(webRtcServerOptions);
+                const info = webRtcServerOptions.listenInfos[0];
+                const webRtcServer = await startupDiagnostics.at({ stage: 'worker', resource: 'mediasoup worker',
+                    worker: i + 1, address: info.ip, port: info.port || info.portRange?.min, operation: 'listen', reason: 'worker' },
+                    () => worker.createWebRtcServer(webRtcServerOptions));
                 worker.appData.webRtcServer = webRtcServer;
             }
 
@@ -6153,13 +6174,16 @@ process.on('SIGTERM', () => {
 });
 
 // Handle uncaught exceptions and rejections
+process.removeListener('uncaughtException', earlyStartupFailure);
 process.on('uncaughtException', (err) => {
+    if (!startupReady) return reportStartupFailure(err);
     log.error('Uncaught Exception:', err);
     forceShutdown('uncaughtException');
     gracefulShutdown('uncaughtException');
 });
 
 process.on('unhandledRejection', (reason, promise) => {
+    if (!startupReady) return reportStartupFailure(reason instanceof Error ? reason : Error('Startup promise rejected'));
     log.error('Unhandled Rejection at:', promise, 'reason:', reason);
     // Don't exit on unhandled rejection, just log it
 });

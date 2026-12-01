@@ -16,7 +16,9 @@ function readOptional(filename) {
         return new (require('node:util').TextDecoder)('utf-8', { fatal: true }).decode(bytes);
     } catch (error) {
         if (error.code === 'ENOENT') return null;
-        throw new Error(`Cannot read meeting configuration ${JSON.stringify(filename)} (regular non-symlink UTF-8 file required): ${error.message}`);
+        const failure = new Error(`Cannot read meeting configuration ${JSON.stringify(filename)} (regular non-symlink UTF-8 file required): ${error.message}`, { cause: error });
+        if (['EACCES', 'EPERM', 'ELOOP', 'EISDIR', 'ENOTDIR'].includes(error.code)) failure.code = error.code;
+        throw failure;
     } finally { if (fd !== undefined) fs.closeSync(fd); }
 }
 function parseJSON(source, filename) {
@@ -49,8 +51,9 @@ function parseProperties(source, filename = 'meeting-properties.json') {
     if (source === null) return { restrictions, translations };
     const data = parseJSON(source, filename);
     if (!isObject(data)) throw new Error(`${filename}: expected an object keyed by meeting key`);
-    for (const [key, properties] of Object.entries(data)) {
-        const reject = reason => { throw new Error(`${filename}: meeting key=${JSON.stringify(key)}: ${reason}`); };
+    for (const [index, [key, properties]] of Object.entries(data).entries()) {
+        const reject = reason => { throw require('./StartupDiagnostics').contextualize(
+            new Error(`${filename}: meeting key=${JSON.stringify(key)}: ${reason}`), { entry: index + 1 }); };
         if (!isMeetingKey(key)) reject(`invalid key; expected ${meetingKeyRules}`);
         if (!isObject(properties) || Object.keys(properties).some(name => !['names', 'restrictions'].includes(name))) reject('expected an object containing only names and restrictions');
         const names = Object.hasOwn(properties, 'names') ? properties.names : {}, codes = Object.hasOwn(properties, 'restrictions') ? properties.restrictions : [];
@@ -66,6 +69,16 @@ function parseProperties(source, filename = 'meeting-properties.json') {
 }
 function loadMeetingSettings(directory) {
     const filename = path.join(directory, 'meeting-properties.json');
-    return parseProperties(readOptional(filename), filename);
+    return require('./StartupDiagnostics').at({ file: filename, resource: 'meeting-properties.json', operation: 'validate' }, () => {
+        try { return parseProperties(readOptional(filename), filename); }
+        catch (error) {
+            const reason = error.code === 'ELOOP' ? 'file_symlink' : /duplicate JSON key=/.test(error.message) ? 'json_duplicate' : /invalid JSON$/.test(error.message) ? 'json' :
+                /encoded data was not valid/.test(error.message) ? 'encoding' : /exceeds 256 KiB/.test(error.message) ? 'size' :
+                /Cannot read meeting configuration/.test(error.message) ? 'meeting_file' : 'meeting';
+            // readOptional wraps I/O errors: preserve their catalogued code as well.
+            const code = error.cause?.code;
+            throw require('./StartupDiagnostics').contextualize(error, { ...((!code || code === 'ELOOP') ? { reason } : {}) });
+        }
+    });
 }
 module.exports = { isMeetingKey, meetingKeyRules, readOptional, parseJSON, isObject, parseProperties, loadMeetingSettings };

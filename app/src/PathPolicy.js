@@ -4,9 +4,11 @@ const fs = require('node:fs');
 const path = require('node:path');
 const { loadConfigFile } = require('./ConfigFile');
 
-function pathError(filename, reason) {
+function pathError(filename, reason, cause, stat) {
     const error = Error(reason === 'symlink' ? 'Symlink in instance path' : 'Invalid instance path');
-    error.instancePath = { path: filename, reason };
+    const codes = { EACCES: 'access', EPERM: 'access', ELOOP: 'loop', ENOENT: 'missing', ENOTDIR: 'directory' };
+    error.instancePath = { path: filename, reason: codes[cause?.code] || reason,
+        ...(stat ? { uid: stat.uid, mode: stat.mode & 0o7777 } : {}) };
     return error;
 }
 
@@ -33,14 +35,14 @@ function resolvePath(filename, allowSymlinks = true, allowMissing = true) {
     for (;;) {
         try { fs.lstatSync(current); }
         catch (error) {
-            if (error.code !== 'ENOENT' || !allowMissing) throw pathError(current, 'unresolved');
+            if (error.code !== 'ENOENT' || !allowMissing) throw pathError(current, 'unresolved', error);
             missing.unshift(path.basename(current));
             current = path.dirname(current);
             continue;
         }
         let resolved;
         try { resolved = fs.realpathSync(current); }
-        catch { throw pathError(current, 'unresolved'); }
+        catch (error) { throw error.code === 'ENOENT' ? pathError(current, 'dangling') : pathError(current, 'unresolved', error); }
         if (missing.length && !fs.statSync(resolved).isDirectory()) throw pathError(current, 'directory');
         return path.join(resolved, ...missing);
     }
@@ -52,13 +54,13 @@ function validateDirectory(filename) {
         let stat;
         try { stat = fs.statSync(current); }
         catch (error) {
-            if (error.code !== 'ENOENT') throw pathError(current, 'unresolved');
+            if (error.code !== 'ENOENT') throw pathError(current, 'unresolved', error);
             current = path.dirname(current);
             continue;
         }
         if (!stat.isDirectory()) throw pathError(current, 'directory');
         // Root-owned sticky system parents such as /tmp are not writable aliases.
-        if ((stat.mode & 0o022) && !(stat.uid === 0 && (stat.mode & 0o1000))) throw pathError(current, 'unsafe');
+        if ((stat.mode & 0o022) && !(stat.uid === 0 && (stat.mode & 0o1000))) throw pathError(current, 'unsafe', undefined, stat);
         if (path.dirname(current) === current) return;
         current = path.dirname(current);
     }
@@ -72,8 +74,9 @@ function loadInstanceConfiguration(environment = process.env) {
     // The configuration file itself must remain a regular protected file.
     let stat;
     try { stat = fs.lstatSync(filename); }
-    catch (error) { if (error.code !== 'ENOENT') throw error; }
-    if (stat && (!stat.isFile() || (stat.mode & 0o022))) throw pathError(filename, 'unsafe');
+    catch (error) { if (error.code !== 'ENOENT') throw require('./StartupDiagnostics').contextualize(error,
+        { file: filename, resource: 'kaigi.conf', operation: 'read' }); }
+    if (stat && (!stat.isFile() || (stat.mode & 0o022))) throw pathError(filename, 'unsafe', undefined, stat);
     const values = loadConfigFile(filename, true);
     if (values.ALLOW_SYMLINKS !== undefined && !['true', 'false'].includes(values.ALLOW_SYMLINKS)) {
         const error = Error('ALLOW_SYMLINKS must be true or false');
