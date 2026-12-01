@@ -1100,7 +1100,10 @@
         "No meetings are assigned to your account. Please contact your administrator.": "Hesabınıza atanmış toplantı yok. Lütfen yöneticinizle iletişime geçin.",
         "You are sharing your screen": "You are sharing your screen",
         "Highlight active speaker": "Aktif konuşmacıyı vurgula",
-        "Show a border around whoever is talking": "Konuşan kişinin etrafında bir çerçeve göster"
+        "Show a border around whoever is talking": "Konuşan kişinin etrafında bir çerçeve göster",
+        "This account is already logged in. Log out of the other session or wait for it to expire.": "This account is already logged in. Log out of the other session or wait for it to expire.",
+        "You are already connected to this meeting. Leave it in the other tab or window before joining here.": "You are already connected to this meeting. Leave it in the other tab or window before joining here.",
+        "Meeting authorization is temporarily unavailable. Please try again later.": "Meeting authorization is temporarily unavailable. Please try again later."
     },
     "dialogs": {
         "The network timed out. Trying to reconnect.": "The network timed out. Trying to reconnect.",
@@ -1344,7 +1347,10 @@
         "Your login ID is already connected to this meeting. Leave the other connection, or click Log out to log in with a different account.": "Oturum açma kimliğiniz bu toplantıya zaten bağlı. Diğer bağlantıdan ayrılın veya farklı bir hesapla giriş yapmak için Oturumu kapat seçeneğine tıklayın.",
         "Unable to play shared media. Check the file and try again.": "Unable to play shared media. Check the file and try again.",
         "Active speaker highlight enabled": "Active speaker highlight enabled",
-        "Active speaker highlight disabled": "Active speaker highlight disabled"
+        "Active speaker highlight disabled": "Active speaker highlight disabled",
+        "This account is already logged in. Log out of the other session or wait for it to expire.": "This account is already logged in. Log out of the other session or wait for it to expire.",
+        "You are already connected to this meeting. Leave it in the other tab or window before joining here.": "You are already connected to this meeting. Leave it in the other tab or window before joining here.",
+        "Meeting authorization is temporarily unavailable. Please try again later.": "Meeting authorization is temporarily unavailable. Please try again later."
     },
     "toasts": {
         "⚪ Wake Lock released": "⚪ Wake Lock kapatıldı",

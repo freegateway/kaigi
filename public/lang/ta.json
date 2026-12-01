@@ -1100,7 +1100,10 @@
         "No meetings are assigned to your account. Please contact your administrator.": "உங்கள் கணக்கிற்கு எந்தக் கூட்டமும் ஒதுக்கப்படவில்லை. உங்கள் நிர்வாகியைத் தொடர்பு கொள்ளவும்.",
         "You are sharing your screen": "You are sharing your screen",
         "Highlight active speaker": "செயலில் உள்ள பேச்சாளரைச் சிறப்பித்துக் காட்டு",
-        "Show a border around whoever is talking": "பேசுபவரைச் சுற்றி ஒரு கரையைக் காட்டு"
+        "Show a border around whoever is talking": "பேசுபவரைச் சுற்றி ஒரு கரையைக் காட்டு",
+        "This account is already logged in. Log out of the other session or wait for it to expire.": "This account is already logged in. Log out of the other session or wait for it to expire.",
+        "You are already connected to this meeting. Leave it in the other tab or window before joining here.": "You are already connected to this meeting. Leave it in the other tab or window before joining here.",
+        "Meeting authorization is temporarily unavailable. Please try again later.": "Meeting authorization is temporarily unavailable. Please try again later."
     },
     "dialogs": {
         "The network timed out. Trying to reconnect.": "The network timed out. Trying to reconnect.",
@@ -1344,7 +1347,10 @@
         "Your login ID is already connected to this meeting. Leave the other connection, or click Log out to log in with a different account.": "உங்கள் உள்நுழைவு ID ஏற்கனவே இந்தக் கூட்டத்தில் இணைந்துள்ளது. மற்ற இணைப்பிலிருந்து வெளியேறவும் அல்லது வேறு கணக்கில் உள்நுழைய வெளியேறு என்பதை அழுத்தவும்.",
         "Unable to play shared media. Check the file and try again.": "Unable to play shared media. Check the file and try again.",
         "Active speaker highlight enabled": "Active speaker highlight enabled",
-        "Active speaker highlight disabled": "Active speaker highlight disabled"
+        "Active speaker highlight disabled": "Active speaker highlight disabled",
+        "This account is already logged in. Log out of the other session or wait for it to expire.": "This account is already logged in. Log out of the other session or wait for it to expire.",
+        "You are already connected to this meeting. Leave it in the other tab or window before joining here.": "You are already connected to this meeting. Leave it in the other tab or window before joining here.",
+        "Meeting authorization is temporarily unavailable. Please try again later.": "Meeting authorization is temporarily unavailable. Please try again later."
     },
     "toasts": {
         "⚪ Wake Lock released": "⚪ Wake Lock விடுவிக்கப்பட்டது",

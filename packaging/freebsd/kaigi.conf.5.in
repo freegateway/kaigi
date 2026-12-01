@@ -355,6 +355,38 @@ Set to 0 to disable the absolute session-age limit.
 .Pp
 On an idle or absolute timeout, Kaigi clears the session-scoped browser
 authentication state and revokes the corresponding server-side authorization.
+.Sh MEETING AUTHORIZATION AND CONNECTION LIMITS
+These settings are read from this instance's
+.Pa kaigi.conf
+only; environment variables do not select the authorization mode or limits.
+.Bl -tag -width "SINGLE_CONNECTION_PER_MEETING"
+.It Ev MEETING_AUTHORIZATION_MODE
+Default:
+.Li local .
+Preserves local users, existing LDAP/HTTP grants and unscheduled meetings.
+.Li meeting-manager
+is reserved for the future authenticated Manager client and currently refuses
+startup with an explicit diagnostic. There is no automatic local fallback.
+.It Ev SINGLE_SESSION_PER_ACCOUNT
+Boolean, default false. When true, verify credentials before atomically claiming
+one account session within this Kaigi instance. Reject an additional valid login
+without revoking or replacing the first session. Logout and expiry release the
+slot. Requires a positive, safely representable
+.Ev AUTH_SESSION_MAX_AGE .
+This is not a cross-instance session registry and does not implement session transfer.
+.It Ev SINGLE_CONNECTION_PER_MEETING
+Boolean, default true. Reserve one active connection per verified account and
+meeting key, including tabs sharing a session or separate sessions for one account.
+An existing connection survives a duplicate attempt. Release the reservation
+when that owning connection leaves or disconnects; stale cleanup cannot release
+a replacement. False retains the earlier display-name duplicate check.
+.El
+.Pp
+Provider-backed listing and permission checks do not themselves count as
+attendance. Internal local join/departure events are emitted only after actual
+admission and for observed exits or disconnections. These events do not define
+the future Manager protocol, persist an attendance database, or impose scheduling
+windows on local meetings. Existing recording and authorization policies remain.
 .Sh LISTENER AND MEDIA CONFIGURATION
 .Bl -tag -width "MEDIA_ANNOUNCED_HOST"
 .It Ev WEB_LISTEN_HOST

@@ -4,6 +4,9 @@
 // cross the inspector boundary. Never forward exception text, file contents,
 // arbitrary configuration values or stacks.
 const reasons = Object.freeze({
+    meeting_mode: 'MEETING_AUTHORIZATION_MODE must be local or meeting-manager',
+    manager_pending: 'Meeting Manager mode is not implemented yet; use local mode until the authenticated Manager API is available; no local fallback is permitted',
+    session_bound: 'SINGLE_SESSION_PER_ACCOUNT requires a positive AUTH_SESSION_MAX_AGE so abandoned session slots have bounded expiry',
     proxy: 'invalid WEB_MODE/proxy/socket settings; require an HTTPS root WEB_URL, a private socket or explicit trusted proxy IPs and bind address, and a safe socket path',
     unknown: 'validation failed; check this resource',
     missing: 'file is missing', unreadable: 'file is not readable by the service account',

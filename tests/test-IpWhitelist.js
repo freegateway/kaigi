@@ -39,8 +39,8 @@ describe('IP allow-list across HTTP and Engine.IO', function () {
 		const restrictAccessByIP = policy([proxied ? '192.0.2.10' : '192.0.2.99']);
 		const app = express();
 		// Execute the production registration, including its exact middleware position.
-		const registration = source.slice(source.indexOf('function startServer() {'), source.indexOf("    app.use(require('./middleware/ResourcePolicy')"));
-		vm.runInNewContext(`${registration}\n} startServer();`, { app, trustProxy: false, restrictAccessByIP });
+		const registration = source.slice(source.indexOf('    // Start the app', source.indexOf('function startServer() {')), source.indexOf("    app.use(require('./middleware/ResourcePolicy')"));
+		vm.runInNewContext(registration, { app, trustProxy: false, restrictAccessByIP });
 		fs.writeFileSync(path.join(directory, 'fixture.css'), 'body{}');
 		app.use(express.static(directory));
 		app.get('/api/fixture', (req, res) => res.json({ ok: true }));

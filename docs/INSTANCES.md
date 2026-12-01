@@ -330,3 +330,63 @@ launch-metadata errors name their protected runtime files without showing
 nonces, tokens or JSON contents. Paths and service identities are administrative
 metadata; passwords, secret contents and arbitrary exception messages are not
 included. Browser login errors remain generic.
+
+
+## Meeting Manager transition controls
+
+Select authorization mode explicitly in each instance's `kaigi.conf`:
+
+```
+MEETING_AUTHORIZATION_MODE=local
+SINGLE_SESSION_PER_ACCOUNT=false
+SINGLE_CONNECTION_PER_MEETING=true
+```
+
+These settings ignore environment overrides. `local` preserves existing users,
+LDAP and optional HTTP authentication/grants, non-email usernames, wildcard
+local grants, unscheduled meetings, restrictions and the opaque navigation flow.
+Local account identity is derived from the authentication source and canonical
+username, never the display name. LDAP aliases use the canonical identity returned
+by the existing LDAP backend; its session-bound grants and expiry remain unchanged.
+Local user-file changes still require restart. No external account/code or email
+username requirement is introduced.
+
+`meeting-manager` is a reserved mode that currently refuses startup with an
+explicit diagnostic. The authenticated loopback API, scheduled occurrence model,
+external code redemption and cross-daemon transactions remain to be agreed with
+Meeting Manager. There is no guessed HTTP protocol or silent local fallback.
+
+The local provider supplies meeting lists at login and through authenticated
+`GET /auth/meetings`. Selection, creation, admission and recording authorization
+use the common permission-check entry point. Checks revalidate the live session
+after asynchronous provider work; actual admission is distinguished internally
+from other grant checks so future scheduling windows need not terminate existing
+conference activity. Local LDAP/HTTP behavior remains the existing behavior,
+including LDAP grants established during authentication. Lists alone grant no access.
+
+The connection guard defaults on: one verified account per meeting may occupy
+one connection, even with multiple sessions/tabs. Only the owning connection's
+exit/disconnect frees its reservation. A duplicate attempt leaves the existing
+connection intact; a live socket cannot switch meeting IDs under an admitted peer.
+With the guard disabled, the older display-name uniqueness rule still applies.
+Media transport recovery on an admitted connection does not create a new attendee.
+
+The optional session rule defaults off. When enabled, correct credentials are
+required before returning `SESSION_ALREADY_ACTIVE`; incorrect credentials still
+receive a generic rejection. The second login neither transfers nor replaces
+the first session. Logout/expiry releases the account slot, and an absolute,
+finite `AUTH_SESSION_MAX_AGE` is required. Limits are scoped to one Kaigi instance;
+this change does not coordinate session slots across separate instances/processes.
+Quiet admitted meetings continue to suspend idle expiry, never absolute expiry.
+
+Local `Meeting attendance` structured log events pair confirmed server admission
+with explicit exit, observed transport disconnect or shutdown. Events have an
+attendance ID and unique event IDs, source-derived account ID, instance, meeting
+key and conference-generation ID. They contain no bearer/auth session tokens,
+passwords or display names. Failed admissions emit no joined event, duplicate
+callbacks do not double-count, and transport/media recovery alone is not a new
+attendance. These hooks are local, best-effort observations, not a durable outbox,
+Manager wire schema, or proof of an intentional departure after a network loss.
+The future scheduled occurrence ID must remain distinct from the current
+conference-generation ID. No Manager attendance history or reentry window is
+inferred from these local events.

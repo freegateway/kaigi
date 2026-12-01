@@ -30,13 +30,16 @@ describe('peer token privacy', function () {
         const server = http.createServer(), io = new Server(server, { transports: ['websocket'] });
         const clients = [], hooks = [], constructorInputs = [], peers = new Map();
         let grant = true, revoked = false;
-        const sessions = { 'alice-private-token': { id: 'alice-session', username: 'alice', displayName: 'Alice' },
-            'bob-private-token': { id: 'bob-session', username: 'bob', displayName: 'Bob' } };
+        const sessions = { 'alice-private-token': { id: 'alice-session', source: 'local', username: 'alice', displayName: 'Alice' },
+            'bob-private-token': { id: 'bob-session', source: 'local', username: 'bob', displayName: 'Bob' } };
         function authenticatedSession(token) {
             assert(!revoked);
             assert(sessions[token]);
             return sessions[token];
         }
+        const meetingAccess = new (require('../app/src/MeetingAccess').MeetingAccess)({
+            provider: { authorize: async () => grant }, validateMeeting: () => true, validateSession: () => !revoked,
+        });
         const room = {
             id: 'meeting', sessionId: 'meeting-session', peers,
             getPeers: () => peers, getPeersCount: () => peers.size,
@@ -55,7 +58,8 @@ describe('peer token privacy', function () {
             vm.runInNewContext(section("        socket.on('join'", "        socket.on('getRouterRtpCapabilities'"), {
                 socket, config: { server: { hostUrl: 'https://meet.example' } }, roomExists: () => true, getIpSocket: () => '127.0.0.1', checkXSS, Validator,
                 getRoom: () => room, hostCfg: { user_auth: true }, isValidToken: async token => !!sessions[token],
-                authenticatedSession, sessionAllowsRoom: async () => grant,
+                authenticatedSession, sessionAllowsRoom: async () => grant, meetingAccess,
+                requireAuthSession: id => { assert(!revoked); return Object.values(sessions).find(s => s.id === id); },
                 Peer: class extends Peer {
                     constructor(id, data) {
                         constructorInputs.push(JSON.parse(JSON.stringify(data.peer_info)));

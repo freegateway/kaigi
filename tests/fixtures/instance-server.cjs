@@ -11,6 +11,11 @@ Module._load = function (name, ...args) {
         version: 'test-double',
         createWorker: async () => { if (failWorker) throw Error('Fixture worker initialization failure'); return Object.assign(new EventEmitter(), {
             pid: process.pid, appData: {}, close() {},
+            createRouter: async () => ({ rtpCapabilities: {}, observer: new EventEmitter(),
+                close() { this.observer.emit('close'); },
+                createAudioLevelObserver: async () => Object.assign(new EventEmitter(), { close() {} }),
+                createActiveSpeakerObserver: async () => Object.assign(new EventEmitter(), { close() {} }),
+            }),
         }); },
     };
     return original.call(this, name, ...args);

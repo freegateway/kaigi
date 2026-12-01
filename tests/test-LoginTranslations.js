@@ -80,6 +80,26 @@ describe('login translation sources and live switching', () => {
         });
     }
 
+    for (const language of ['en-CA', 'ja', 'fr-CA']) {
+        it(`localizes duplicate-session and unavailable-provider login responses in ${language}`, async () => {
+            const w = await load(language);
+            w.document.getElementById('username').value = 'alice';
+            w.document.getElementById('password').value = 'fixture-password';
+            const cases = {
+                SESSION_ALREADY_ACTIVE: 'This account is already logged in. Log out of the other session or wait for it to expire.',
+                MEETING_BACKEND_UNAVAILABLE: 'Meeting authorization is temporarily unavailable. Please try again later.',
+            };
+            const catalogue = JSON.parse(read('public/lang/' + language + '.json'));
+            for (const [code, message] of Object.entries(cases)) {
+                w.axios = { post: async () => { throw { response: { status: code === 'SESSION_ALREADY_ACTIVE' ? 409 : 503, data: { code } } }; } };
+                w.login(); await tick(); await tick();
+                assert.equal(w.document.getElementById('loginErrorText').textContent, catalogue.labels[message]);
+                assert.equal(w.document.getElementById('loginButton').disabled, false);
+                assert.equal(w.sessionStorage.peer_token, undefined);
+            }
+        });
+    }
+
     it('keeps password visibility, title, aria-label and pressed state synchronized across language switches', async () => {
         const w = await load('ja');
         const button = w.document.getElementById('togglePassword');

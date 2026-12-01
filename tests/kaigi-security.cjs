@@ -35,10 +35,14 @@ function sessions() {
     const hostCfg = { protected: false, users: [{ username: 'alice', allowed_rooms: ['approved'] }] };
     const context = vm.createContext({
         io: { sockets: { sockets } }, roomList: rooms, hostCfg,
+        require: name => name === './MeetingAccess' ? require('../app/src/MeetingAccess') : require(name),
         authSessionCfg: { idleTimeoutMs: 1000, maxAgeMs: 10000 }, randomUUID,
         log: { info() {}, warn() {} },
         decodeToken: token => token,
         isRoomAllowedForUser: async () => false,
+    });
+    context.meetingAccess = new (require('../app/src/MeetingAccess').MeetingAccess)({
+        provider: { authorize: (s, meeting) => context.localSessionAllowsRoom(s, meeting) }, validateMeeting: () => true,
     });
     vm.runInContext(source.slice(source.indexOf('const authSessions = new Map();'), source.indexOf('function authSessionClientState(')) +
         source.slice(source.indexOf('    function authenticatedSession('), source.indexOf('    async function isAuthPeer(')) +

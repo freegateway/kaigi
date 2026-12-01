@@ -173,6 +173,8 @@ const parseNonNegativeSeconds = (name, fallback) => {
 
 const authIdleTimeout = parseNonNegativeSeconds('AUTH_IDLE_TIMEOUT', 1800);
 const authSessionMaxAge = parseNonNegativeSeconds('AUTH_SESSION_MAX_AGE', 28800);
+// These transition settings are read only from this instance kaigi.conf.
+const meetingAccess = require('./MeetingAccess').accessSettings(freeBSDConfig, authSessionMaxAge);
 
 // Keep these codes in sync with LANG_DISPLAY in public/js/I18n.js.
 const supportedUILanguages = Object.freeze([
@@ -256,6 +258,7 @@ validateInstanceNetwork();
 module.exports = {
     webDeployment,
     runtimePaths,
+    meetingAccess,
     meetingRestrictions: meetingSettings.restrictions,
     meetingTranslations: meetingSettings.translations,
     // ==============================================
