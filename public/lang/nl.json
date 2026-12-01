@@ -1100,7 +1100,10 @@
         "No meetings are assigned to your account. Please contact your administrator.": "Er zijn geen vergaderingen aan uw account toegewezen. Neem contact op met uw beheerder.",
         "You are sharing your screen": "You are sharing your screen",
         "Highlight active speaker": "Actieve spreker markeren",
-        "Show a border around whoever is talking": "Een rand tonen rond degene die praat"
+        "Show a border around whoever is talking": "Een rand tonen rond degene die praat",
+        "This account is already logged in. Log out of the other session or wait for it to expire.": "This account is already logged in. Log out of the other session or wait for it to expire.",
+        "You are already connected to this meeting. Leave it in the other tab or window before joining here.": "You are already connected to this meeting. Leave it in the other tab or window before joining here.",
+        "Meeting authorization is temporarily unavailable. Please try again later.": "Meeting authorization is temporarily unavailable. Please try again later."
     },
     "dialogs": {
         "The network timed out. Trying to reconnect.": "The network timed out. Trying to reconnect.",
@@ -1344,7 +1347,10 @@
         "Your login ID is already connected to this meeting. Leave the other connection, or click Log out to log in with a different account.": "Uw aanmeld-ID is al verbonden met deze vergadering. Verlaat de andere verbinding of klik op Uitloggen om met een ander account in te loggen.",
         "Unable to play shared media. Check the file and try again.": "Unable to play shared media. Check the file and try again.",
         "Active speaker highlight enabled": "Active speaker highlight enabled",
-        "Active speaker highlight disabled": "Active speaker highlight disabled"
+        "Active speaker highlight disabled": "Active speaker highlight disabled",
+        "This account is already logged in. Log out of the other session or wait for it to expire.": "This account is already logged in. Log out of the other session or wait for it to expire.",
+        "You are already connected to this meeting. Leave it in the other tab or window before joining here.": "You are already connected to this meeting. Leave it in the other tab or window before joining here.",
+        "Meeting authorization is temporarily unavailable. Please try again later.": "Meeting authorization is temporarily unavailable. Please try again later."
     },
     "toasts": {
         "⚪ Wake Lock released": "⚪ Wake Lock uitgeschakeld",

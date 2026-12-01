@@ -1100,7 +1100,10 @@
         "No meetings are assigned to your account. Please contact your administrator.": "तुमच्या खात्यासाठी कोणतीही बैठक नियुक्त केलेली नाही. कृपया तुमच्या प्रशासकाशी संपर्क साधा.",
         "You are sharing your screen": "You are sharing your screen",
         "Highlight active speaker": "सक्रिय वक्त्याला हायलाइट करा",
-        "Show a border around whoever is talking": "जो बोलत आहे त्याच्याभोवती बॉर्डर दाखवा"
+        "Show a border around whoever is talking": "जो बोलत आहे त्याच्याभोवती बॉर्डर दाखवा",
+        "This account is already logged in. Log out of the other session or wait for it to expire.": "This account is already logged in. Log out of the other session or wait for it to expire.",
+        "You are already connected to this meeting. Leave it in the other tab or window before joining here.": "You are already connected to this meeting. Leave it in the other tab or window before joining here.",
+        "Meeting authorization is temporarily unavailable. Please try again later.": "Meeting authorization is temporarily unavailable. Please try again later."
     },
     "dialogs": {
         "The network timed out. Trying to reconnect.": "The network timed out. Trying to reconnect.",
@@ -1344,7 +1347,10 @@
         "Your login ID is already connected to this meeting. Leave the other connection, or click Log out to log in with a different account.": "तुमचा लॉगिन आयडी आधीच या बैठकीशी जोडलेला आहे. दुसऱ्या कनेक्शनमधून बाहेर पडा किंवा दुसऱ्या खात्याने प्रवेश करण्यासाठी लॉग आउटवर क्लिक करा.",
         "Unable to play shared media. Check the file and try again.": "Unable to play shared media. Check the file and try again.",
         "Active speaker highlight enabled": "Active speaker highlight enabled",
-        "Active speaker highlight disabled": "Active speaker highlight disabled"
+        "Active speaker highlight disabled": "Active speaker highlight disabled",
+        "This account is already logged in. Log out of the other session or wait for it to expire.": "This account is already logged in. Log out of the other session or wait for it to expire.",
+        "You are already connected to this meeting. Leave it in the other tab or window before joining here.": "You are already connected to this meeting. Leave it in the other tab or window before joining here.",
+        "Meeting authorization is temporarily unavailable. Please try again later.": "Meeting authorization is temporarily unavailable. Please try again later."
     },
     "toasts": {
         "⚪ Wake Lock released": "⚪ Wake Lock बंद झाला",

@@ -501,6 +501,7 @@ const htmlInjector = new HtmlInjector(filesPath, config.ui.brand);
 const { sendError } = require('./BrowserErrors');
 const authHost = new Host(); // Authenticated IP by Login
 const authSessions = new Map();
+const { attendeeIdentity, LocalMeetingProvider, MeetingAccess } = require('./MeetingAccess');
 
 function authSessionIsExpired(session, now = Date.now()) {
     if (!session) return true;
@@ -555,8 +556,14 @@ function pruneAuthSessions() {
 function createAuthSession(ip, identity) {
     pruneAuthSessions();
     const now = Date.now();
+    const attendee = attendeeIdentity(identity);
+    if (config.meetingAccess.singleSession && [...authSessions.values()].some(session => session.attendee.accountId === attendee.accountId)) {
+        throw Object.assign(Error('Account already signed in'), { code: 'SESSION_ALREADY_ACTIVE' });
+    }
+    // No await between pruning/checking the account slot and publishing its session.
     const session = {
         id: randomUUID(),
+        attendee,
         ip,
         username: identity.username,
         displayName: identity.displayName,
@@ -716,6 +723,18 @@ function OIDCAuth(req, res, next) {
 }
 
 function startServer() {
+    const meetingAccess = new MeetingAccess({
+        provider: new LocalMeetingProvider({ authorize: localSessionAllowsRoom, list: localSessionMeetings }),
+        validateMeeting: Validator.isValidRoomName,
+        validateSession: session => {
+            try { return requireAuthSession(session.id) === session &&
+                (session.source !== 'local' || hostCfg.users.some(user => user.username === session.username)); }
+            catch { return false; }
+        },
+        singleConnection: config.meetingAccess.singleConnection,
+        instance: runtimePaths.instance,
+        attendance: event => log.info('Meeting attendance', event),
+    });
     // Start the app
     app.set('trust proxy', trustProxy); // Enables trust for proxy headers (e.g., X-Forwarded-For) based on the trustProxy setting
 	// The deployment boundary has verified the peer before any asset or body processing.
@@ -1171,6 +1190,17 @@ function startServer() {
         if (session.source === 'local' && !hostCfg.users.some(user => user.username === session.username)) throw new Error('Local account removed');
         return session;
     }
+    app.get('/auth/meetings', async (req, res) => {
+        res.set('Cache-Control', 'no-store');
+        let session;
+        try { session = authenticatedSession(getBearerToken(req)); }
+        catch { return res.status(401).json({ code: 'AUTH_REQUIRED' }); }
+        try {
+            const meetings = await meetingAccess.list(session);
+            return res.json({ allowedRooms: meetings, allowAnyMeeting: session.source === 'local' && meetings.includes('*'),
+                meetingTranslations: Object.fromEntries(Object.entries(config.meetingTranslations || {}).filter(([key]) => meetings.includes(key) || (session.source === 'local' && meetings.includes('*')))) });
+        } catch (error) { return res.status(error.code === 'AUTH_REQUIRED' ? 401 : 503).json({ code: error.code }); }
+    });
     app.post('/auth/meeting/create-token', createRoomTokenLimiter, async (req, res) => {
         res.set('Cache-Control', 'no-store');
         try {
@@ -1278,8 +1308,11 @@ function startServer() {
         try {
             const identity = await authenticateIdentity(username, password, { ip, attemptId });
             if (!identity) { securityEvent('authentication_failed', req, 'invalid_credentials'); log.warn('Login rejected', { loginName: username, ip, attemptId }); return res.status(401).json({ message: 'unauthorized' }); }
-            securityEvent('authentication_succeeded', req);
             const session = createAuthSession(ip, identity);
+            let meetings;
+            try { meetings = await meetingAccess.list(session); }
+            catch (error) { revokeAuthSession(session.id); throw error; }
+            securityEvent('authentication_succeeded', req);
             if (hostCfg.protected) {
                 authHost.setAuthorizedIP(ip, true);
                 hostCfg.authenticated = true;
@@ -1292,13 +1325,15 @@ function startServer() {
                 message: token,
                 username: identity.username,
                 displayname: identity.displayName,
-                allowedRooms: [...identity.rooms],
-                allowAnyMeeting: identity.source === 'local' && identity.rooms.includes('*'),
-                meetingTranslations: Object.fromEntries(Object.entries(config.meetingTranslations || {}).filter(([key]) => identity.rooms.includes(key) || (identity.source === 'local' && identity.rooms.includes('*')))),
+                allowedRooms: meetings,
+                allowAnyMeeting: identity.source === 'local' && meetings.includes('*'),
+                meetingTranslations: Object.fromEntries(Object.entries(config.meetingTranslations || {}).filter(([key]) => meetings.includes(key) || (identity.source === 'local' && meetings.includes('*')))),
                 authSession: authSessionClientState(session),
             });
         } catch (error) {
             log.warn('Authentication failed', { loginName: username, ip, attemptId, code: error.code || 'AUTH_FAILED', message: error.name === 'LdapError' ? require('./LdapDiagnostics').format(error.ldapDiagnostic) : 'Authentication backend failed' });
+            if (error.code === 'SESSION_ALREADY_ACTIVE') return res.status(409).json({ code: 'SESSION_ALREADY_ACTIVE' });
+            if (error.code === 'MEETING_BACKEND_UNAVAILABLE') return res.status(503).json({ code: 'MEETING_BACKEND_UNAVAILABLE' });
             if (error.code === 'NO_MEETING_GRANTS') { securityEvent('login_rejected', req, 'no_meeting_grants'); return res.status(403).json({ code: 'NO_MEETING_GRANTS', message: 'No meetings are assigned to your account.' }); }
             securityEvent(error.code === 'INVALID_CREDENTIALS' ? 'authentication_failed' : 'authentication_error', req, error.code === 'INVALID_CREDENTIALS' ? 'invalid_credentials' : 'backend_error');
             return res.status(401).json({ message: 'unauthorized' });
@@ -2427,6 +2462,8 @@ function startServer() {
                 return callback({ error: 'unauthorized' });
             }
 
+            if (socket.authenticatedMeeting || meetingAccess.byOwner.has(socket)) return callback({ error: 'ALREADY_IN_MEETING' });
+
             // Security: per-IP rate limit to prevent roomList spam/enumeration.
             const ip = getIpSocket(socket);
             if (!checkCreateRoomLimit(ip)) {
@@ -2462,6 +2499,9 @@ function startServer() {
         });
 
         socket.on('join', async (dataObject, cb) => {
+            let attendeeSession;
+            try { attendeeSession = requireAuthSession(socket.authSessionId); }
+            catch { return cb('unauthorized'); }
             if (!roomExists(socket)) {
                 return cb({
                     error: 'Room does not exist',
@@ -2503,6 +2543,7 @@ function startServer() {
 
             // Consume the credential locally, never retain it in shared peer metadata.
             delete data.peer_info.peer_token;
+            if (!peer_token) return cb('unauthorized');
 
             let is_presenter = peer_presenter;
             let authenticatedUsername = null;
@@ -2533,9 +2574,10 @@ function startServer() {
                 } else return cb('unauthorized');
 
                 const session = authenticatedSession(peer_token);
-                if (!(await sessionAllowsRoom(session, room.id))) {
-                    log.warn('[Join] - Room not allowed for authenticated user', { room_id: room.id });
-                    return cb('notAllowed');
+                const admission = await meetingAccess.check(session, room.id, 'admission');
+                if (!admission.allowed) {
+                    log.warn('[Join] - Admission denied', { room_id: room.id, code: admission.code });
+                    return cb(admission.code === 'MEETING_BACKEND_UNAVAILABLE' ? 'meetingServiceUnavailable' : admission.code === 'AUTH_REQUIRED' ? 'unauthorized' : 'notAllowed');
                 }
                 if (peer_name !== session.displayName) {
                     log.warn('[Join] - Attendee name differs from authenticated identity', { room_id: room.id });
@@ -2558,6 +2600,8 @@ function startServer() {
                 });
                 return cb('isBanned');
             }
+
+            if (meetingAccess.occupied(attendeeSession, room.id, socket)) return cb('alreadyInMeeting');
 
             const usernameExists = [...room.getPeers().values()].some(
                 (peer) => peer.id !== socket.id && peer.peer_name === peer_name
@@ -2583,6 +2627,14 @@ function startServer() {
                 log.debug('The user was rejected because the room is locked, and they are not a presenter');
                 return cb('isLocked');
             }
+
+            // Reserve atomically after authorization/lock/name checks, before peer/media insertion.
+            // Recheck session ownership after any provider await; a disconnect may have won the race.
+            try { if (requireAuthSession(attendeeSession.id) !== attendeeSession) return cb('unauthorized'); }
+            catch { return cb('unauthorized'); }
+            if (socket.room_id !== room.id || !roomExists(socket) || getRoom(socket) !== room) return cb('unauthorized');
+            const claimed = meetingAccess.claim(attendeeSession, room.id, socket);
+            if (!claimed.slot) return cb(claimed.code === 'AUTH_REQUIRED' ? 'unauthorized' : 'alreadyInMeeting');
 
             // Remove old peer with same socket.id before adding new one
             const existingPeer = room.getPeer(socket.id);
@@ -2711,6 +2763,12 @@ function startServer() {
             }
 
             socket.authenticatedMeeting = true;
+            if (!meetingAccess.joined(claimed.slot, room.getSessionId())) {
+                socket.authenticatedMeeting = false;
+                room.removePeer(socket.id);
+                meetingAccess.leave(socket, 'disconnect');
+                return cb('unauthorized');
+            }
             cb(roomJson);
         });
 
@@ -5288,6 +5346,7 @@ function startServer() {
         // File/editor authorization lives in ParticipantMessages above.
 
         socket.on('disconnect', (reason) => {
+            meetingAccess.leave(socket, isShuttingDown ? 'shutdown' : 'disconnect');
             releaseWhiteboardSnapshotSocket(socket.id);
             if (!roomExists(socket)) {
                 // Clean up socket listeners even if room doesn't exist
@@ -5410,6 +5469,8 @@ function startServer() {
             }
 
             room.removePeer(socket.id);
+            meetingAccess.leave(socket, 'leave');
+            socket.authenticatedMeeting = false;
 
             room.broadCast(socket.id, 'removeMe', removeMeData(room, peer_name, isPresenter));
 
@@ -5679,6 +5740,17 @@ function startServer() {
     }
 
     async function sessionAllowsRoom(session, roomId) {
+        return (await meetingAccess.check(session, roomId)).allowed;
+    }
+
+    async function localSessionMeetings(session) {
+        if (session.source === 'http') return session.rooms;
+        const user = session.source === 'local' ? hostCfg.users.find(user => user.username === session.username) : null;
+        if (session.source === 'local' && !user) return [];
+        return user ? (user.allowed_rooms || ['*']) : session.rooms;
+    }
+
+    async function localSessionAllowsRoom(session, roomId) {
         if (session.source === 'http') return isRoomAllowedForUser('[session]', session.username, roomId);
         const user = session.source === 'local' ? hostCfg.users.find((user) => user.username === session.username) : null;
         const rooms = user ? (user.allowed_rooms || ['*']) : session.rooms;

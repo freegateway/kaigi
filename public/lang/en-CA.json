@@ -1100,7 +1100,10 @@
         "No meetings are assigned to your account. Please contact your administrator.": "No meetings are assigned to your account. Please contact your administrator.",
         "You are sharing your screen": "You are sharing your screen",
         "Highlight active speaker": "Highlight active speaker",
-        "Show a border around whoever is talking": "Show a border around whoever is talking"
+        "Show a border around whoever is talking": "Show a border around whoever is talking",
+        "This account is already logged in. Log out of the other session or wait for it to expire.": "This account is already logged in. Log out of the other session or wait for it to expire.",
+        "You are already connected to this meeting. Leave it in the other tab or window before joining here.": "You are already connected to this meeting. Leave it in the other tab or window before joining here.",
+        "Meeting authorization is temporarily unavailable. Please try again later.": "Meeting authorization is temporarily unavailable. Please try again later."
     },
     "dialogs": {
         "Server restarting": "Server restarting",
@@ -1344,7 +1347,10 @@
         "Attempt {attempt}/{max} — retry in {seconds}s": "Attempt {attempt}/{max} — retry in {seconds}s",
         "Unable to play shared media. Check the file and try again.": "Unable to play shared media. Check the file and try again.",
         "Active speaker highlight enabled": "Active speaker highlight enabled",
-        "Active speaker highlight disabled": "Active speaker highlight disabled"
+        "Active speaker highlight disabled": "Active speaker highlight disabled",
+        "This account is already logged in. Log out of the other session or wait for it to expire.": "This account is already logged in. Log out of the other session or wait for it to expire.",
+        "You are already connected to this meeting. Leave it in the other tab or window before joining here.": "You are already connected to this meeting. Leave it in the other tab or window before joining here.",
+        "Meeting authorization is temporarily unavailable. Please try again later.": "Meeting authorization is temporarily unavailable. Please try again later."
     },
     "toasts": {
         "⚪ Wake Lock released": "⚪ Wake Lock released",

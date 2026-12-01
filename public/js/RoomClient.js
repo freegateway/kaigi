@@ -678,6 +678,14 @@ class RoomClient {
                     return this.roomInvalid();
                 }
 
+                if (room === 'alreadyInMeeting' || room === 'meetingServiceUnavailable') {
+                    return popupHtmlMessage(null, image.forbidden, 'Join meeting',
+                        room === 'alreadyInMeeting'
+                            ? 'You are already connected to this meeting. Leave it in the other tab or window before joining here.'
+                            : 'Meeting authorization is temporarily unavailable. Please try again later.',
+                        'center', '/', false);
+                }
+
                 if (room === 'notAllowed') {
                     console.warn(
                         '00-WARNING ----> Room is Unauthorized for current user, please provide a valid room name for this user'

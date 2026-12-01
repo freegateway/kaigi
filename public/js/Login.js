@@ -388,6 +388,10 @@ function login() {
                 if (error.response && error.response.status === 429) {
                     const msg = error.response.data?.message || 'Too many login attempts. Please try again later.';
                     showLoginError(msg);
+                } else if (error.response?.data?.code === 'SESSION_ALREADY_ACTIVE') {
+                    showLoginError('This account is already logged in. Log out of the other session or wait for it to expire.');
+                } else if (error.response?.data?.code === 'MEETING_BACKEND_UNAVAILABLE') {
+                    showLoginError('Meeting authorization is temporarily unavailable. Please try again later.');
                 } else if (error.response?.data?.code === 'NO_MEETING_GRANTS') {
                     showLoginError('No meetings are assigned to your account. Please contact your administrator.');
                 } else {

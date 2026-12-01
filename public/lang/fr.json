@@ -1100,7 +1100,10 @@
         "No meetings are assigned to your account. Please contact your administrator.": "Aucune réunion n’est attribuée à votre compte. Veuillez contacter votre administrateur.",
         "You are sharing your screen": "You are sharing your screen",
         "Highlight active speaker": "Mettre en évidence l’intervenant actif",
-        "Show a border around whoever is talking": "Afficher une bordure autour de la personne qui parle"
+        "Show a border around whoever is talking": "Afficher une bordure autour de la personne qui parle",
+        "This account is already logged in. Log out of the other session or wait for it to expire.": "Ce compte est déjà connecté. Déconnectez l’autre session ou attendez son expiration.",
+        "You are already connected to this meeting. Leave it in the other tab or window before joining here.": "Vous participez déjà à cette réunion. Quittez-la dans l’autre onglet ou fenêtre avant de vous connecter ici.",
+        "Meeting authorization is temporarily unavailable. Please try again later.": "L’autorisation d’accès à la réunion est temporairement indisponible. Veuillez réessayer plus tard."
     },
     "dialogs": {
         "The network timed out. Trying to reconnect.": "The network timed out. Trying to reconnect.",
@@ -1344,7 +1347,10 @@
         "Your login ID is already connected to this meeting. Leave the other connection, or click Log out to log in with a different account.": "Votre identifiant de connexion est déjà connecté à cette réunion. Quittez l’autre connexion ou cliquez sur Déconnexion pour vous connecter avec un autre compte.",
         "Unable to play shared media. Check the file and try again.": "Impossible de lire le média partagé. Vérifiez le fichier et réessayez.",
         "Active speaker highlight enabled": "Mise en évidence de la personne qui parle activée",
-        "Active speaker highlight disabled": "Mise en évidence de la personne qui parle désactivée"
+        "Active speaker highlight disabled": "Mise en évidence de la personne qui parle désactivée",
+        "This account is already logged in. Log out of the other session or wait for it to expire.": "Ce compte est déjà connecté. Déconnectez l’autre session ou attendez son expiration.",
+        "You are already connected to this meeting. Leave it in the other tab or window before joining here.": "Vous participez déjà à cette réunion. Quittez-la dans l’autre onglet ou fenêtre avant de vous connecter ici.",
+        "Meeting authorization is temporarily unavailable. Please try again later.": "L’autorisation d’accès à la réunion est temporairement indisponible. Veuillez réessayer plus tard."
     },
     "toasts": {
         "⚪ Wake Lock released": "⚪ Verrou d’éveil désactivé",

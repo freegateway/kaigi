@@ -153,6 +153,19 @@ HOST_USERS_FROM_DB=false
 AUTH_IDLE_TIMEOUT=1800
 AUTH_SESSION_MAX_AGE=28800
 
+# Meeting authorization and transition controls, read only from kaigi.conf.
+# Existing users/LDAP/HTTP grants and unscheduled meetings use local mode.
+# meeting-manager is reserved and fails startup until its API client is implemented;
+# it never falls back to local authorization.
+MEETING_AUTHORIZATION_MODE=local
+# Optional one-login-session rule, scoped to this instance and verified account.
+# Requires a positive AUTH_SESSION_MAX_AGE. A second valid login is rejected;
+# it does not replace the existing session. Defaults to false.
+SINGLE_SESSION_PER_ACCOUNT=false
+# Guard against duplicate tabs/connections for one account in one meeting.
+# false retains the old display-name-only duplicate check. Defaults to true.
+SINGLE_CONNECTION_PER_MEETING=true
+
 # Meeting names and restrictions: %%PREFIX%%/etc/kaigi/NAME/meeting-properties.json.
 # Each stable key has a names object (language -> display label) and restrictions array.
 # RP prohibits built-in recording and server recording uploads.
