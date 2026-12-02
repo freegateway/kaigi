@@ -8,10 +8,10 @@ describe('WebSocket security dependency', () => {
     it('resolves every retained consumer to the patched ws', () => {
         for (const consumer of ['engine.io', 'socket.io-adapter']) {
             const r = createRequire(require.resolve(consumer));
-            assert.equal(r('ws/package.json').version, '8.23.0');
+            assert.equal(r('ws/package.json').version, '8.23.1');
         }
         const lock = require('../package-lock.json');
-        for (const [name, data] of Object.entries(lock.packages)) if (name.endsWith('node_modules/ws')) assert.equal(data.version, '8.23.0');
+        for (const [name, data] of Object.entries(lock.packages)) if (name.endsWith('node_modules/ws')) assert.equal(data.version, '8.23.1');
     });
     it('terminates a connection when automatic Pong responses cannot drain', async () => {
         const server = http.createServer();

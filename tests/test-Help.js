@@ -164,6 +164,21 @@ describe('public help guide and inert illustrations', () => {
         );
     });
 
+    it('explains current admission limits, keyboard actions and receiver-only audio in maintained guide languages', () => {
+        for (const language of ['en', 'en-CA', 'ja', 'fr-CA']) {
+            const document = new JSDOM(help.renderHelp({}, language)).window.document;
+            const section = id => document.getElementById(id).parentElement.textContent;
+            assert.match(section('help-whiteboard'), /Alt\+Ctrl/);
+            assert.match(section('help-whiteboard'), /Alt\+Cmd/);
+            assert.match(section('help-whiteboard'), /Ctrl\/Cmd\+Z/);
+            assert.doesNotMatch(section('help-whiteboard'), /Alt\+Ctrl\+G/);
+            for (const id of ['help-premeeting', 'help-media', 'help-screen', 'help-chat', 'help-whiteboard', 'help-problems']) {
+                assert(document.getElementById(id).parentElement.querySelectorAll('p').length >= 2);
+            }
+            assert.doesNotMatch(document.body.textContent, /MEETING_AUTHORIZATION_MODE|SINGLE_SESSION_PER_ACCOUNT/);
+        }
+    });
+
     it('permits only the integrity-pinned navigation script and only same-origin language navigation', () => {
         const crypto = require('node:crypto');
         const source = read('public/js/Help.js');
