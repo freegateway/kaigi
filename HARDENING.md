@@ -499,3 +499,18 @@ Background manifests are local, reject redirects and permit only packaged paths.
 Multiple local-image uploads handle browser storage failure without hanging.
 Login/meeting selection and their footer stay in normal document flow so the
 page can scroll on a 1920x1080 display with 150% scaling.
+
+### Optional LDAP service grant
+
+`LDAP_REQUIRED_SERVICE` in each instance's `ldap/ldap.conf` adds a staff service
+check only when nonempty. The restricted user search reads `enabledService`;
+keep the service requirement out of `LDAP_USER_FILTER`. A FreeGateway filter
+may select enabled inetOrgPerson accounts by escaped `maildrop={username}`.
+Only a unique matching entry whose separate DN/password bind and password
+policy checks succeed can receive the distinct service denial. The configured
+value must exactly match a string in the multivalued attribute, case included.
+Missing/empty/nonmatching grants deny before group/meeting resolution and browser
+session creation, with no administrator bypass. The search account needs read
+access to this attribute. Local account authentication is unchanged; unset or
+empty settings retain existing LDAP behavior. Deploy this supporting version
+before applying Kaigi Manager-generated profiles; older versions reject the key.

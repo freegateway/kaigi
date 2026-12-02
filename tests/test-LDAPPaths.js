@@ -35,7 +35,7 @@ describe('instance-relative LDAP file paths', () => {
                 const directory = path.join(root, name);
                 fs.mkdirSync(path.join(directory, 'ldap'), { recursive: true });
                 fs.writeFileSync(path.join(directory, 'kaigi.conf'), 'LDAP_ENABLED=true\nWEB_LISTEN_PORT=7443\nWEB_URL=https://localhost:7443\nMEDIA_MIN_PORT=40000\nMEDIA_MAX_PORT=40100\n');
-                const settings = { ...values };
+                const settings = { ...values, LDAP_REQUIRED_SERVICE: 'Kaigi' };
                 delete settings.LDAP_ENABLED;
                 fs.writeFileSync(path.join(directory, 'ldap/ldap.conf'), Object.entries(settings).map(([key, value]) => `${key}=${value}`).join('\n'));
                 const configPath = path.resolve(__dirname, '../app/src/config.js');
@@ -45,6 +45,7 @@ describe('instance-relative LDAP file paths', () => {
                         SFU_ANNOUNCED_IP: '127.0.0.1', JWT_SECRET: 'test-only-012345678901234567890123456789' },
                 });
                 const config = JSON.parse(output);
+                assert.equal(config.requiredService, 'Kaigi');
                 assert.equal(config.bindPasswordFile, path.join(directory, 'ldap/bind-secret'));
                 assert.equal(config.caFile, path.join(directory, 'ldap/certs/ca.pem'));
                 assert.equal(config.groupMeetingsFile, path.join(directory, 'ldap/group-meetings.json'));

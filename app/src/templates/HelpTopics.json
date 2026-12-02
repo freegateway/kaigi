@@ -77,7 +77,8 @@
                     "Cannot log in or find a meeting? Check the account details with your administrator. Successful login grants access only to your authorized meetings. Do not put passwords or invitation tokens into a support message.",
                     "No sound or video? Check the browser's site permissions, selected devices, mute buttons and speaker volume. Close other applications using the device. Try headphones if you hear echo. Ask the administrator about connectivity if media still fails.",
                     "Buttons or menus obscured or missing? Try maximizing the window and resetting browser zoom, or zoom out temporarily. Display scaling reduces the usable space even on a high-resolution screen. The help page's section list moves above the text on narrow windows; expand it to navigate.",
-                    "If meeting authorization is temporarily unavailable, try again later or contact your administrator. An unavailable authorization service does not grant access to a meeting."
+                    "If meeting authorization is temporarily unavailable, try again later or contact your administrator. An unavailable authorization service does not grant access to a meeting.",
+                    "If you see that your account is not enabled for Kaigi, your password was verified but your directory account lacks the required service access. Contact your administrator; this is separate from the list of meetings you may attend."
                 ]
             }
         ]
@@ -159,7 +160,8 @@
                     "ログインできない、または会議が見つからない場合は、管理者にアカウント情報を確認してください。ログイン後も参加できるのは許可された会議だけです。問い合わせにパスワードや招待トークンを含めないでください。",
                     "音声や映像が出ない場合は、ブラウザーのサイト権限・使用機器・ミュート・音量を確認してください。同じ機器を使うほかのアプリを閉じ、エコーがあればヘッドホンを試してください。改善しない場合は管理者に接続状況を相談してください。",
                     "ボタンやメニューが隠れる、または見つからない場合は、ウィンドウを最大化し、ブラウザーのズームを標準に戻すか、一時的に縮小してください。高解像度の画面でも、表示倍率によって利用できる領域が小さくなります。幅の狭い画面では目次が本文の上に移動するので、開いて移動先を選んでください。",
-                    "一時的に会議の参加権限を確認できない場合は、しばらくしてから再試行するか、管理者に連絡してください。権限の確認ができない状態では、会議への参加は許可されません。"
+                    "一時的に会議の参加権限を確認できない場合は、しばらくしてから再試行するか、管理者に連絡してください。権限の確認ができない状態では、会議への参加は許可されません。",
+                    "このアカウントでKaigiを利用できないという案内が表示された場合、パスワードは確認できていますが、ディレクトリーのアカウントに必要な利用権限がありません。管理者にお問い合わせください。これは参加できる会議の一覧とは別の権限です。"
                 ]
             }
         ]
@@ -241,7 +243,8 @@
                     "Connexion impossible ou réunion absente? Vérifiez votre compte auprès de l’administrateur. La connexion donne seulement accès aux réunions autorisées. N’incluez aucun mot de passe ni jeton d’invitation dans une demande d’aide.",
                     "Aucun son ou aucune image? Vérifiez les autorisations du navigateur, les appareils sélectionnés, les boutons de sourdine et le volume. Fermez les autres applications utilisant l’appareil. Essayez un casque en cas d’écho. Si le problème persiste, consultez l’administrateur au sujet de la connectivité.",
                     "Boutons ou menus cachés ou absents? Agrandissez la fenêtre et rétablissez le zoom normal, ou réduisez-le temporairement. La mise à l’échelle réduit l’espace utilisable, même sur un écran haute résolution. Dans une fenêtre étroite, la liste des sections se trouve au-dessus du texte; ouvrez-la pour naviguer.",
-                    "Si l’autorisation d’accès à la réunion est temporairement indisponible, réessayez plus tard ou communiquez avec votre administrateur. L’indisponibilité du service d’autorisation ne donne pas accès à une réunion."
+                    "Si l’autorisation d’accès à la réunion est temporairement indisponible, réessayez plus tard ou communiquez avec votre administrateur. L’indisponibilité du service d’autorisation ne donne pas accès à une réunion.",
+                    "Si un message indique que votre compte n’est pas autorisé à utiliser Kaigi, votre mot de passe a été vérifié, mais votre compte dans l’annuaire n’a pas l’accès requis au service. Communiquez avec votre administrateur; cet accès est distinct de la liste des réunions auxquelles vous pouvez participer."
                 ]
             }
         ]

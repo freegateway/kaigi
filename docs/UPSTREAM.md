@@ -1092,3 +1092,17 @@ https://github.com/miroslavpejic85/mirotalksfu/commit/b03eeb3b793fd3d9af8f4ab89a
 https://github.com/socketio/socket.io/compare/engine.io%406.6.11...engine.io%406.6.13
 https://github.com/websockets/ws/compare/8.23.0...8.23.1
 https://github.com/nodemailer/nodemailer/compare/v10.2.1...v10.6.2
+
+## 2026-12-02 — FreeGateway LDAP service grant
+
+Original FreeGateway integration for Kaigi Manager-generated instance profiles,
+not an upstream backport. Kaigi 0.8.20 accepts optional LDAP_REQUIRED_SERVICE in
+ldap/ldap.conf. Read enabledService with the unique user search, keep escaped
+lookup/base/scope and configured eligibility filters, and check exact service
+membership only after the separate user bind and password-policy checks.
+Deny missing service grants before groups/meeting grants or session creation.
+Wrong credentials, disabled/unknown/ambiguous identities retain generic errors;
+operational failures retain existing handling and login throttling is unchanged.
+No administrator bypass, local authentication changes, invitation-code feature,
+LDAP schema changes or dependency updates. Add safe service diagnostics,
+localized verified-account denial and help, with unset/empty legacy behavior.

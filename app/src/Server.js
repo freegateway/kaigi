@@ -1334,6 +1334,10 @@ function startServer() {
             log.warn('Authentication failed', { loginName: username, ip, attemptId, code: error.code || 'AUTH_FAILED', message: error.name === 'LdapError' ? require('./LdapDiagnostics').format(error.ldapDiagnostic) : 'Authentication backend failed' });
             if (error.code === 'SESSION_ALREADY_ACTIVE') return res.status(409).json({ code: 'SESSION_ALREADY_ACTIVE' });
             if (error.code === 'MEETING_BACKEND_UNAVAILABLE') return res.status(503).json({ code: 'MEETING_BACKEND_UNAVAILABLE' });
+            if (error instanceof require('./LdapAuth.cjs').LdapError && error.code === 'SERVICE_NOT_ENABLED') {
+                securityEvent('login_rejected', req, 'service_not_enabled');
+                return res.status(403).json({ code: 'LDAP_SERVICE_NOT_ENABLED' });
+            }
             if (error.code === 'NO_MEETING_GRANTS') { securityEvent('login_rejected', req, 'no_meeting_grants'); return res.status(403).json({ code: 'NO_MEETING_GRANTS', message: 'No meetings are assigned to your account.' }); }
             securityEvent(error.code === 'INVALID_CREDENTIALS' ? 'authentication_failed' : 'authentication_error', req, error.code === 'INVALID_CREDENTIALS' ? 'invalid_credentials' : 'backend_error');
             return res.status(401).json({ message: 'unauthorized' });

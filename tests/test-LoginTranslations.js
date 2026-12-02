@@ -88,10 +88,11 @@ describe('login translation sources and live switching', () => {
             const cases = {
                 SESSION_ALREADY_ACTIVE: 'This account is already logged in. Log out of the other session or wait for it to expire.',
                 MEETING_BACKEND_UNAVAILABLE: 'Meeting authorization is temporarily unavailable. Please try again later.',
+                LDAP_SERVICE_NOT_ENABLED: 'Your account is not enabled for Kaigi. Contact your administrator to request access.',
             };
             const catalogue = JSON.parse(read('public/lang/' + language + '.json'));
             for (const [code, message] of Object.entries(cases)) {
-                w.axios = { post: async () => { throw { response: { status: code === 'SESSION_ALREADY_ACTIVE' ? 409 : 503, data: { code } } }; } };
+                w.axios = { post: async () => { throw { response: { status: code === 'SESSION_ALREADY_ACTIVE' ? 409 : code === 'LDAP_SERVICE_NOT_ENABLED' ? 403 : 503, data: { code } } }; } };
                 w.login(); await tick(); await tick();
                 assert.equal(w.document.getElementById('loginErrorText').textContent, catalogue.labels[message]);
                 assert.equal(w.document.getElementById('loginButton').disabled, false);

@@ -1103,7 +1103,8 @@
         "Show a border around whoever is talking": "Afficher une bordure autour de la personne qui parle",
         "This account is already logged in. Log out of the other session or wait for it to expire.": "Ce compte est déjà connecté. Déconnectez l’autre session ou attendez son expiration.",
         "You are already connected to this meeting. Leave it in the other tab or window before joining here.": "Vous participez déjà à cette réunion. Quittez-la dans l’autre onglet ou fenêtre avant de vous connecter ici.",
-        "Meeting authorization is temporarily unavailable. Please try again later.": "L’autorisation d’accès à la réunion est temporairement indisponible. Veuillez réessayer plus tard."
+        "Meeting authorization is temporarily unavailable. Please try again later.": "L’autorisation d’accès à la réunion est temporairement indisponible. Veuillez réessayer plus tard.",
+        "Your account is not enabled for Kaigi. Contact your administrator to request access.": "Votre compte n’est pas autorisé à utiliser Kaigi. Communiquez avec votre administrateur pour demander l’accès."
     },
     "dialogs": {
         "Server restarting": "Redémarrage du serveur",
@@ -1350,7 +1351,8 @@
         "Active speaker highlight disabled": "Mise en évidence de la personne qui parle désactivée",
         "This account is already logged in. Log out of the other session or wait for it to expire.": "Ce compte est déjà connecté. Déconnectez l’autre session ou attendez son expiration.",
         "You are already connected to this meeting. Leave it in the other tab or window before joining here.": "Vous participez déjà à cette réunion. Quittez-la dans l’autre onglet ou fenêtre avant de vous connecter ici.",
-        "Meeting authorization is temporarily unavailable. Please try again later.": "L’autorisation d’accès à la réunion est temporairement indisponible. Veuillez réessayer plus tard."
+        "Meeting authorization is temporarily unavailable. Please try again later.": "L’autorisation d’accès à la réunion est temporairement indisponible. Veuillez réessayer plus tard.",
+        "Your account is not enabled for Kaigi. Contact your administrator to request access.": "Votre compte n’est pas autorisé à utiliser Kaigi. Communiquez avec votre administrateur pour demander l’accès."
     },
     "toasts": {
         "⚪ Wake Lock released": "⚪ Verrou d’éveil désactivé",
