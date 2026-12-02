@@ -1,0 +1,80 @@
+'use strict';
+const assert = require('node:assert/strict');
+const { execFile } = require('node:child_process');
+const { promisify } = require('node:util');
+const net = require('node:net');
+const nodemailer = require('nodemailer');
+const proxyquire = require('proxyquire').noCallThru();
+
+describe('retained SMTP mail maintenance', () => {
+    let server, sockets, messages, rejected;
+    beforeEach(async () => {
+        sockets = new Set(); messages = []; rejected = false;
+        server = net.createServer(socket => {
+            sockets.add(socket); socket.on('close', () => sockets.delete(socket));
+            socket.write('220 localhost test SMTP\r\n');
+            let buffer = '', data = false, lines = [];
+            socket.on('data', chunk => {
+                buffer += chunk.toString();
+                let end;
+                while ((end = buffer.indexOf('\r\n')) >= 0) {
+                    const line = buffer.slice(0, end); buffer = buffer.slice(end + 2);
+                    if (data) {
+                        if (line === '.') { messages.push(lines.join('\r\n')); data = false; socket.write('250 queued\r\n'); }
+                        else lines.push(line.replace(/^\.\./, '.'));
+                    } else if (/^EHLO/.test(line)) socket.write('250-localhost\r\n250 AUTH PLAIN\r\n');
+                    else if (/^AUTH/.test(line)) socket.write(rejected ? '535 invalid credentials\r\n' : '235 authenticated\r\n');
+                    else if (/^DATA/.test(line)) { data = true; lines = []; socket.write('354 message\r\n'); }
+                    else if (/^QUIT/.test(line)) socket.end('221 bye\r\n');
+                    else socket.write('250 ok\r\n');
+                }
+            });
+        });
+        await new Promise(resolve => server.listen(0, '127.0.0.1', resolve));
+    });
+    afterEach(async () => { for (const socket of sockets) socket.destroy(); await new Promise(resolve => server.close(resolve)); });
+    function options() { return { host: '127.0.0.1', port: server.address().port, secure: false,
+        auth: { user: 'fixture', pass: 'fixture-secret' }, connectionTimeout: 1000, socketTimeout: 1000 }; }
+
+    it('sends existing notification fields with Japanese and Canadian French content through SMTP', async () => {
+        let sent;
+        const done = new Promise((resolve, reject) => {
+            const actual = nodemailer.createTransport(options());
+            const wrapper = proxyquire('../app/src/lib/nodemailer', {
+                nodemailer: { createTransport: () => ({ sendMail: value => {
+                    sent = value;
+                    return actual.sendMail(value).then(info => { resolve(info); return info; }, reject);
+                } }) },
+                '../config': { integrations: { email: { notify: true, host: '127.0.0.1', port: server.address().port,
+                    username: 'fixture', password: 'fixture-secret', from: 'fixture@example.test' } },
+                    ui: { brand: { app: { name: '会議 — Réunion' } } }, server: { listen: { port: 3000 } } },
+                '../Logger': class { debug() {} info() {} error() {} },
+            });
+            assert.equal(wrapper.sendEmailNotifications('join', { room_id: 'approved', peer_name: '山田 — François',
+                domain: 'conference.example.test', os: 'test', browser: 'test' }, { mode: { email: 'recipient@example.test' } }), true);
+        });
+        const info = await done;
+        assert.deepEqual(info.accepted, ['recipient@example.test']);
+        assert.match(sent.subject, /会議 — Réunion/);
+        assert.match(sent.html, /山田 — François/);
+        assert.match(messages[0], /Content-Type: text\/html; charset=utf-8/i);
+        assert.match(messages[0], /Subject: =\?UTF-8\?/i);
+    });
+    it('rejects SMTP authentication failures and can send after recovery', async () => {
+        const transport = nodemailer.createTransport(options());
+        const message = { from: 'fixture@example.test', to: 'recipient@example.test', subject: 'test', text: 'test' };
+        rejected = true;
+        await assert.rejects(transport.sendMail(message), error => error.code === 'EAUTH');
+        assert.equal(messages.length, 0);
+        rejected = false;
+        assert.deepEqual((await transport.sendMail(message)).accepted, ['recipient@example.test']);
+        transport.close();
+    });
+    it('rejects malformed asynchronous message construction without terminating Node', async () => {
+        const program = `const mail=require('nodemailer');const t=mail.createTransport({streamTransport:true,buffer:true});
+            t.sendMail({from:'a@example.test',to:'b@example.test',text:'hello',references:{toString:1}})
+            .then(()=>{process.exitCode=2},e=>{console.log('caught');t.close()});`;
+        const { stdout } = await promisify(execFile)(process.execPath, ['-e', program], { cwd: require('node:path').join(__dirname, '..'), timeout: 3000 });
+        assert.equal(stdout.trim(), 'caught');
+    });
+});

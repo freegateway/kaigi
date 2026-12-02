@@ -9,7 +9,8 @@
                 "paragraphs": [
                     "The pre-meeting screen lets you check your devices before entering. Allow camera and microphone access in your browser if you want to use them. You can join with either device off; an unavailable device does not have to prevent participation.",
                     "Check the display name, login name and meeting name. Your account identity is supplied by the site and cannot be changed here. Choose the intended camera and microphone, and use headphones to reduce feedback.",
-                    "Select “[[PREJOIN_LABEL]]” when ready. This is a separate confirmation after “[[JOIN_LABEL]]” on the meeting-selection page. If you are not ready, leave the preparation screen instead of joining."
+                    "Select “[[PREJOIN_LABEL]]” when ready. This is a separate confirmation after “[[JOIN_LABEL]]” on the meeting-selection page. If you are not ready, leave the preparation screen instead of joining.",
+                    "Use one tab or window per account for each meeting. If a second connection is refused, leave the meeting in the other tab or window before joining here. Some sites also allow only one logged-in session per account; log out of the other session or wait for it to expire."
                 ]
             },
             {
@@ -18,7 +19,8 @@
                 "paragraphs": [
                     "Inside the meeting, the microphone button offers “[[AUDIO_OFF]]” while sending audio and “[[AUDIO_ON]]” while muted. The camera similarly offers “[[VIDEO_OFF]]” or “[[VIDEO_ON]]”. On desktop, hover over an icon to read its tooltip; the displayed action describes what selecting it will do.",
                     "“[[SETTINGS_LABEL]]” opens or closes settings. Select the correct input/output devices and adjust only your own media. Available buttons depend on the administrator's configuration and your browser.",
-                    "Muting yourself does not mute other participants. Nobody in the meeting has the ability to turn another attendee's camera or microphone on or off."
+                    "Muting yourself does not mute other participants. Nobody in the meeting has the ability to turn another attendee's camera or microphone on or off.",
+                    "When you use chat read-aloud, Kaigi temporarily silences your outgoing microphone while it speaks. Your existing mute and push-to-talk choices still apply afterward."
                 ]
             },
             {
@@ -37,7 +39,8 @@
                 "paragraphs": [
                     "Use “[[SCREEN_ON]]”, then choose a window, screen or browser tab in the browser's capture picker. Only share material everyone in the meeting may see. A single window usually exposes less information than an entire screen.",
                     "Sharing a screen that contains the meeting window can create an infinite mirror effect. Move or minimize the meeting window, or share a different window. Depending on the site configuration, your own preview may instead show a screen-sharing notice. That setting affects your local preview, not what others receive.",
-                    "Use “[[SCREEN_OFF]]” or the browser's stop-sharing button to finish. Sharing system/tab audio depends on the browser and capture choice. Camera and microphone permissions do not automatically grant screen capture permission."
+                    "Use “[[SCREEN_OFF]]” or the browser's stop-sharing button to finish. Sharing system/tab audio depends on the browser and capture choice. Camera and microphone permissions do not automatically grant screen capture permission.",
+                    "When another participant shares screen or tab audio, its volume can be adjusted separately from that participant’s microphone. On desktop, use the audio slider on the shared-screen tile. This changes only your playback, not the sender’s volume or other listeners."
                 ]
             },
             {
@@ -45,14 +48,17 @@
                 "title": "Chat",
                 "paragraphs": [
                     "Use “[[CHAT_LABEL]]” to open chat when enabled. Before sending a message or file, check its intended recipients. Closing the panel does not retract something you already sent.",
-                    "Features such as file sharing, recording and annotations may be disabled by the administrator or meeting policy. Follow your organization's rules and obtain any required consent before recording or sharing material."
+                    "Features such as file sharing, recording and annotations may be disabled by the administrator or meeting policy. Follow your organization's rules and obtain any required consent before recording or sharing material.",
+                    "Emoji and reaction pickers support keyboard navigation. Use the arrow keys to move, Enter or Space to choose, and Escape to close the picker and return focus to its opening button."
                 ]
             },
             {
                 "id": "help-whiteboard",
                 "title": "Whiteboard",
                 "paragraphs": [
-                    "Use “[[WHITEBOARD_LABEL]]” when available to draw and collaborate. The shared board belongs to the current meeting and is not a persistent document store. Do not rely on it to preserve notes after the meeting ends; save permitted material yourself before leaving."
+                    "Use “[[WHITEBOARD_LABEL]]” when available to draw and collaborate. The shared board belongs to the current meeting and is not a persistent document store. Do not rely on it to preserve notes after the meeting ends; save permitted material yourself before leaving.",
+                    "With the whiteboard open and no text being edited, hold Alt+Ctrl (Windows/Linux) or Alt+Cmd (Mac), then press C for Circle or K for Triangle. The whiteboard’s shortcut list shows the other drawing shortcuts. Your browser or operating system may reserve some combinations; the drawing buttons remain available.",
+                    "Outside text editing, Ctrl/Cmd+C clones selected board objects and Ctrl/Cmd+X erases them; Ctrl/Cmd+Z undoes and Ctrl/Cmd+Shift+Z or Ctrl/Cmd+Y redoes. While entering text, ordinary copy, cut, deletion and undo remain text-editing actions."
                 ]
             },
             {
@@ -70,7 +76,8 @@
                 "paragraphs": [
                     "Cannot log in or find a meeting? Check the account details with your administrator. Successful login grants access only to your authorized meetings. Do not put passwords or invitation tokens into a support message.",
                     "No sound or video? Check the browser's site permissions, selected devices, mute buttons and speaker volume. Close other applications using the device. Try headphones if you hear echo. Ask the administrator about connectivity if media still fails.",
-                    "Buttons or menus obscured or missing? Try maximizing the window and resetting browser zoom, or zoom out temporarily. Display scaling reduces the usable space even on a high-resolution screen. The help page's section list moves above the text on narrow windows; expand it to navigate."
+                    "Buttons or menus obscured or missing? Try maximizing the window and resetting browser zoom, or zoom out temporarily. Display scaling reduces the usable space even on a high-resolution screen. The help page's section list moves above the text on narrow windows; expand it to navigate.",
+                    "If meeting authorization is temporarily unavailable, try again later or contact your administrator. An unavailable authorization service does not grant access to a meeting."
                 ]
             }
         ]
@@ -84,7 +91,8 @@
                 "paragraphs": [
                     "参加前の画面で機器を確認できます。カメラやマイクを使う場合は、ブラウザーでアクセスを許可してください。どちらかをオフにしたまま参加することもできます。機器が使えなくても、参加できる場合があります。",
                     "表示名・ログイン名・会議名を確認します。アカウントの本人情報はサイトから提供され、この画面では変更できません。使うカメラとマイクを選び、ハウリングを減らすためにヘッドホンを使用してください。",
-                    "準備ができたら「[[PREJOIN_LABEL]]」を選びます。会議選択画面の「[[JOIN_LABEL]]」とは別の、参加を確定する操作です。参加しない場合は、参加前の画面から退出してください。"
+                    "準備ができたら「[[PREJOIN_LABEL]]」を選びます。会議選択画面の「[[JOIN_LABEL]]」とは別の、参加を確定する操作です。参加しない場合は、参加前の画面から退出してください。",
+                    "同じアカウントで同じ会議に参加するときは、一つのタブまたはウィンドウを使ってください。二つ目の接続が拒否された場合は、別のタブやウィンドウで会議から退出してから、こちらで参加してください。サイトによっては、同じアカウントで同時にログインできるセッションも一つに制限されています。その場合は、ほかのセッションからログアウトするか、有効期限が切れるまでお待ちください。"
                 ]
             },
             {
@@ -93,7 +101,8 @@
                 "paragraphs": [
                     "会議中、音声を送信しているときはマイクボタンに「[[AUDIO_OFF]]」、ミュート中は「[[AUDIO_ON]]」が表示されます。カメラボタンも同様に「[[VIDEO_OFF]]」または「[[VIDEO_ON]]」が表示されます。パソコンではアイコンにポインターを重ねると説明が表示されます。表示される動作名は、そのボタンを選ぶと何が起こるかを示します。",
                     "「[[SETTINGS_LABEL]]」で設定を開閉できます。使う入出力機器を選び、自分の音声と映像を調整してください。利用できるボタンは管理者の設定やブラウザーによって異なります。",
-                    "自分をミュートにしても、ほかの参加者はミュートになりません。会議の参加者は、ほかの人のカメラやマイクをオン・オフにすることはできません。"
+                    "自分をミュートにしても、ほかの参加者はミュートになりません。会議の参加者は、ほかの人のカメラやマイクをオン・オフにすることはできません。",
+                    "チャットの読み上げを使うと、読み上げ中は送信用のマイク音声が一時的にミュートされます。読み上げ後も、それまでのミュートやプッシュ・トゥ・トークの設定が適用されます。"
                 ]
             },
             {
@@ -112,7 +121,8 @@
                 "paragraphs": [
                     "「[[SCREEN_ON]]」を選び、ブラウザーの選択画面でウィンドウ・画面・タブを選びます。全員に見せてよい内容だけを共有してください。通常、画面全体よりも一つのウィンドウを共有する方が、不要な情報の公開を防げます。",
                     "会議のウィンドウを含む画面を共有すると、合わせ鏡のように画面が繰り返し映る場合があります。会議のウィンドウを移動・最小化するか、別のウィンドウを共有してください。サイトの設定によっては、自分のプレビューの代わりに共有中の案内が表示されます。この設定は自分の表示だけに影響し、ほかの人が受信する画面は変わりません。",
-                    "終了するには「[[SCREEN_OFF]]」またはブラウザーの共有停止ボタンを使います。システム音声やタブの音声を共有できるかどうかは、ブラウザーと選択内容によって異なります。画面共有には、カメラ・マイクとは別の許可が必要です。"
+                    "終了するには「[[SCREEN_OFF]]」またはブラウザーの共有停止ボタンを使います。システム音声やタブの音声を共有できるかどうかは、ブラウザーと選択内容によって異なります。画面共有には、カメラ・マイクとは別の許可が必要です。",
+                    "ほかの参加者が画面やタブの音声を共有している場合、その音量は参加者のマイク音量とは別に調整できます。パソコンでは、共有画面の枠にある音量スライダーを使います。変わるのは自分が聞く音量だけで、送信者やほかの人が聞く音量は変わりません。"
                 ]
             },
             {
@@ -120,14 +130,17 @@
                 "title": "チャット",
                 "paragraphs": [
                     "有効になっている場合は「[[CHAT_LABEL]]」でチャットを開きます。メッセージやファイルを送る前に宛先を確認してください。パネルを閉じても、送信済みの内容は取り消されません。",
-                    "ファイル共有・録画・注釈などは、管理者や会議の方針によって無効になっている場合があります。録画や資料の共有は組織の規則に従い、必要な同意を得て行ってください。"
+                    "ファイル共有・録画・注釈などは、管理者や会議の方針によって無効になっている場合があります。録画や資料の共有は組織の規則に従い、必要な同意を得て行ってください。",
+                    "絵文字やリアクションの選択画面はキーボードでも使えます。矢印キーで移動し、EnterまたはSpaceで選択します。Escapeで閉じると、開くために使ったボタンにフォーカスが戻ります。"
                 ]
             },
             {
                 "id": "help-whiteboard",
                 "title": "ホワイトボード",
                 "paragraphs": [
-                    "「[[WHITEBOARD_LABEL]]」が使える場合は、参加者と一緒に書き込めます。共有ボードは現在の会議のためのもので、文書の永続保存場所ではありません。必要な内容は、保存が許可されていることを確認してから、退出前に自分で保存してください。"
+                    "「[[WHITEBOARD_LABEL]]」が使える場合は、参加者と一緒に書き込めます。共有ボードは現在の会議のためのもので、文書の永続保存場所ではありません。必要な内容は、保存が許可されていることを確認してから、退出前に自分で保存してください。",
+                    "ホワイトボードを開き、文字を編集中でないときは、Alt+Ctrl（Windows/Linux）またはAlt+Cmd（Mac）を押しながら、Cで円、Kで三角形を追加できます。ほかの描画用ショートカットはホワイトボードの一覧で確認できます。ブラウザーやOSが使う組み合わせもあります。その場合は描画ボタンを使ってください。",
+                    "文字を編集中でないときは、Ctrl/Cmd+Cで選択した図形を複製し、Ctrl/Cmd+Xで消去します。Ctrl/Cmd+Zで元に戻し、Ctrl/Cmd+Shift+ZまたはCtrl/Cmd+Yでやり直します。文字の入力中は、通常のコピー・切り取り・削除・元に戻す操作がその文字に適用されます。"
                 ]
             },
             {
@@ -145,7 +158,8 @@
                 "paragraphs": [
                     "ログインできない、または会議が見つからない場合は、管理者にアカウント情報を確認してください。ログイン後も参加できるのは許可された会議だけです。問い合わせにパスワードや招待トークンを含めないでください。",
                     "音声や映像が出ない場合は、ブラウザーのサイト権限・使用機器・ミュート・音量を確認してください。同じ機器を使うほかのアプリを閉じ、エコーがあればヘッドホンを試してください。改善しない場合は管理者に接続状況を相談してください。",
-                    "ボタンやメニューが隠れる、または見つからない場合は、ウィンドウを最大化し、ブラウザーのズームを標準に戻すか、一時的に縮小してください。高解像度の画面でも、表示倍率によって利用できる領域が小さくなります。幅の狭い画面では目次が本文の上に移動するので、開いて移動先を選んでください。"
+                    "ボタンやメニューが隠れる、または見つからない場合は、ウィンドウを最大化し、ブラウザーのズームを標準に戻すか、一時的に縮小してください。高解像度の画面でも、表示倍率によって利用できる領域が小さくなります。幅の狭い画面では目次が本文の上に移動するので、開いて移動先を選んでください。",
+                    "一時的に会議の参加権限を確認できない場合は、しばらくしてから再試行するか、管理者に連絡してください。権限の確認ができない状態では、会議への参加は許可されません。"
                 ]
             }
         ]
@@ -159,7 +173,8 @@
                 "paragraphs": [
                     "L’écran de préparation permet de vérifier vos appareils. Autorisez la caméra et le microphone dans le navigateur si vous souhaitez les utiliser. Vous pouvez participer avec l’un ou l’autre désactivé; un appareil indisponible n’empêche pas nécessairement la participation.",
                     "Vérifiez votre nom d’affichage, votre nom d’utilisateur et le nom de la réunion. Votre identité provient de votre compte et ne peut pas être modifiée ici. Choisissez la caméra et le microphone voulus; un casque réduit la rétroaction acoustique.",
-                    "Choisissez « [[PREJOIN_LABEL]] » lorsque vous êtes prêt. Cette confirmation est distincte de « [[JOIN_LABEL]] » dans le choix des réunions. Sinon, quittez l’écran de préparation sans entrer dans la réunion."
+                    "Choisissez « [[PREJOIN_LABEL]] » lorsque vous êtes prêt. Cette confirmation est distincte de « [[JOIN_LABEL]] » dans le choix des réunions. Sinon, quittez l’écran de préparation sans entrer dans la réunion.",
+                    "Utilisez un seul onglet ou une seule fenêtre par compte pour chaque réunion. Si une deuxième connexion est refusée, quittez la réunion dans l’autre onglet ou fenêtre avant de vous connecter ici. Certains sites limitent aussi chaque compte à une seule session ouverte; déconnectez l’autre session ou attendez son expiration."
                 ]
             },
             {
@@ -168,7 +183,8 @@
                 "paragraphs": [
                     "Pendant la réunion, le bouton du microphone affiche « [[AUDIO_OFF]] » lorsque vous transmettez du son et « [[AUDIO_ON]] » lorsque le microphone est en sourdine. Le bouton de la caméra affiche de même « [[VIDEO_OFF]] » ou « [[VIDEO_ON]] ». Sur ordinateur, survolez une icône pour lire son infobulle; le libellé indique ce qui se produira en choisissant ce bouton.",
                     "« [[SETTINGS_LABEL]] » ouvre ou ferme les paramètres. Choisissez les bons appareils d’entrée et de sortie et réglez uniquement vos propres médias. Les boutons disponibles dépendent de la configuration de l’administrateur et de votre navigateur.",
-                    "Couper votre microphone ne coupe pas celui des autres participants. Personne dans la réunion ne peut activer ou désactiver la caméra ou le microphone d’un autre participant."
+                    "Couper votre microphone ne coupe pas celui des autres participants. Personne dans la réunion ne peut activer ou désactiver la caméra ou le microphone d’un autre participant.",
+                    "Lorsque vous utilisez la lecture à voix haute du clavardage, Kaigi coupe temporairement le son de votre microphone transmis pendant la lecture. Vos choix de sourdine et d’activation du micro par touche restent applicables après la lecture."
                 ]
             },
             {
@@ -187,7 +203,8 @@
                 "paragraphs": [
                     "Choisissez « [[SCREEN_ON]] », puis une fenêtre, un écran ou un onglet dans le sélecteur du navigateur. Partagez seulement ce que tous les participants peuvent voir. Une seule fenêtre expose généralement moins d’information qu’un écran entier.",
                     "Un écran contenant la fenêtre de réunion peut produire un effet de miroirs à l’infini. Déplacez ou réduisez cette fenêtre, ou partagez une autre fenêtre. Selon la configuration, votre aperçu peut être remplacé par un avis de partage. Cela ne modifie pas l’image reçue par les autres.",
-                    "Terminez avec « [[SCREEN_OFF]] » ou le bouton d’arrêt du navigateur. Le partage du son du système ou d’un onglet dépend du navigateur et de la source choisie. L’autorisation de capturer l’écran est distincte de celles de la caméra et du microphone."
+                    "Terminez avec « [[SCREEN_OFF]] » ou le bouton d’arrêt du navigateur. Le partage du son du système ou d’un onglet dépend du navigateur et de la source choisie. L’autorisation de capturer l’écran est distincte de celles de la caméra et du microphone.",
+                    "Lorsqu’une autre personne partage le son d’un écran ou d’un onglet, vous pouvez en régler le volume séparément de celui de son microphone. Sur ordinateur, utilisez le curseur de volume dans la vignette de l’écran partagé. Cela modifie uniquement votre écoute, sans changer le volume de la personne qui partage ni celui des autres."
                 ]
             },
             {
@@ -195,14 +212,17 @@
                 "title": "Clavardage",
                 "paragraphs": [
                     "Ouvrez « [[CHAT_LABEL]] » si cette fonction est activée. Vérifiez les destinataires avant d’envoyer un message ou un fichier. Fermer le panneau n’annule pas un envoi.",
-                    "Le partage de fichiers, l’enregistrement et les annotations peuvent être désactivés par l’administrateur ou les règles de la réunion. Respectez les règles de votre organisation et obtenez le consentement nécessaire avant tout enregistrement ou partage."
+                    "Le partage de fichiers, l’enregistrement et les annotations peuvent être désactivés par l’administrateur ou les règles de la réunion. Respectez les règles de votre organisation et obtenez le consentement nécessaire avant tout enregistrement ou partage.",
+                    "Les sélecteurs d’émojis et de réactions sont utilisables au clavier. Déplacez-vous avec les flèches, choisissez avec Entrée ou Espace, puis fermez avec Échap pour ramener le focus au bouton d’ouverture."
                 ]
             },
             {
                 "id": "help-whiteboard",
                 "title": "Tableau blanc",
                 "paragraphs": [
-                    "Utilisez « [[WHITEBOARD_LABEL]] », s’il est disponible, pour dessiner et collaborer. Le tableau partagé appartient à la réunion en cours; ce n’est pas un espace de stockage permanent. Sauvegardez vous-même les notes permises avant de partir."
+                    "Utilisez « [[WHITEBOARD_LABEL]] », s’il est disponible, pour dessiner et collaborer. Le tableau partagé appartient à la réunion en cours; ce n’est pas un espace de stockage permanent. Sauvegardez vous-même les notes permises avant de partir.",
+                    "Lorsque le tableau blanc est ouvert et qu’aucun texte n’est en cours de modification, maintenez Alt+Ctrl (Windows/Linux) ou Alt+Cmd (Mac), puis appuyez sur C pour un cercle ou K pour un triangle. La liste des raccourcis du tableau blanc présente les autres raccourcis de dessin. Certaines combinaisons peuvent être réservées par le navigateur ou le système; les boutons de dessin restent disponibles.",
+                    "Hors de la modification de texte, Ctrl/Cmd+C duplique les objets sélectionnés et Ctrl/Cmd+X les efface; Ctrl/Cmd+Z annule et Ctrl/Cmd+Maj+Z ou Ctrl/Cmd+Y rétablit. Pendant la saisie de texte, copier, couper, supprimer et annuler restent des actions de modification du texte."
                 ]
             },
             {
@@ -220,7 +240,8 @@
                 "paragraphs": [
                     "Connexion impossible ou réunion absente? Vérifiez votre compte auprès de l’administrateur. La connexion donne seulement accès aux réunions autorisées. N’incluez aucun mot de passe ni jeton d’invitation dans une demande d’aide.",
                     "Aucun son ou aucune image? Vérifiez les autorisations du navigateur, les appareils sélectionnés, les boutons de sourdine et le volume. Fermez les autres applications utilisant l’appareil. Essayez un casque en cas d’écho. Si le problème persiste, consultez l’administrateur au sujet de la connectivité.",
-                    "Boutons ou menus cachés ou absents? Agrandissez la fenêtre et rétablissez le zoom normal, ou réduisez-le temporairement. La mise à l’échelle réduit l’espace utilisable, même sur un écran haute résolution. Dans une fenêtre étroite, la liste des sections se trouve au-dessus du texte; ouvrez-la pour naviguer."
+                    "Boutons ou menus cachés ou absents? Agrandissez la fenêtre et rétablissez le zoom normal, ou réduisez-le temporairement. La mise à l’échelle réduit l’espace utilisable, même sur un écran haute résolution. Dans une fenêtre étroite, la liste des sections se trouve au-dessus du texte; ouvrez-la pour naviguer.",
+                    "Si l’autorisation d’accès à la réunion est temporairement indisponible, réessayez plus tard ou communiquez avec votre administrateur. L’indisponibilité du service d’autorisation ne donne pas accès à une réunion."
                 ]
             }
         ]

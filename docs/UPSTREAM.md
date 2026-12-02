@@ -1056,3 +1056,39 @@ No dependency refresh, camera-layout subsystem or shared-audio waveform is
 imported. Local media-file streaming (e116fef1), PWA/service-worker adoption
 (d00b4735), calendar/Meeting Manager integration and the background worker
 rewrite remain outside these changes.
+
+## 2026-12-02 — Targeted transport/mail maintenance and whiteboard shortcuts
+
+Kaigi 0.8.19 selectively adapts b03eeb3b793fd3d9af8f4ab89acb0c102488d446.
+Update locked Engine.IO 6.6.11 to 6.6.13 for WebSocket upgrade error handling,
+middleware throw/rejection containment and the WebSocket response facade.
+Kaigi retains WebSocket-only transport; polling body deadlines are not its
+primary upgrade rationale. Update the existing all-consumer ws override from
+8.23.0 to 8.23.1 for handshake validation and buffer/error maintenance, retaining
+the previously adopted automatic-Pong protection. Socket.IO remains 4.8.4.
+
+Update Nodemailer 10.2.1 to 10.6.2, including asynchronous MIME construction
+error reporting, address/header normalization and SMTP connection cleanup.
+Retain explicitly configured SMTP alerts/notifications; scheduling remains
+disabled. New optional OTP, cancellation and pooling features are not enabled.
+No confirmed remotely exploitable Kaigi defect is claimed. Other dependencies
+and the separately packaged native mediasoup worker remain unchanged.
+
+Adapt whiteboard general shortcuts to exclude Alt-modified combinations, so
+Alt+Ctrl/Cmd+C creates Circle instead of cloning. Triangle moves from G to K
+with the matching on-page shortcut list. Additionally leave focused text fields,
+Fabric text editing and IME composition to their normal editing behavior;
+clipboard/deletion/undo must not alter board objects while entering text.
+
+Update the public help guide in English (including en-CA), Japanese and Canadian
+French for these shortcuts and previously adopted duplicate-connection/session
+rules, receiver-only screen audio, read-aloud muting and keyboard pickers.
+Keep per-instance settings out of participant instructions. Defer the optional
+M media shortcut (368fbde10dde1466de4bcff1cb66c3c0c9e877fc); do not import
+SDP changes, cloud SDKs, upstream branding or unrelated dependency refreshes.
+
+Sources:
+https://github.com/miroslavpejic85/mirotalksfu/commit/b03eeb3b793fd3d9af8f4ab89acb0c102488d446
+https://github.com/socketio/socket.io/compare/engine.io%406.6.11...engine.io%406.6.13
+https://github.com/websockets/ws/compare/8.23.0...8.23.1
+https://github.com/nodemailer/nodemailer/compare/v10.2.1...v10.6.2

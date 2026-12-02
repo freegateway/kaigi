@@ -8247,30 +8247,34 @@ function handleWhiteboardDrop(e) {
 function setupWhiteboardShortcuts() {
     document.addEventListener('keydown', (event) => {
         if (!wbIsOpen) return;
+        // Fabric edits text in a hidden textarea. Leave clipboard, deletion and
+        // undo/redo to that editor (and to other focused text fields).
+        if (event.isComposing || isTextEntryTarget(event.target) || wbCanvas?.getActiveObject?.()?.isEditing) return;
+        const isCmdOrCtrl = (event.ctrlKey || event.metaKey) && !event.altKey;
 
         // Whiteboard clone shortcut: Cmd+C/Ctrl+C
-        if ((event.key === 'c' || event.key === 'C') && (event.ctrlKey || event.metaKey)) {
+        if ((event.key === 'c' || event.key === 'C') && isCmdOrCtrl) {
             whiteboardCloneObject();
             event.preventDefault();
             return;
         }
         // Whiteboard erase shortcut: Cmd+X/Ctrl+X
-        if ((event.key === 'x' || event.key === 'X') && (event.ctrlKey || event.metaKey)) {
+        if ((event.key === 'x' || event.key === 'X') && isCmdOrCtrl) {
             whiteboardEraseObject();
             event.preventDefault();
             return;
         }
 
         // Whiteboard undo shortcuts: Cmd+Z/Ctrl+Z
-        if ((event.key === 'z' || event.key === 'Z') && (event.ctrlKey || event.metaKey) && !event.shiftKey) {
+        if ((event.key === 'z' || event.key === 'Z') && isCmdOrCtrl && !event.shiftKey) {
             whiteboardAction(getWhiteboardAction('undo'));
             event.preventDefault();
             return;
         }
         // Whiteboard Redo shortcuts: Cmd+Shift+Z/Ctrl+Shift+Z or Cmd+Y/Ctrl+Y
         if (
-            ((event.key === 'z' || event.key === 'Z') && (event.ctrlKey || event.metaKey) && event.shiftKey) ||
-            ((event.key === 'y' || event.key === 'Y') && (event.ctrlKey || event.metaKey))
+            ((event.key === 'z' || event.key === 'Z') && isCmdOrCtrl && event.shiftKey) ||
+            ((event.key === 'y' || event.key === 'Y') && isCmdOrCtrl)
         ) {
             whiteboardAction(getWhiteboardAction('redo'));
             event.preventDefault();
@@ -8306,7 +8310,7 @@ function setupWhiteboardShortcuts() {
                     whiteboardAddObj('rect');
                     event.preventDefault();
                     break;
-                case 'KeyG': // Triangle (G for Geometry)
+                case 'KeyK': // Triangle; avoid the browser's Alt+Ctrl+G binding.
                     whiteboardAddObj('triangle');
                     event.preventDefault();
                     break;
