@@ -26,4 +26,9 @@ describe('actionable LDAP diagnostics', () => {
         const d = diagnostic('DIRECTORY_UNAVAILABLE', 'password=private', { cause: 'secret\nforged', operation: 'secret', file: '/file\nforged', uid: 'private', mode: 'private', rule: 'private' });
         const result = format(d); assert.doesNotMatch(result, /private|\n|secret/); assert.doesNotMatch(result, /forged/);
     });
+    it('identifies the service-grant decision without disclosing entry values', () => {
+        const message = format(diagnostic('SERVICE_NOT_ENABLED', 'LDAP_REQUIRED_SERVICE contains private-entry-value', { operation: 'service-grant' }));
+        assert.match(message, /credentials verified.*enabledService.*LDAP_REQUIRED_SERVICE.*service-grant/);
+        assert.doesNotMatch(message, /private-entry-value/);
+    });
 });

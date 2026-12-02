@@ -43,6 +43,19 @@ User search base DN.
 base, one, or sub.
 .It Va LDAP_USER_FILTER
 Administrator filter template containing {username}; substituted login names are escaped.
+.It Va LDAP_REQUIRED_SERVICE
+Optional exact, case-sensitive value required in the user's enabledService
+attribute after a successful password bind and password-policy checks.
+Unset or empty disables this additional check and preserves existing behavior.
+The restricted search account must be able to read enabledService.
+Missing, empty or nonmatching values deny login before meeting resolution or
+session creation; there is no administrator bypass.
+Only verified credentials receive the service-specific denial message.
+Keep the service requirement out of LDAP_USER_FILTER; a FreeGateway lookup
+example is (&(objectClass=inetOrgPerson)(enabled=TRUE)(maildrop={username})).
+Kaigi Manager typically sets LDAP_REQUIRED_SERVICE=Kaigi for FreeGateway
+profiles. Deploy a supporting Kaigi version before applying generated settings;
+older versions reject this key. Local account authentication is unchanged.
 .It Va LDAP_USERNAME_ATTRIBUTE
 Attribute containing the canonical unique account name.
 .It Va LDAP_DISPLAY_NAME_ATTRIBUTE

@@ -34,6 +34,7 @@ const configSettings = (c) => Object.fromEntries(Object.entries({
     LDAP_BIND_PASSWORD_FILE: c.bindPasswordFile, LDAP_USER_BASE: c.userBase,
     LDAP_USER_SCOPE: c.userScope, LDAP_USER_FILTER: c.userFilter,
     LDAP_USERNAME_ATTRIBUTE: c.usernameAttribute, LDAP_DISPLAY_NAME_ATTRIBUTE: c.displayNameAttribute,
+    LDAP_REQUIRED_SERVICE: c.requiredService,
     LDAP_CONNECT_TIMEOUT_MS: c.connectTimeout, LDAP_OPERATION_TIMEOUT_MS: c.timeout,
     LDAP_MAX_GROUPS: c.maxGroups, LDAP_PASSWORD_POLICY: c.passwordPolicy,
     LDAP_GROUPS_ENABLED: c.groupsEnabled, LDAP_GROUP_SOURCE: c.groupSource,
@@ -179,8 +180,10 @@ class LdapAuthenticator {
     #config; #policy; #factory;
     constructor(config, policy, { clientFactory = (options) => new Client(options) } = {}) {
         const c = { ...config };
+        c.requiredService ??= '';
         const resolved = configSettings(c);
         const fail = contextualFail(resolved);
+        if (typeof c.requiredService !== 'string' || c.requiredService.includes('\0')) fail('INVALID_CONFIG', 'LDAP_REQUIRED_SERVICE must be a string without NUL characters; leave it unset or empty to disable the service check.');
         if (c.transport === 'ldapi') fail('INVALID_CONFIG', 'LDAP_TRANSPORT=ldapi is not implemented');
         let url;
         try { url = new URL(c.url); } catch { fail('INVALID_CONFIG', 'LDAP_URL must be a valid absolute LDAP URL with an explicit port.'); }
@@ -261,7 +264,7 @@ class LdapAuthenticator {
             await searchClient.bind(c.bindDN, secret);
             audit('info', 'LDAP search-account bind succeeded', { bindDN: c.bindDN });
             setStage('Searching user entries using LDAP_USER_BASE, LDAP_USER_SCOPE, and LDAP_USER_FILTER');
-            const users = await this.#search(searchClient, c.userBase, c.userFilter.replaceAll('{username}', Filter.escape(username)), [c.usernameAttribute, c.displayNameAttribute, ...(c.groupsEnabled && c.groupSource === 'user-attribute' ? [c.userGroupAttribute] : [])], c.userScope, operation());
+            const users = await this.#search(searchClient, c.userBase, c.userFilter.replaceAll('{username}', Filter.escape(username)), [...new Set([c.usernameAttribute, c.displayNameAttribute, ...(c.requiredService ? ['enabledService'] : []), ...(c.groupsEnabled && c.groupSource === 'user-attribute' ? [c.userGroupAttribute] : [])])], c.userScope, operation());
             audit('info', 'LDAP user search completed', { matchCount: users.length });
             if (users.length !== 1) fail('INVALID_CREDENTIALS', `LDAP_USER_BASE and LDAP_USER_FILTER returned ${users.length} user entries; exactly one is required. Check the search account ACLs, base, scope, and login filter.`);
             const entry = users[0], dn = scalar(entry, 'dn'), canonicalUsername = scalar(entry, c.usernameAttribute);
@@ -273,6 +276,17 @@ class LdapAuthenticator {
             catch (error) { if (error.code === 49 || error.name === 'InvalidCredentialsError') fail('INVALID_CREDENTIALS', 'LDAP user-password bind was rejected by the LDAP directory service.'); throw error; }
             if (control?.value?.error !== undefined || control?.value?.graceAuthNsRemaining !== undefined) fail('PASSWORD_POLICY_REJECTED', 'LDAP password-policy control rejected the user bind or indicated a grace login. Resolve the account password policy in the LDAP directory service.');
             audit('info', 'LDAP user authentication succeeded', { loginName: canonicalUsername, userDN: dn });
+            // Deliberately after the password/policy checks. Never put this grant
+            // into the lookup filter or expose it for an unverified identity.
+            if (c.requiredService) {
+                operationId = 'service-grant';
+                const key = Object.keys(entry).find(name => name.toLowerCase() === 'enabledservice');
+                const value = key === undefined ? [] : entry[key];
+                const services = Array.isArray(value) ? value : [value];
+                if (!services.some(service => typeof service === 'string' && service === c.requiredService)) {
+                    fail('SERVICE_NOT_ENABLED', 'LDAP credentials were verified, but the enabledService attribute does not contain LDAP_REQUIRED_SERVICE.');
+                }
+            }
             let groups = [];
             setStage('Resolving LDAP groups using LDAP_GROUPS_ENABLED and LDAP_GROUP_SOURCE');
             if (c.groupsEnabled && c.groupSource === 'user-attribute') {
@@ -334,10 +348,11 @@ function ldapConfig(values, groupMeetingsFile) {
         LDAP_SESSION_MAX_AGE: '28800',
         LDAP_TLS_MIN_VERSION: 'TLSv1.2',
         LDAP_TLS_SERVER_NAME: '',
+        LDAP_REQUIRED_SERVICE: '',
         ...values,
     };
     const fail = contextualFail(values);
-    const supported = new Set(["LDAP_ENABLED", "LDAP_TRANSPORT", "LDAP_URL", "LDAP_BIND_DN", "LDAP_BIND_PASSWORD_FILE", "LDAP_USER_BASE", "LDAP_USER_SCOPE", "LDAP_USER_FILTER", "LDAP_USERNAME_ATTRIBUTE", "LDAP_DISPLAY_NAME_ATTRIBUTE", "LDAP_GROUPS_ENABLED", "LDAP_CONNECT_TIMEOUT_MS", "LDAP_OPERATION_TIMEOUT_MS", "LDAP_MAX_GROUPS", "LDAP_PASSWORD_POLICY", "LDAP_MEETING_MODE", "LDAP_SESSION_MAX_AGE", "LDAP_GROUP_BASE", "LDAP_GROUP_SCOPE", "LDAP_GROUP_FILTER", "LDAP_GROUP_NAME_ATTRIBUTE", "LDAP_GROUP_MEMBER_VALUE", "LDAP_GROUP_UNIQUE_FILTER", "LDAP_TLS_CA_FILE", "LDAP_TLS_MIN_VERSION", "LDAP_TLS_SERVER_NAME", "LDAP_ENABLED", "LDAP_GROUP_SOURCE", "LDAP_USER_GROUP_ATTRIBUTE", "LDAP_MAPPING_KEY"]);
+    const supported = new Set(["LDAP_REQUIRED_SERVICE", "LDAP_ENABLED", "LDAP_TRANSPORT", "LDAP_URL", "LDAP_BIND_DN", "LDAP_BIND_PASSWORD_FILE", "LDAP_USER_BASE", "LDAP_USER_SCOPE", "LDAP_USER_FILTER", "LDAP_USERNAME_ATTRIBUTE", "LDAP_DISPLAY_NAME_ATTRIBUTE", "LDAP_GROUPS_ENABLED", "LDAP_CONNECT_TIMEOUT_MS", "LDAP_OPERATION_TIMEOUT_MS", "LDAP_MAX_GROUPS", "LDAP_PASSWORD_POLICY", "LDAP_MEETING_MODE", "LDAP_SESSION_MAX_AGE", "LDAP_GROUP_BASE", "LDAP_GROUP_SCOPE", "LDAP_GROUP_FILTER", "LDAP_GROUP_NAME_ATTRIBUTE", "LDAP_GROUP_MEMBER_VALUE", "LDAP_GROUP_UNIQUE_FILTER", "LDAP_TLS_CA_FILE", "LDAP_TLS_MIN_VERSION", "LDAP_TLS_SERVER_NAME", "LDAP_ENABLED", "LDAP_GROUP_SOURCE", "LDAP_USER_GROUP_ATTRIBUTE", "LDAP_MAPPING_KEY"]);
     for (const name of Object.keys(values)) {
         if (name.startsWith('LDAP_') && !supported.has(name)) fail('INVALID_CONFIG', `Unknown ldap.conf LDAP setting: ${name}`);
     }
@@ -367,6 +382,7 @@ function ldapConfig(values, groupMeetingsFile) {
         userBase: required('LDAP_USER_BASE'),
         userScope: required('LDAP_USER_SCOPE'),
         userFilter: required('LDAP_USER_FILTER'),
+        requiredService: required('LDAP_REQUIRED_SERVICE', true),
         usernameAttribute: required('LDAP_USERNAME_ATTRIBUTE'),
         displayNameAttribute: required('LDAP_DISPLAY_NAME_ATTRIBUTE'),
         groupsEnabled: boolean('LDAP_GROUPS_ENABLED'),

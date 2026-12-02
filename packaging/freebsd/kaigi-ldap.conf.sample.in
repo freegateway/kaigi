@@ -41,6 +41,17 @@
 
 # !!! REQUIRED: LDAP filter containing {username}. No default. The complete entered login is escaped; username/domain splitting is not performed.
 # LDAP_USER_FILTER=(&(objectClass=<user object class>)(<login attribute>={username}))
+# FreeGateway staff lookup example (use only with the matching directory schema):
+# LDAP_USER_FILTER=(&(objectClass=inetOrgPerson)(enabled=TRUE)(maildrop={username}))
+# Keep enabledService out of this filter: verify the password before service denial.
+
+# Optional; unset or empty preserves the existing login behavior.
+# After a successful user-password bind, require an exact, case-sensitive value
+# in the user's multivalued enabledService attribute, before resolving meetings.
+# The restricted search account must be allowed to read enabledService.
+# No administrator bypass. Kaigi Manager FreeGateway profiles typically emit:
+# LDAP_REQUIRED_SERVICE=Kaigi
+# Install a supporting Kaigi version before applying this generated setting.
 
 # !!! REQUIRED: canonical login attribute. No default.
 # LDAP_USERNAME_ATTRIBUTE=<canonical unique account attribute>

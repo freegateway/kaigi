@@ -16,6 +16,7 @@ const reasons = Object.freeze({
     AMBIGUOUS_GROUP_ROOM: 'group lookup is ambiguous; LDAP_GROUP_UNIQUE_FILTER must resolve exactly one expected group',
     INCOMPLETE_DIRECTORY_SEARCH: 'directory search returned referrals or incomplete results; use a base containing complete local results',
     NO_MEETING_GRANTS: 'credentials verified but no meetings authorized; review groups and group-meetings.json defaults/grants',
+    SERVICE_NOT_ENABLED: 'credentials verified but required service not granted; check LDAP_REQUIRED_SERVICE, the enabledService attribute and search-account read access',
     DIRECTORY_UNAVAILABLE: 'LDAP operation failed; check the indicated operation and cause',
 });
 const rules = Object.freeze({
@@ -33,7 +34,7 @@ const rules = Object.freeze({
     grants: 'grant arrays must contain valid meeting keys',
     json: 'correct malformed JSON in group-meetings.json',
 });
-const operations = new Set(['configuration', 'bind-secret', 'ca-file', 'connect', 'tls', 'search-bind', 'user-search', 'user-bind', 'groups', 'group-search', 'group-unique-search', 'mapping', 'cleanup']);
+const operations = new Set(['service-grant', 'configuration', 'bind-secret', 'ca-file', 'connect', 'tls', 'search-bind', 'user-search', 'user-bind', 'groups', 'group-search', 'group-unique-search', 'mapping', 'cleanup']);
 const causes = Object.freeze({
     ENOENT: 'file missing', EACCES: 'filesystem access denied', EPERM: 'filesystem access denied',
     ECONNREFUSED: 'connection refused; check LDAP listener/address/port', ECONNRESET: 'connection reset',

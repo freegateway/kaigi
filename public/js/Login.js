@@ -394,6 +394,8 @@ function login() {
                     showLoginError('Meeting authorization is temporarily unavailable. Please try again later.');
                 } else if (error.response?.data?.code === 'NO_MEETING_GRANTS') {
                     showLoginError('No meetings are assigned to your account. Please contact your administrator.');
+                } else if (error.response?.data?.code === 'LDAP_SERVICE_NOT_ENABLED') {
+                    showLoginError('Your account is not enabled for Kaigi. Contact your administrator to request access.');
                 } else {
                     showLoginError('Invalid credentials. Please try again.');
                 }
