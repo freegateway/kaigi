@@ -609,14 +609,12 @@ module.exports = class Peer {
             throw new Error('Missing required parameters for creating a data consumer');
         }
 
-        if (!this.transports.has(consumerTransportId)) {
-            throw new Error(`Consumer transport with ID ${consumerTransportId} not found`);
-        }
-
         const consumerTransport = this.getTransport(consumerTransportId);
-
-        if (!consumerTransport) {
-            throw new Error(`Consumer transport with ID ${consumerTransportId} not found for peer ${this.peer_name}`);
+        if (this.closed || !consumerTransport || consumerTransport.closed) {
+            const error = new Error('Data consumer peer or transport is no longer available');
+            error.code = 'CONSUMER_TRANSPORT_NOT_FOUND';
+            error.transient = true;
+            throw error;
         }
 
         let dataConsumer;
@@ -624,11 +622,14 @@ module.exports = class Peer {
             dataConsumer = await consumerTransport.consumeData({
                 dataProducerId,
             });
-
+            if (this.closed || consumerTransport.closed || this.getTransport(consumerTransportId) !== consumerTransport) {
+                dataConsumer.close();
+                throw new Error('Data consumer peer or transport closed during creation');
+            }
             this.addDataConsumer(dataConsumer.id, dataConsumer);
         } catch (error) {
             // A closed/missing data producer or transport is an expected race (e.g. the producing peer left mid-join)
-            const isTransient = consumerTransport.closed || /not found|closed/i.test(error.message || '');
+            const isTransient = this.closed || consumerTransport.closed || /not found|closed/i.test(error.message || '');
 
             const logDetails = {
                 error: error.message,

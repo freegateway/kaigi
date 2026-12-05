@@ -1106,3 +1106,39 @@ operational failures retain existing handling and login throttling is unchanged.
 No administrator bypass, local authentication changes, invitation-code feature,
 LDAP schema changes or dependency updates. Add safe service diagnostics,
 localized verified-account denial and help, with unset/empty legacy behavior.
+
+## Authenticated payloads and focused maintenance (2026-12-05)
+
+Kaigi 0.8.21 selectively adapts upstream changes through
+1e99087b8b3412e8d82384f38c7e89dd2a20247d. Adoption is limited to:
+
+- ca0c366a: defer local Axios and seasonal scripts until parsing completes.
+- 366b9be2: guard server/browser data-consumer creation against missing, closed
+  or replaced transports and close consumers completed after teardown. Preserve
+  server-bound sender identity and the existing recovery path.
+- 29e71086: DOMPurify 3.5.1 (server and matching local browser distribution) and
+  Nodemailer 10.6.3. These are preventative maintenance updates; Kaigi does not
+  expose the problematic attachment-sharing patterns.
+- d6e358eb / merge acfe0f0a: replace application crypto-js with native crypto.
+  Kaigi strengthens the adaptation: independent HKDF payload key, AES-256-GCM,
+  random 12-byte nonce, 16-byte tag, v1 envelope, purpose/version AAD, bounded
+  canonical base64url decoding and no legacy fallback. JWT verification precedes
+  decryption; live-session identity and revocation checks remain mandatory.
+  Tokens contain session identity, never passwords or elevated participant powers.
+  Remove the unused browser crypto-js distribution and manifest entries. Existing
+  tokens require a fresh login after upgrade. Retained, disabled Slack HMAC and
+  RTMP protocol-compatible MD5 use native crypto without enabling integrations.
+- 43c02dc7: use width alone for desktop chat/poll/editor pin eligibility; maintain
+  mobile guards and independently scrollable panel content. Update maintained
+  help translations for short windows and browser zoom.
+- fe7789a5: repair seasonal snowfall as an isolated, deferred script with a local
+  container, nonblocking pointer behavior, reduced-motion support and cleanup.
+  Retain December/January behavior; no new external assets.
+- dbd2c2a4: align the manifest/lock and FreeBSD minimum with mediasoup 3.33.0,
+  already built successfully by the maintainer. Retain mediasoup-client 3.26.0.
+  The mediasoup tar 8 update removes obsolete tar 7 helper dependencies.
+
+Exclude presenter/host policy, cloud/AI integrations, advertising and wholesale
+configuration/dependency synchronization. Local media-file streaming remains W03
+on watch. Native worker/device interoperability and FreeBSD/Poudriere validation
+are distinct from the application regression checks.

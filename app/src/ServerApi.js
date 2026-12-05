@@ -1,7 +1,7 @@
 'use strict';
 
 const jwt = require('jsonwebtoken');
-const CryptoJS = require('crypto-js');
+const { encryptPayload } = require('./TokenPayload');
 
 const config = require('./config');
 const { getJwtKeys } = require('./JwtSecret');
@@ -125,21 +125,23 @@ module.exports = class ServerApi {
     getToken(token) {
         if (!token) return '';
 
-        const { username = 'username', password = 'password', presenter = false, expire } = token;
+        const { username, sessionId, expire } = token;
+        if (!username || !sessionId) throw new Error('Authenticated session required');
 
         const expireValue = expire || JWT_EXP;
-        const jwtKey = getJwtKeys(config.security?.jwt?.key).auth;
+        const keys = getJwtKeys(config.security?.jwt?.key);
+        const jwtKey = keys.auth;
 
         // Constructing payload
         const payload = {
             username: String(username),
-            password: String(password),
-            presenter: String(presenter),
+            sessionId: String(sessionId),
+            presenter: 'false',
         };
 
-        // Encrypt payload using AES encryption
+        // Encrypt only session-bound identity; passwords and participant powers are excluded.
         const payloadString = JSON.stringify(payload);
-        const encryptedPayload = CryptoJS.AES.encrypt(payloadString, jwtKey).toString();
+        const encryptedPayload = encryptPayload(payloadString, keys.authPayload);
 
         // Constructing JWT token
         const jwtToken = jwt.sign({ data: encryptedPayload }, jwtKey, { expiresIn: expireValue });

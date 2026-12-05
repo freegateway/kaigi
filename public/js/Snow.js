@@ -1,60 +1,45 @@
 'use strict';
-
-// https://codepen.io/tutsplus/pen/BaVqjvg
-
-const now = new Date();
-
-const month = now.getMonth();
-
-const snowEnabled = month === 11 || month === 0;
-
-console.log(`Snow enabled: ${snowEnabled}`);
-
-const snowContainer = document.getElementById('snow-container');
-
-const snowContent = ['&#10052', '&#10053', '&#10054'];
-
-const random = (num) => {
-    return Math.floor(Math.random() * num);
-};
-
-const getRandomStyles = () => {
-    const top = random(100);
-    const left = random(100);
-    const dur = random(10) + 10;
-    const size = random(25) + 25;
-    return `
-    top: -${top}%;
-    left: ${left}%;
-    font-size: ${size}px;
-    animation-duration: ${dur}s;
-    `;
-};
-
-const createSnow = (num) => {
-    for (let i = num; i > 0; i--) {
-        let snow = document.createElement('div');
-        snow.className = 'snow';
-        snow.style.cssText = getRandomStyles();
-        snow.innerHTML = snowContent[random(3)];
-        snowContainer.append(snow);
+// Seasonal snowfall, based on https://codepen.io/tutsplus/pen/BaVqjvg
+(() => {
+    const container = document.getElementById('snow-container');
+    if (!container) return;
+    const motion = window.matchMedia?.('(prefers-reduced-motion: reduce)');
+    const month = new Date().getMonth();
+    if ((month !== 0 && month !== 11) || motion?.matches) {
+        container.remove();
+        return;
     }
-};
-
-const removeSnow = () => {
-    snowContainer.style.opacity = '0';
-    setTimeout(() => {
-        snowContainer.remove();
-    }, 500);
-};
-
-window.addEventListener('load', () => {
-    if (!snowEnabled) return;
-    createSnow(30);
-    setTimeout(removeSnow, 1000 * 60);
-});
-
-window.addEventListener('click', () => {
-    if (!snowEnabled) return;
-    removeSnow();
-});
+    const flakes = ['\u2744', '\u2745', '\u2746'];
+    let removed = false,
+        timer;
+    function removeSnow() {
+        if (removed) return;
+        removed = true;
+        clearTimeout(timer);
+        window.removeEventListener('click', removeSnow);
+        window.removeEventListener('load', start);
+        motion?.removeEventListener?.('change', motionChanged);
+        container.style.opacity = '0';
+        setTimeout(() => container.remove(), 500);
+    }
+    function motionChanged(event) {
+        if (event.matches) removeSnow();
+    }
+    function start() {
+        if (removed) return;
+        const fragment = document.createDocumentFragment();
+        for (let i = 0; i < 30; i++) {
+            const flake = document.createElement('div');
+            flake.className = 'snow';
+            flake.textContent = flakes[Math.floor(Math.random() * flakes.length)];
+            flake.style.cssText = `top: -${Math.floor(Math.random() * 100)}%; left: ${Math.floor(Math.random() * 100)}%; font-size: ${25 + Math.floor(Math.random() * 25)}px; animation-duration: ${10 + Math.floor(Math.random() * 10)}s;`;
+            fragment.append(flake);
+        }
+        container.append(fragment);
+        timer = setTimeout(removeSnow, 60000);
+    }
+    window.addEventListener('click', removeSnow, { once: true });
+    motion?.addEventListener?.('change', motionChanged);
+    if (document.readyState === 'complete') start();
+    else window.addEventListener('load', start, { once: true });
+})();
