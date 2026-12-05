@@ -4686,7 +4686,7 @@ class RoomClient {
     async consumeData(dataProducerId, producerIdentity) {
         if (!producerIdentity?.peer_id || !producerIdentity?.peer_name) return;
         const transport = this.consumerTransport;
-        if (!transport) {
+        if (!transport || transport.closed) {
             console.warn('Consumer transport not available, skipping DataConsumer creation');
             return;
         }
@@ -4704,9 +4704,10 @@ class RoomClient {
             });
 
             if (!params || params.error) {
-                console.error('ConsumeData error', params?.error);
+                console.warn('ConsumeData request was not completed');
                 return;
             }
+            if (transport !== this.consumerTransport || transport.closed) return;
 
             const dataConsumer = await transport.consumeData({
                 id: params.id,
@@ -4716,6 +4717,10 @@ class RoomClient {
                 protocol: params.protocol,
                 appData: params.appData,
             });
+            if (transport !== this.consumerTransport || transport.closed) {
+                dataConsumer.close();
+                return;
+            }
 
             dataConsumer.on('message', (data) => {
                 try {
@@ -7735,9 +7740,7 @@ class RoomClient {
     }
 
     canBePinned() {
-        const viewportWidth = window.innerWidth;
-        const viewportHeight = window.innerHeight;
-        return viewportWidth >= 1024 && viewportHeight >= 768;
+        return window.innerWidth >= 1024;
     }
 
     chatPin() {

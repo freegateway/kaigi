@@ -7,7 +7,7 @@ require('should');
 const sinon = require('sinon');
 const proxyquire = require('proxyquire');
 const jwt = require('jsonwebtoken');
-const CryptoJS = require('crypto-js');
+const { decryptPayload } = require('../app/src/TokenPayload');
 const ServerApi = require('../app/src/ServerApi');
 const config = require('../app/src/config');
 const { getJwtKeys } = require('../app/src/JwtSecret');
@@ -164,7 +164,8 @@ describe('test-ServerAPI', () => {
     describe('getToken', () => {
         it('should return an encrypted JWT token', () => {
             const jwtSecret = 'test-jwt-secret-0123456789-abcdefghijkl';
-            const jwtKey = getJwtKeys(jwtSecret).auth;
+            const keys = getJwtKeys(jwtSecret);
+            const jwtKey = keys.auth;
             const ServerApi = proxyquire('../app/src/ServerApi', {
                 './config': {
                     api: { keySecret: apiKeySecret },
@@ -173,20 +174,20 @@ describe('test-ServerAPI', () => {
                 },
             });
             serverApi = new ServerApi(host, authorization);
-            const tokenData = { username: 'user', password: 'pass', presenter: true, expire: '1h' };
+            const tokenData = { username: 'user', sessionId: 'session-id', password: 'pass', presenter: true, expire: '1h' };
             const signStub = sinon.stub(jwt, 'sign').returns('jwtToken');
-            const encryptStub = sinon.stub(CryptoJS.AES, 'encrypt').returns({ toString: () => 'encryptedPayload' });
 
             const result = serverApi.getToken(tokenData);
             result.should.equal('jwtToken');
 
-            signStub.calledWith({ data: 'encryptedPayload' }, jwtKey, { expiresIn: '1h' }).should.be.true();
-            encryptStub
-                .calledWith(JSON.stringify({ username: 'user', password: 'pass', presenter: 'true' }), jwtKey)
-                .should.be.true();
+            const [claims, key, options] = signStub.firstCall.args;
+            key.should.equal(jwtKey);
+            options.should.deepEqual({ expiresIn: '1h' });
+            JSON.parse(decryptPayload(claims.data, keys.authPayload)).should.deepEqual({
+                username: 'user', sessionId: 'session-id', presenter: 'false',
+            });
+            (() => serverApi.getToken({ username: 'user', password: 'pass' })).should.throw(/session required/);
 
-            signStub.restore();
-            encryptStub.restore();
         });
 
         it('should return an empty string if no token data is provided', () => {

@@ -390,3 +390,16 @@ Manager wire schema, or proof of an intentional departure after a network loss.
 The future scheduled occurrence ID must remain distinct from the current
 conference-generation ID. No Manager attendance history or reentry window is
 inferred from these local events.
+
+## Upgrading to Kaigi 0.8.21
+
+Restart each instance after installing the update. Existing authentication tokens
+use an incompatible encryption format and are deliberately rejected; users must
+log in again. Keep the configured JWT master secret private. Authentication
+payloads now use versioned AES-256-GCM with a separate HKDF-derived key and
+authenticated purpose/version context. JWT signature, lifetime, live-session
+revocation and exact meeting authorization checks still apply. This encryption
+protects authentication payloads; WebRTC media encryption is negotiated separately.
+
+The application and FreeBSD port require mediasoup 3.33.0 or newer. The native
+worker remains supplied by www/mediasoup; no prebuilt worker is downloaded.

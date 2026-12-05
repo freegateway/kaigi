@@ -14,6 +14,7 @@ const PURPOSES = {
     recUpload: 'rec-upload',
     rtmp: 'rtmp-stream',
     createRoom: 'create-room',
+    authPayload: 'kaigi:auth-payload:v1',
 };
 
 let cached = null;
@@ -49,6 +50,7 @@ function getJwtKeys(rawSecret = process.env.JWT_SECRET) {
                 recUpload: deriveKey(secret, PURPOSES.recUpload),
                 rtmp: deriveKey(secret, PURPOSES.rtmp),
                 createRoom: deriveKey(secret, PURPOSES.createRoom),
+                authPayload: deriveKey(secret, PURPOSES.authPayload),
             }),
         };
     }

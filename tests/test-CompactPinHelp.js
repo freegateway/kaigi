@@ -101,6 +101,25 @@ describe('pin action labels and short-viewport help', () => {
         assert(!compact.includes('.login-btn'));
         assert.match(read('public/css/landing.css'), /overflow: visible/);
     });
+    it('pins desktop panels by available width at short heights and scaled viewport sizes', () => {
+        const dom = new JSDOM('<section id="chat"></section><section id="poll"></section><section id="editor"></section>');
+        try {
+            const document = dom.window.document;
+            const context = vm.createContext({ window: dom.window, document,
+                chatRoom: document.getElementById('chat'), pollRoom: document.getElementById('poll'), editorRoom: document.getElementById('editor') });
+            vm.runInContext(read('public/js/RoomClient.js') + ';globalThis.proto = RoomClient.prototype;', context);
+            const client = Object.create(context.proto);
+            // CSS viewport sizes include 1920x1080 at 150% browser zoom.
+            for (const [width, height, expected] of [[1280, 480, true], [1280, 720, true], [1024, 400, true], [960, 720, false]]) {
+                Object.defineProperties(dom.window, { innerWidth: { configurable: true, value: width }, innerHeight: { configurable: true, value: height } });
+                assert.equal(client.canBePinned(), expected);
+            }
+            client.chatPinned(); client.pollPinned(); client.editorPinned();
+            assert.equal(document.documentElement.style.getPropertyValue('--msger-height'), '100%');
+            for (const id of ['poll', 'editor']) assert.equal(document.getElementById(id).style.maxHeight, '100%');
+            for (const id of ['chat', 'poll', 'editor']) assert.equal(document.getElementById(id).style.top, '0px');
+        } finally { dom.window.close(); }
+    });
     it('documents pin/unpin, self-view and browser picture-in-picture separately in all maintained locales', () => {
         const help = require('../app/src/Help');
         for (const locale of ['en', 'en-CA', 'ja', 'fr-CA']) {
