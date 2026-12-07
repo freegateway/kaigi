@@ -403,3 +403,9 @@ protects authentication payloads; WebRTC media encryption is negotiated separate
 
 The application and FreeBSD port require mediasoup 3.33.0 or newer. The native
 worker remains supplied by www/mediasoup; no prebuilt worker is downloaded.
+
+## Upgrading to Kaigi 0.8.22
+
+Install www/mediasoup 3.34.0 or newer before upgrading Kaigi, then restart
+the configured instances. The worker continues to come from the FreeBSD
+mediasoup port. Participant workflows and instance settings are unchanged.

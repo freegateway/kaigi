@@ -228,6 +228,7 @@ describe('poll and breakout security over Socket.IO', function () {
         rooms.get('other_breakout_1').peers.set('victim-id', { peer_name: 'private-victim' });
         const events = [
             'getBreakoutRoomsInfo',
+            'getBreakoutPass',
             'breakoutRoomHelp',
             'breakoutRoomBroadcast',
             'breakoutRoomEnd',

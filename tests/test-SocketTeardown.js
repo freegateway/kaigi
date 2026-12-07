@@ -9,6 +9,7 @@ describe('production socket rejection and disconnect lifecycle', function () {
     for (const mode of [
         'unadmitted',
         'breakout',
+        'breakout_pass',
         'expired',
         'missing_session',
         'queued_error',

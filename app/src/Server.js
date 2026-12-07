@@ -2394,7 +2394,7 @@ function startServer() {
             const event = packet[0];
             // Breakout rooms are not part of Kaigi. Deny every inherited operation,
             // including read/help events that upstream did not presenter-gate.
-            if (['getBreakoutRoomsInfo', 'breakoutRoomBroadcast', 'breakoutRoomEnd',
+            if (['getBreakoutRoomsInfo', 'getBreakoutPass', 'breakoutRoomBroadcast', 'breakoutRoomEnd',
                 'breakoutRoomCountdown', 'breakoutRoomHelp', 'breakoutRoom'].includes(event)) {
                 securityEvent('socket_event_rejected', socket, 'breakout_disabled');
                 const ack = packet[packet.length - 1];
