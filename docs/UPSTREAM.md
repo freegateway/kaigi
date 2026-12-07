@@ -1142,3 +1142,38 @@ Exclude presenter/host policy, cloud/AI integrations, advertising and wholesale
 configuration/dependency synchronization. Local media-file streaming remains W03
 on watch. Native worker/device interoperability and FreeBSD/Poudriere validation
 are distinct from the application regression checks.
+
+## 2026-12-07 — mediasoup alignment and prohibited breakout pass requests
+
+Kaigi 0.8.22 selectively reviews upstream commits after
+1e99087b8b3412e8d82384f38c7e89dd2a20247d through
+a7507a2234c6ec9a98aaa650506b70e56112bdb9.
+
+Adopt a7507a2's mediasoup 3.34.0 baseline in the application manifest/lock
+and FreeBSD port minimum. The maintainer separately updated www/mediasoup
+and successfully built it on FreeBSD. This release fixes VP8/H264 temporal
+filtering, probation/RTX RTCP report handling in bandwidth estimation and
+DTLS datagram BIO handling. Keep the native worker supplied by www/mediasoup
+and mediasoup-client 3.26.0. No unrelated dependency refresh is authorized.
+
+Do not import 1c5c4a6's breakout admission/pass implementation: breakout rooms,
+presenter privileges and token-bearing navigation remain excluded. Explicitly
+reject the newly introduced getBreakoutPass event through Kaigi's existing
+prohibited-event middleware. It was previously unregistered; this is a preventive
+boundary check, not a demonstrated access bypass. Exercise real Socket.IO
+requests and bursts, generic acknowledgements, structured logs and connection
+continuity, including a hypothetical future handler behind the middleware.
+
+Preserve the upstream MiroTalk SFU / Copyright (C) 2026 Miroslav Pejic notice
+added to LICENSE without altering the AGPL text or existing FreeGateway credits.
+Exclude README presentation/hosting advertisements, upstream branding changes,
+AWS/OpenAI/RTCStats updates and browser telemetry bundles. Defer bcc0bf7's
+OIDC signing-algorithm setting and larger Docker HTTP headers until a concrete
+OIDC deployment requires them. Existing local/LDAP authentication, HTTP limits
+and AES-256-GCM payload encryption remain unchanged. No participant workflow
+changes require a help-page revision. Local media-file streaming remains W03
+on watch; no archive or release tag is part of this implementation request.
+
+Sources:
+https://github.com/miroslavpejic85/mirotalksfu/compare/1e99087b8b3412e8d82384f38c7e89dd2a20247d...a7507a2234c6ec9a98aaa650506b70e56112bdb9
+https://github.com/versatica/mediasoup/releases/tag/3.34.0

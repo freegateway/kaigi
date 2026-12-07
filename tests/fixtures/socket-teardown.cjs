@@ -104,6 +104,8 @@ async function main() {
             if (typeof ack === 'function') ack({ ok: true });
         });
         socket.on('getBreakoutRoomsInfo', () => calls++);
+        // A future inherited registration must still be blocked by production middleware.
+        socket.on('getBreakoutPass', () => calls++);
         socket.on('getMeetingRecordingPolicy', (_, ack) => ack({ ready: true }));
     });
     let client;
@@ -131,14 +133,14 @@ async function main() {
         });
         for (let i = 0; i < 100 && !connected; i++) await wait(10);
         assert(connected, 'namespace connection timed out');
-        const denied = mode === 'unadmitted' || mode === 'breakout';
+        const denied = mode === 'unadmitted' || mode === 'breakout' || mode === 'breakout_pass';
         const staysConnected = denied || mode === 'valid';
-        const event =
-            mode === 'unadmitted' || mode === 'valid'
-                ? 'vote'
-                : mode === 'breakout'
-                  ? 'getBreakoutRoomsInfo'
-                  : 'getMeetingRecordingPolicy';
+        const event = {
+            unadmitted: 'vote',
+            valid: 'vote',
+            breakout: 'getBreakoutRoomsInfo',
+            breakout_pass: 'getBreakoutPass',
+        }[mode] || 'getMeetingRecordingPolicy';
         // Send the entire burst without yielding, reproducing queued dispatch
         // callbacks racing with the first packet's disconnect cleanup.
         for (let i = 1; i <= 20; i++) {
