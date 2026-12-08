@@ -212,7 +212,7 @@ describe('poll resource bounds and feedback', () => {
         for (const language of ['en', 'en-CA', 'ja', 'fr-CA']) {
             const dom = new JSDOM(help.renderHelp({}, language));
             try {
-                const section = dom.window.document.getElementById('help-chat').parentElement;
+                const section = dom.window.document.getElementById('help-polls').parentElement;
                 for (const number of ['20', '300', '120']) assert(section.textContent.includes(number));
             } finally {
                 dom.window.close();

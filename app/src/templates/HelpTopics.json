@@ -1,85 +1,199 @@
 {
     "en": {
         "contents": "Help sections",
-        "fallback": "This guide is available in English, Japanese and Canadian French. English is shown because none of these languages is enabled in this site's language list.",
         "sections": [
             {
                 "id": "help-premeeting",
                 "title": "Before joining",
                 "paragraphs": [
-                    "The pre-meeting screen lets you check your devices before entering. Allow camera and microphone access in your browser if you want to use them. You can join with either device off; an unavailable device does not have to prevent participation.",
-                    "Check the display name, login name and meeting name. Your account identity is supplied by the site and cannot be changed here. Choose the intended camera and microphone, and use headphones to reduce feedback.",
-                    "Select “[[PREJOIN_LABEL]]” when ready. This is a separate confirmation after “[[JOIN_LABEL]]” on the meeting-selection page. If you are not ready, leave the preparation screen instead of joining.",
-                    "Use one tab or window per account for each meeting. If a second connection is refused, leave the meeting in the other tab or window before joining here. Some sites also allow only one logged-in session per account; log out of the other session or wait for it to expire."
+                    "Allow camera and microphone access if you want to use them. You can join with the camera, microphone or both off. Check your display name, login name and meeting name; your account identity cannot be changed here.",
+                    "Choose your camera, microphone and, where supported, speakers. Use the preview and microphone indicator to check them. The microphone and camera buttons change what you will send when you join. Refresh the device list after connecting a device; use Try again if access failed. Headphones help prevent echo.",
+                    "You can adjust the background and mirror your preview before joining. Select “[[PREJOIN_LABEL]]” when ready. This confirms entry after “[[JOIN_LABEL]]” on the meeting-selection page. Use “[[LEAVE_LABEL]]” to return to selection without entering.",
+                    "Use one tab or window per account for each meeting. If a second connection is refused, leave the meeting in the other tab or window first. Some sites also limit an account to one logged-in session; log out of the other session or wait for it to expire."
+                ]
+            },
+            {
+                "id": "help-controls",
+                "title": "Find your way around",
+                "paragraphs": [
+                    "The meeting toolbar contains your microphone, camera, screen-sharing, hand, chat, participants, settings and leave buttons when available. Hover over an icon on a computer to read its action. Available features depend on your browser, device and the site’s settings.",
+                    "The small arrows beside the microphone and camera open device menus. The arrow beside settings opens extra actions, including recording, polls, the editor, whiteboard and sharing. Open the settings button itself for the settings panel; search its section list to find a setting, or open that list with its menu button on a narrow screen.",
+                    "Panel close buttons hide the panel; they do not undo work already shared. Where offered, pin a panel beside the videos, maximize it, or restore its size. Chat, polls and the editor can dock on a computer when the window is wide enough; zooming in may remove that space."
                 ]
             },
             {
                 "id": "help-media",
-                "title": "Microphone, camera and settings",
+                "title": "Microphone, camera and sound",
                 "paragraphs": [
-                    "Inside the meeting, the microphone button offers “[[AUDIO_OFF]]” while sending audio and “[[AUDIO_ON]]” while muted. The camera similarly offers “[[VIDEO_OFF]]” or “[[VIDEO_ON]]”. On desktop, hover over an icon to read its tooltip; the displayed action describes what selecting it will do.",
-                    "“[[SETTINGS_LABEL]]” opens or closes settings. Select the correct input/output devices and adjust only your own media. Available buttons depend on the administrator's configuration and your browser.",
-                    "Muting yourself does not mute other participants. Nobody in the meeting has the ability to turn another attendee's camera or microphone on or off.",
-                    "When you use chat read-aloud, Kaigi temporarily silences your outgoing microphone while it speaks. Your existing mute and push-to-talk choices still apply afterward."
+                    "The microphone button offers “[[AUDIO_OFF]]” while sending audio and “[[AUDIO_ON]]” while muted. The camera similarly offers “[[VIDEO_OFF]]” or “[[VIDEO_ON]]”. The action describes what selecting the button will do. You control your own microphone and camera.",
+                    "Choose devices from the microphone/camera arrows or from Audio and Video in “[[SETTINGS_LABEL]]”. Use the speaker Test button where available. Output volume changes what you hear; a participant’s volume slider changes only that participant’s playback for you. Neither changes what others hear.",
+                    "In Audio, noise suppression can reduce background noise. If the result is unnatural, try turning it off. Push to talk keeps the microphone silent until you hold Space; releasing Space silences it again. Enable it deliberately and check its status before speaking.",
+                    "Video settings offer camera quality and frame rate. Higher values need more bandwidth and processing power; reduce them if video is choppy. On supported devices, the camera-switch button changes between front and rear cameras. The settings preview shows your current camera; its camera-off button can turn it back on.",
+                    "Chat read-aloud temporarily silences your outgoing microphone while Kaigi speaks. Your mute and push-to-talk choices still apply afterward."
+                ]
+            },
+            {
+                "id": "help-background",
+                "title": "Background and avatar",
+                "paragraphs": [
+                    "Open Background in settings, or the background button before joining. Choose the plain camera, blur or an available image. Check the preview before continuing. Switching between active backgrounds updates the effect; if an image cannot load, check the notice and choose another.",
+                    "Use the image-upload action to choose a picture from your device. An image URL must refer to this same site. Background effects can miss edges or briefly reveal the room when you move; remove sensitive items from the camera’s view. If performance suffers, return to the plain camera.",
+                    "In Profile, Set avatar selects an image and Reset avatar returns to the default. Your avatar is visible to others, including when your camera is off. Changing it does not change your account name or display name."
                 ]
             },
             {
                 "id": "help-video-layout",
-                "title": "Arrange participant videos and your self-view",
+                "title": "Arrange videos and your self-view",
                 "paragraphs": [
-                    "In a two-person meeting, the default “[[GRID_LABEL]]” layout gives both videos similar space. To make the other person larger, open that person's video-tile menu (indicated by the three vertical dots in the upper right corner of their window) and select “[[PIN_LABEL]]” (pushpin icon). Do not pin your own tile. Your own video remains a smaller tile; this does not change what others see.",
-                    "The pinned tile's action becomes “[[UNPIN_LABEL]]”. Select it to return to the grid. The bottom-toolbar “[[VIEW_LABEL]]” menu also offers layouts such as “[[SPEAKER_LABEL]]” and “[[GRID_LABEL]]”. Pinning only affects the local user's view. These desktop buttons are not available on mobile in the same form.",
-                    "“[[HIDE_SELF_LABEL]]”: The self-view visibility button hides your own tile locally; it does not stop your camera or hide you from other participants. Use the camera button if you want to stop sending video.",
-                    "“[[PIP_LABEL]]” is different: it opens a browser-managed floating video window when supported. Pinning rearranges the meeting page and does not itself turn your self-view into an overlapping picture-in-picture window."
+                    "To enlarge the other person in a two-person meeting, open that person’s video-tile menu (three vertical dots) and select “[[PIN_LABEL]]”. For this arrangement, pin the other person’s tile rather than your own. Select “[[UNPIN_LABEL]]” to return to the grid. Pinning changes your view only.",
+                    "On a computer, “[[VIEW_LABEL]]” offers “[[GRID_LABEL]]” and speaker arrangements such as “[[SPEAKER_LABEL]]”. In settings, Layout also offers participant view and pin position. On mobile, use Settings → Layout → Participant view for Grid, Speaker top, Speaker bottom or Speaker 1:1. A speaker layout needs an available participant video.",
+                    "“[[HIDE_SELF_LABEL]]” hides your own tile locally without stopping your camera. Focus makes one tile the focus of your view. Hide from grid hides another person’s tile only for you; restore it from the participants list’s hidden-participant controls. None of these actions removes anyone from the meeting.",
+                    "Mirror flips a tile locally. Layout’s aspect ratio and image-fit choices change tile shape and whether an image is cropped or shown in full. Fullscreen enlarges the page or selected video; leave fullscreen with the browser’s exit action. A snapshot saves an image to your device when available.",
+                    "“[[PIP_LABEL]]” opens one video in a floating browser window when supported. Document PiP opens a floating meeting-video view. Close the floating window to dismiss it. The Video Privacy option gives your camera a circular presentation; it does not stop camera transmission or guarantee that the surrounding image cannot be captured. Turn the camera off when you need to stop sending video."
                 ]
             },
             {
                 "id": "help-screen",
                 "title": "Share a screen or window",
                 "paragraphs": [
-                    "Use “[[SCREEN_ON]]”, then choose a window, screen or browser tab in the browser's capture picker. Only share material everyone in the meeting may see. A single window usually exposes less information than an entire screen.",
-                    "Sharing a screen that contains the meeting window can create an infinite mirror effect. Move or minimize the meeting window, or share a different window. Depending on the site configuration, your own preview may instead show a screen-sharing notice. That setting affects your local preview, not what others receive.",
-                    "Use “[[SCREEN_OFF]]” or the browser's stop-sharing button to finish. Sharing system/tab audio depends on the browser and capture choice. Camera and microphone permissions do not automatically grant screen capture permission.",
-                    "When another participant shares screen or tab audio, its volume can be adjusted separately from that participant’s microphone. On desktop, use the audio slider on the shared-screen tile. This changes only your playback, not the sender’s volume or other listeners."
+                    "Use “[[SCREEN_ON]]”, then choose a screen, window or browser tab in the browser’s picker. Share only material everyone may see. A single window usually exposes less information than an entire screen. Select audio in the picker if offered and wanted.",
+                    "Your local preview may show a sharing notice instead of the captured screen; others still receive the selected content. If a preview repeats the meeting window like mirrors, move or minimize the meeting window or choose another window. Screen quality, frame rate and available text/motion optimization choices are in Video settings.",
+                    "Use “[[SCREEN_OFF]]” or the browser’s stop-sharing button to finish. Screen capture requires its own permission each time. System/tab audio and screen capture availability depend on your browser and device.",
+                    "To adjust another participant’s shared-screen audio independently of their microphone, use the screen tile’s audio slider on desktop or Screen audio volume in its compact menu. This changes only your playback, not the sender, other listeners or the recorded audio tracks."
+                ]
+            },
+            {
+                "id": "help-participants",
+                "title": "Participants, hands and reactions",
+                "paragraphs": [
+                    "Open Participants from the toolbar or the participants button in chat. Use the list to find people, open a private conversation or send a file when offered. Its filters help find raised hands, unread conversations and participants you have hidden; Show all hidden restores hidden tiles to your view.",
+                    "Raise hand signals that you would like to speak; Lower hand clears it. It does not unmute your microphone. Select a meeting emoji or reaction to display it to participants. Sound reactions are audible; consider the meeting before using them.",
+                    "Speaking highlights and microphone indicators help identify who is talking. You can adjust the speaking highlight and sound preferences in settings. Turning these indicators off does not mute anyone."
+                ]
+            },
+            {
+                "id": "help-invitations",
+                "title": "Invite someone",
+                "paragraphs": [
+                    "Use Invite in the participants area, the participants arrow menu or the sharing action in the extra menu. Copy or share the invitation text with the intended person. It contains the site address and a separate meeting name. The QR code contains the site address only.",
+                    "The recipient logs in with their own account, chooses the authorized meeting and confirms joining. An invitation does not grant meeting permission. If the meeting is absent from their list, ask the administrator to check access. Do not share your password."
                 ]
             },
             {
                 "id": "help-chat",
                 "title": "Chat",
                 "paragraphs": [
-                    "Use “[[CHAT_LABEL]]” to open chat when enabled. Before sending a message or file, check its intended recipients. Closing the panel does not retract something you already sent. On desktop, chat, polls and the editor can dock beside the meeting when the browser window is wide enough, even if it is short. A narrow window or increased browser zoom may prevent automatic docking.",
-                    "Features such as file sharing, recording and annotations may be disabled by the administrator or meeting policy. Follow your organization's rules and obtain any required consent before recording or sharing material.",
-                    "Emoji and reaction pickers support keyboard navigation. Use the arrow keys to move, Enter or Space to choose, and Escape to close the picker and return focus to its opening button.",
-                    "Polls allow up to 20 retained polls per meeting, with a question of up to 300 characters and 2–10 options of up to 120 characters each. Delete a poll to free a slot. If you act too quickly, wait a moment and retry. A rejected creation keeps your draft so you can correct it or try again."
+                    "Open “[[CHAT_LABEL]]”. Select everyone or an individual conversation before typing and check the recipient before sending. Use Send; on desktop, Enter sends and Shift+Enter adds a line. The unread badge helps you find new messages. Closing chat does not retract a sent message.",
+                    "The composer offers emoji, Markdown formatting, paste, clear draft and file actions when available. Watch the character counter near the limit. Clearing the draft changes only unsent text. If typing indicators are enabled on this site, other participants may see that you are composing.",
+                    "Message actions offer copying, read-aloud and local deletion where available. Save messages downloads your available chat history; Clean messages clears your local history and is not a recall from recipients. Save anything you need before clearing or leaving.",
+                    "Emoji and reaction pickers support arrow-key navigation, Enter or Space to choose, and Escape to close and return focus. On desktop, clicking the chat emoji button can keep its picker open while choosing several emoji; click again or outside it to close."
+                ]
+            },
+            {
+                "id": "help-files",
+                "title": "Send and receive files",
+                "paragraphs": [
+                    "Use File sharing in the extra menu or settings to send to the meeting, or Send File beside a participant for an individual. Choose a file with Browse files or drag it into the file picker, check the recipient and file, then send. Empty files cannot be sent.",
+                    "The progress panel shows the transfer. Abort stops sending or your reception; hiding the receive panel does not save the file or stop the transfer. After receipt, choose Save in the file dialog to keep a copy on your device, or Cancel to decline saving. Sending a file transfers a copy; it is different from playing media for participants."
+                ]
+            },
+            {
+                "id": "help-polls",
+                "title": "Polls",
+                "paragraphs": [
+                    "Open Poll from the extra menu. Enter a question and options, add or remove option fields as needed, then choose Create Poll. Meetings retain at most 20 polls. Questions allow up to 300 characters and 2–10 options of up to 120 characters each.",
+                    "Select an option to vote; choose another to change your vote. Results show choices and voters, so do not treat votes as anonymous. Edit changes a poll’s question/options and Delete removes the poll, freeing a slot. Confirm destructive actions carefully. Save results downloads the available results.",
+                    "If you act too quickly, wait a moment and retry. A refused creation keeps your draft for correction or another attempt. If a vote is refused, the displayed selection returns to the last accepted choice."
+                ]
+            },
+            {
+                "id": "help-editor",
+                "title": "Shared editor and private notes",
+                "paragraphs": [
+                    "Open Editor from the extra menu. The collaborative editor shares your edits with the meeting. Use its formatting toolbar, undo/redo and Copy actions. Clearing collaborative content changes the shared document; closing the panel does not undo the edits.",
+                    "Switch to Private Note before writing something you do not want to share. It opens a separate private note; your edits there are not sent to participants and are not automatically saved. Switching back offers Save as Text, Save as HTML or Discard when the note contains text. Discard loses the private note.",
+                    "Save exports the current editor content as Text or HTML. Keep a copy of shared work or private notes before leaving, reloading or closing the tab. Returning from private mode restores the collaborative content; it does not publish your private note."
                 ]
             },
             {
                 "id": "help-whiteboard",
                 "title": "Whiteboard",
                 "paragraphs": [
-                    "Use “[[WHITEBOARD_LABEL]]” when available to draw and collaborate. The shared board belongs to the current meeting and is not a persistent document store. Do not rely on it to preserve notes after the meeting ends; save permitted material yourself before leaving.",
-                    "With the whiteboard open and no text being edited, hold Alt+Ctrl (Windows/Linux) or Alt+Cmd (Mac), then press C for Circle or K for Triangle. The whiteboard’s shortcut list shows the other drawing shortcuts. Your browser or operating system may reserve some combinations; the drawing buttons remain available.",
-                    "Outside text editing, Ctrl/Cmd+C clones selected board objects and Ctrl/Cmd+X erases them; Ctrl/Cmd+Z undoes and Ctrl/Cmd+Shift+Z or Ctrl/Cmd+Y redoes. While entering text, ordinary copy, cut, deletion and undo remain text-editing actions."
+                    "Open “[[WHITEBOARD_LABEL]]” from the extra menu to draw together. Use the pencil or vanishing pen, select/move objects, and choose colors and sizes. The insert menu adds text, sticky notes, shapes, lines, arrows, image files and PDFs. Select objects to group/ungroup or erase them; undo and redo help correct changes. Use the grid and transparent-background buttons to adjust the board’s display.",
+                    "Board changes are shared, including clearing the board. People joining the current meeting receive its shared board state. Closing the board only hides its panel. Save downloads a PNG image. The board is not a permanent document store; save permitted work before leaving.",
+                    "With the board open and no text being edited, hold Alt+Ctrl (Windows/Linux) or Alt+Cmd (Mac), then C for Circle or K for Triangle. The board’s shortcut list shows the other drawing actions. If your browser reserves a combination, use the drawing buttons.",
+                    "Outside text editing, Ctrl/Cmd+C clones selected objects, Ctrl/Cmd+X erases them, Ctrl/Cmd+Z undoes, and Ctrl/Cmd+Shift+Z or Ctrl/Cmd+Y redoes. While editing text, ordinary copy, cut, deletion and undo apply to that text."
+                ]
+            },
+            {
+                "id": "help-annotations",
+                "title": "Annotate shared content",
+                "paragraphs": [
+                    "Use the drawing action on an available video or shared-screen tile to open annotation tools. Choose a pen, pointer, text or shape, then adjust color and size. Drawing and pointer actions are visible to other participants; annotations are different from the separate whiteboard.",
+                    "Text being entered or edited stays private until Save text annotation. Cancel discards the draft. After saving, the text is shared. Select your annotations to edit or delete them; undo/redo and clear actions apply according to the tools available to you.",
+                    "The person sharing a screen can enable or disable participant annotations and clear the screen’s annotations. Other participants can clear their own annotations. Hide annotations changes their visibility for you; it does not delete them. Use the PNG or PDF download action to save an annotated view when available."
+                ]
+            },
+            {
+                "id": "help-shared-media",
+                "title": "Play shared video or audio",
+                "paragraphs": [
+                    "Open Share media from the extra menu or settings, paste a media URL from this same site and choose Share. Supported file endings are .mp4, .mp3, .webm and .ogg. The file must already be available at that address; choosing this action does not upload a file from your device.",
+                    "The shared tile provides playback controls. If playback is blocked, select Play inside the tile. Playback controls affect your own player; do not assume everyone is at the same position. Use Close Video or Audio when finished; it also closes the shared item for its recipients. To present content currently on your computer instead, use screen sharing and select audio when your browser offers it."
+                ]
+            },
+            {
+                "id": "help-recording",
+                "title": "Record and save a meeting",
+                "paragraphs": [
+                    "When recording is available, open Recording in settings or Start recording in the extra menu. Obtain any required consent first. Camera records your own camera with meeting audio; Screen/Window lets you choose the visible content in the browser’s capture picker. Mobile devices use Camera recording. Check the selected source before starting.",
+                    "Recording includes available meeting audio, including shared-screen audio. Adjusting a listening-volume slider does not remove that audio from the recording. Screen/Window recording may also include system/tab audio if you select it in the browser picker. A recording indicator and elapsed time show recording activity; use Pause, Resume and Stop in Recording settings.",
+                    "After stopping, save the file on your device. On mobile, choose Download recording, finish the device’s save/share step, then choose Done saving or Continue leaving. If the site offers Save recording on server, check that destination before starting; ask your administrator how to retrieve server-saved recordings.",
+                    "Leaving waits for an active recording to finish saving. If saving fails, choose to stay and retry or explicitly leave without saving. Save before closing or reloading the tab. If recording is disabled for this meeting, Kaigi’s recording actions are unavailable; this does not prevent recording with other software or devices."
+                ]
+            },
+            {
+                "id": "help-preferences",
+                "title": "Appearance, language and saved preferences",
+                "paragraphs": [
+                    "In settings, Layout changes toolbar orientation, tile shape, image fit and video controls. Appearance changes the theme. Meeting settings offer sounds, speaking highlights, camera-off participants, keeping the toolbar visible and keeping the device awake where supported. These display preferences affect your experience, not other participants’ views.",
+                    "Choose a site-supported language on the login/pre-meeting page or in Language settings. Your browser remembers many preferences; another browser or private-browsing window may use different choices. Blocking or clearing browser storage can prevent saved choices from being restored.",
+                    "Help follows your language choice and is available in English, Japanese and Canadian French; other interface languages show the English guide with a notice. Use the section list to navigate, and Print / Save as PDF for a copy. The footer links to Security & Privacy and About for site information and credits."
+                ]
+            },
+            {
+                "id": "help-shortcuts",
+                "title": "Keyboard operation",
+                "paragraphs": [
+                    "Use Tab and Shift+Tab to move between buttons and Enter or Space to activate a focused button. Settings tabs and emoji/reaction pickers offer arrow-key navigation. Escape dismisses supported pickers. Visible focus shows which item will receive your action.",
+                    "On desktop, enable meeting shortcuts in Settings → Shortcuts and consult its key list. Common keys include A for microphone, V for camera, S for screen sharing, H for hand, C for chat and O for settings. Meeting shortcuts are suspended while chat, the editor or whiteboard is open and do not apply in text fields. Push to talk and the whiteboard have their own keyboard actions."
+                ]
+            },
+            {
+                "id": "help-network",
+                "title": "Connection quality and recovery",
+                "paragraphs": [
+                    "Open Network in settings to see estimated connection quality, sent/received rates, packet loss, jitter and round-trip delay. Persistent loss or delay can explain broken sound or video. Reduce camera quality/frame rate, stop unnecessary sharing and check your connection; report persistent problems to your administrator.",
+                    "If a reconnect banner appears, let the retry finish and follow its action. When you return to preparation, check your devices and confirm “[[PREJOIN_LABEL]]” again. You must explicitly restart screen sharing. If a Restart ICE action is available, it retries the media connection; it does not change your meeting permissions."
                 ]
             },
             {
                 "id": "help-leave",
                 "title": "Leave a meeting and log out",
                 "paragraphs": [
-                    "“[[LEAVE_LABEL]]” leaves your current meeting. It does not end the meeting for everybody else and is not the same as logging out.",
-                    "Return to meeting selection and use “[[LOGOUT_LABEL]]” (the power icon) when finished, particularly on a shared computer. Another browser session is separate; logging out here does not log out all your other sessions.",
-                    "If the service restarts or your session expires, you may need to log in again. Reconnection does not bypass authentication or meeting permissions, and screen sharing always requires a new explicit capture action."
+                    "“[[LEAVE_LABEL]]” leaves your current meeting without ending it for others or logging out. Save needed chat, notes, board images and recordings first. Returning to meeting selection lets you choose another authorized meeting.",
+                    "Use “[[LOGOUT_LABEL]]” (the power icon) on meeting selection when finished, especially on a shared device. It ends this login session; separately logged-in browser sessions remain separate.",
+                    "An idle session outside a meeting can expire. Quiet participation in a joined meeting does not trigger inactivity expiry, but a site’s maximum session lifetime can still end the session during a meeting. A service restart also requires a fresh login. Follow the notice, log in again and select your meeting; access is checked again."
                 ]
             },
             {
                 "id": "help-problems",
                 "title": "Common problems",
                 "paragraphs": [
-                    "Cannot log in or find a meeting? Check the account details with your administrator. Successful login grants access only to your authorized meetings. Do not put passwords or invitation tokens into a support message.",
-                    "No sound or video? Check the browser's site permissions, selected devices, mute buttons and speaker volume. Close other applications using the device. Try headphones if you hear echo. Ask the administrator about connectivity if media still fails.",
-                    "Buttons or menus obscured or missing? Try maximizing the window and resetting browser zoom, or zoom out temporarily. Display scaling reduces the usable space even on a high-resolution screen. The help page's section list moves above the text on narrow windows; expand it to navigate.",
-                    "If meeting authorization is temporarily unavailable, try again later or contact your administrator. An unavailable authorization service does not grant access to a meeting.",
-                    "If you see that your account is not enabled for Kaigi, your password was verified but your directory account lacks the required service access. Contact your administrator; this is separate from the list of meetings you may attend."
+                    "Cannot log in or find a meeting? Check your account details with the administrator. Only authorized meetings are listed. If the notice says your account is not enabled for Kaigi, ask the administrator about service access as well as meeting access. Never include a password in a support message.",
+                    "No sound or picture? Check the browser’s site permissions, selected devices, mute buttons and speaker volume. Close another application using the device, retry device access and test headphones for echo. If an audio/video item is absent, your browser or site may not offer it.",
+                    "Buttons or menus hidden? Maximize the window or restore normal browser zoom. On a narrow screen, open tile menus for compact actions and the settings menu for its section list. The help section list sits above the text on narrow windows; expand it to navigate.",
+                    "If meeting access is temporarily unavailable, wait and retry or contact the administrator. If a duplicate connection/session is refused, use the existing one or leave/log out there first. Before reloading to solve a problem, save anything you need from the current session."
                 ]
             }
         ]
@@ -91,79 +205,194 @@
                 "id": "help-premeeting",
                 "title": "参加前の確認",
                 "paragraphs": [
-                    "参加前の画面で機器を確認できます。カメラやマイクを使う場合は、ブラウザーでアクセスを許可してください。どちらかをオフにしたまま参加することもできます。機器が使えなくても、参加できる場合があります。",
-                    "表示名・ログイン名・会議名を確認します。アカウントの本人情報はサイトから提供され、この画面では変更できません。使うカメラとマイクを選び、ハウリングを減らすためにヘッドホンを使用してください。",
-                    "準備ができたら「[[PREJOIN_LABEL]]」を選びます。会議選択画面の「[[JOIN_LABEL]]」とは別の、参加を確定する操作です。参加しない場合は、参加前の画面から退出してください。",
-                    "同じアカウントで同じ会議に参加するときは、一つのタブまたはウィンドウを使ってください。二つ目の接続が拒否された場合は、別のタブやウィンドウで会議から退出してから、こちらで参加してください。サイトによっては、同じアカウントで同時にログインできるセッションも一つに制限されています。その場合は、ほかのセッションからログアウトするか、有効期限が切れるまでお待ちください。"
+                    "カメラやマイクを使う場合は、ブラウザーでアクセスを許可してください。カメラだけ、マイクだけ、または両方をオフにして参加できます。表示名・ログイン名・会議名を確認してください。この画面でアカウントの本人情報は変更できません。",
+                    "カメラ・マイクと、対応している場合はスピーカーを選びます。プレビューやマイクの表示で確認してください。マイク・カメラのボタンで、参加時に送信する音声と映像を切り替えます。機器を接続した後は一覧を更新し、アクセスに失敗した場合は再試行ボタンを使ってください。ヘッドホンはエコーの防止に役立ちます。",
+                    "参加前に背景やプレビューの左右反転を調整できます。準備ができたら「[[PREJOIN_LABEL]]」を選んでください。会議選択画面の「[[JOIN_LABEL]]」の後に、参加を確定する操作です。入室しない場合は「[[LEAVE_LABEL]]」で会議選択に戻れます。",
+                    "同じアカウントで同じ会議に参加するときは、一つのタブまたはウィンドウを使ってください。二つ目の接続が拒否された場合は、先に別のタブやウィンドウで会議から退出します。サイトによっては同時にログインできるセッションも一つに制限されています。その場合は、ほかのセッションからログアウトするか、有効期限が切れるまでお待ちください。"
+                ]
+            },
+            {
+                "id": "help-controls",
+                "title": "ボタンとメニューの使い方",
+                "paragraphs": [
+                    "会議のツールバーには、利用可能なマイク・カメラ・画面共有・挙手・チャット・参加者・設定・退出のボタンが表示されます。パソコンでは、アイコンにポインターを重ねると動作の説明を確認できます。利用できる機能は、ブラウザー・機器・サイトの設定によって異なります。",
+                    "マイクとカメラの横の小さい矢印で機器のメニューを開けます。設定の横の矢印には、録画・投票・エディター・ホワイトボード・共有などの追加操作があります。設定ボタン自体を選ぶと設定パネルが開きます。項目一覧の検索で設定を探せます。画面の幅が狭い場合は、メニューボタンで項目一覧を開いてください。",
+                    "パネルの閉じるボタンは表示を隠すだけで、共有済みの内容を取り消しません。対応するパネルでは、映像の横への固定・最大化・元の大きさへの復元ができます。パソコンでは幅に余裕があるとチャット・投票・エディターを横に固定できますが、拡大表示ではその余裕がなくなる場合があります。"
                 ]
             },
             {
                 "id": "help-media",
-                "title": "マイク・カメラ・設定",
+                "title": "マイク・カメラ・音量",
                 "paragraphs": [
-                    "会議中、音声を送信しているときはマイクボタンに「[[AUDIO_OFF]]」、ミュート中は「[[AUDIO_ON]]」が表示されます。カメラボタンも同様に「[[VIDEO_OFF]]」または「[[VIDEO_ON]]」が表示されます。パソコンではアイコンにポインターを重ねると説明が表示されます。表示される動作名は、そのボタンを選ぶと何が起こるかを示します。",
-                    "「[[SETTINGS_LABEL]]」で設定を開閉できます。使う入出力機器を選び、自分の音声と映像を調整してください。利用できるボタンは管理者の設定やブラウザーによって異なります。",
-                    "自分をミュートにしても、ほかの参加者はミュートになりません。会議の参加者は、ほかの人のカメラやマイクをオン・オフにすることはできません。",
-                    "チャットの読み上げを使うと、読み上げ中は送信用のマイク音声が一時的にミュートされます。読み上げ後も、それまでのミュートやプッシュ・トゥ・トークの設定が適用されます。"
+                    "音声を送信しているときはマイクボタンに「[[AUDIO_OFF]]」、ミュート中は「[[AUDIO_ON]]」が表示されます。カメラも同様に「[[VIDEO_OFF]]」または「[[VIDEO_ON]]」になります。表示名はボタンを選んだときの動作を示します。自分のマイクとカメラは自分で操作します。",
+                    "マイク・カメラの横の矢印、または「[[SETTINGS_LABEL]]」の音声・映像の項目で機器を選びます。スピーカーのテストボタンがある場合は試してください。出力音量は自分が聞く音量を変えます。参加者の音量スライダーは、その人の音声を自分が聞く音量だけを変えます。ほかの人が聞く音量は変わりません。",
+                    "音声の設定にあるノイズ抑制で周囲の雑音を減らせます。声が不自然になる場合はオフも試してください。プッシュ・トゥ・トークを有効にすると、Spaceを押している間だけマイクの音声を送信し、離すと再びミュートになります。使う場合は設定を有効にし、話す前に状態を確認してください。",
+                    "映像の設定では画質とフレームレートを選べます。高い値ほど通信量と処理能力が必要です。映像が途切れる場合は下げてください。対応する機器ではカメラ切替ボタンで前面・背面を切り替えられます。設定パネルのプレビューで現在の映像を確認でき、カメラがオフの場合はそのボタンからオンにできます。",
+                    "チャットの読み上げ中は、送信用のマイク音声が一時的にミュートされます。読み上げ後も、それまでのミュートやプッシュ・トゥ・トークの設定が適用されます。"
+                ]
+            },
+            {
+                "id": "help-background",
+                "title": "背景とアバター",
+                "paragraphs": [
+                    "設定の背景の項目、または参加前の背景ボタンを開きます。通常のカメラ・ぼかし・利用可能な画像から選び、プレビューで確認してください。使用中の背景を選び直すと効果が切り替わります。画像を読み込めない場合は案内を確認し、別の画像を選んでください。",
+                    "画像のアップロード操作で端末内の画像を選べます。画像のURLを使う場合は、このサイト内の画像に限ります。背景効果は輪郭を正確に処理できなかったり、動いたときに室内が一時的に映ったりすることがあります。見せたくない物はカメラの範囲から移してください。動作が重い場合は通常のカメラに戻します。",
+                    "プロフィールのアバター設定で画像を選び、リセットで標準に戻せます。アバターはカメラがオフのときなどにほかの参加者に表示されます。変更してもログイン名や表示名は変わりません。"
                 ]
             },
             {
                 "id": "help-video-layout",
-                "title": "参加者の映像と自分の表示を整える",
+                "title": "映像の配置と自分の表示",
                 "paragraphs": [
-                    "二人の会議では、標準の「[[GRID_LABEL]]」で両方の映像がほぼ同じ大きさになります。相手を大きく表示するには、相手の映像の右上にある縦三点のメニューを開き、画びょうアイコンの「[[PIN_LABEL]]」を選びます。自分の映像はピン留めしません。自分の映像は小さい枠に残ります。ほかの人の画面の表示は変わりません。",
-                    "ピン留めした映像のボタン名は「[[UNPIN_LABEL]]」に変わります。これを選ぶとグリッドに戻ります。下部ツールバーの「[[VIEW_LABEL]]」メニューから「[[SPEAKER_LABEL]]」や「[[GRID_LABEL]]」などの配置も選べます。ピン留めは自分の画面の表示だけを変更します。モバイルでは、これらのパソコン用ボタンは同じ形式では利用できません。",
-                    "「[[HIDE_SELF_LABEL]]」：自分の映像の表示・非表示を切り替えるボタンは、自分の画面から自分の映像を隠すだけです。カメラの送信は止まらず、ほかの参加者には引き続き見えます。映像の送信を止めるにはカメラボタンを使ってください。",
-                    "「[[PIP_LABEL]]」は別の機能で、対応するブラウザーが独立した小さい映像ウィンドウを開きます。ピン留めは会議ページ内の配置を変更する操作であり、自分の映像を重ね合わせた小窓にする操作ではありません。"
+                    "二人の会議で相手を大きく表示するには、相手の映像の縦三点メニューから「[[PIN_LABEL]]」を選びます。この配置にしたい場合は、自分ではなく相手の映像をピン留めしてください。「[[UNPIN_LABEL]]」でグリッドに戻せます。ピン留めは自分の画面の表示だけを変えます。",
+                    "パソコンの「[[VIEW_LABEL]]」では「[[GRID_LABEL]]」や「[[SPEAKER_LABEL]]」などを選べます。設定のレイアウトにも参加者の配置とピン留め位置があります。モバイルでは、設定 → レイアウト → 参加者の表示から、グリッド・発言者を上・発言者を下・発言者1対1を選べます。発言者用の配置には、表示できる参加者の映像が必要です。",
+                    "「[[HIDE_SELF_LABEL]]」は自分の映像を自分の画面から隠すだけで、カメラの送信は止まりません。フォーカスは一つの映像を中心に表示します。グリッドから隠す操作は、相手の映像を自分の画面でだけ隠します。参加者一覧の非表示の参加者の操作から戻せます。いずれも参加者を会議から退出させる操作ではありません。",
+                    "左右反転は自分の画面で映像を反転します。レイアウトの縦横比と画像の表示方法で、枠の形や、映像を切り抜くか全体を収めるかを変えられます。全画面表示はページや選んだ映像を拡大します。戻るときはブラウザーの全画面終了操作を使ってください。スナップショットは、利用可能な場合に画像を端末へ保存します。",
+                    "「[[PIP_LABEL]]」は対応するブラウザーで一つの映像を独立した小窓に表示します。Document PiPは会議の映像を小窓に表示する機能です。小窓を閉じると終了します。映像プライバシーは自分のカメラ映像を円形に表示する機能で、映像の送信を止めたり、周囲の映像が記録されないことを保証したりするものではありません。送信を止める必要がある場合はカメラをオフにしてください。"
                 ]
             },
             {
                 "id": "help-screen",
                 "title": "画面・ウィンドウの共有",
                 "paragraphs": [
-                    "「[[SCREEN_ON]]」を選び、ブラウザーの選択画面でウィンドウ・画面・タブを選びます。全員に見せてよい内容だけを共有してください。通常、画面全体よりも一つのウィンドウを共有する方が、不要な情報の公開を防げます。",
-                    "会議のウィンドウを含む画面を共有すると、合わせ鏡のように画面が繰り返し映る場合があります。会議のウィンドウを移動・最小化するか、別のウィンドウを共有してください。サイトの設定によっては、自分のプレビューの代わりに共有中の案内が表示されます。この設定は自分の表示だけに影響し、ほかの人が受信する画面は変わりません。",
-                    "終了するには「[[SCREEN_OFF]]」またはブラウザーの共有停止ボタンを使います。システム音声やタブの音声を共有できるかどうかは、ブラウザーと選択内容によって異なります。画面共有には、カメラ・マイクとは別の許可が必要です。",
-                    "ほかの参加者が画面やタブの音声を共有している場合、その音量は参加者のマイク音量とは別に調整できます。パソコンでは、共有画面の枠にある音量スライダーを使います。変わるのは自分が聞く音量だけで、送信者やほかの人が聞く音量は変わりません。"
+                    "「[[SCREEN_ON]]」を選び、ブラウザーの選択画面で画面・ウィンドウ・タブを選びます。全員に見せてよい内容だけを共有してください。通常、画面全体より一つのウィンドウの方が不要な情報の公開を防げます。音声の選択肢があり、共有したい場合はそこで選んでください。",
+                    "自分のプレビューには、取り込んだ画面の代わりに共有中の案内が表示される場合がありますが、相手には選択した内容が送信されます。会議画面が合わせ鏡のように繰り返し映る場合は、会議ウィンドウを移動・最小化するか、別のウィンドウを選んでください。共有画面の画質・フレームレートや、利用可能な文字・動き用の最適化は映像の設定で選べます。",
+                    "終了するには「[[SCREEN_OFF]]」またはブラウザーの共有停止ボタンを使います。画面の取り込みには、その都度、専用の許可が必要です。システム音声・タブ音声や画面共有を利用できるかどうかは、ブラウザーと機器によって異なります。",
+                    "相手の共有画面の音声をマイク音声とは別に調整するには、パソコンでは共有画面の音量スライダー、コンパクトなメニューでは画面共有音声の音量を使います。自分が聞く音量だけが変わり、送信者・ほかの参加者・録音される音声トラックには影響しません。"
+                ]
+            },
+            {
+                "id": "help-participants",
+                "title": "参加者・挙手・リアクション",
+                "paragraphs": [
+                    "ツールバー、またはチャット内の参加者ボタンで一覧を開きます。人を探したり、個別の会話を開いたり、利用可能な場合はファイルを送ったりできます。フィルターで挙手・未読の会話・自分が非表示にした参加者を探せます。非表示の参加者をすべて表示する操作で映像を戻せます。",
+                    "挙手は発言したいことを知らせ、手を下げる操作で解除します。挙手してもマイクのミュートは解除されません。会議の絵文字やリアクションを選ぶと参加者に表示されます。音のリアクションは音が鳴るため、会議の状況を考えて使ってください。",
+                    "発言中の強調表示やマイクの表示で、誰が話しているか確認できます。設定で発言中の強調表示や効果音の好みを変更できます。表示をオフにしても、誰かの音声がミュートされるわけではありません。"
+                ]
+            },
+            {
+                "id": "help-invitations",
+                "title": "招待の共有",
+                "paragraphs": [
+                    "参加者の欄の招待ボタン、参加者の矢印メニュー、または追加メニューの共有操作を使います。招待文をコピーまたは共有して相手に送ってください。招待文にはサイトのアドレスと、それとは別に会議名が含まれます。QRコードに含まれるのはサイトのアドレスだけです。",
+                    "受け取った人は自分のアカウントでログインし、許可された会議を選んで参加を確定します。招待文を受け取っても、会議の参加権限が付与されるわけではありません。一覧に会議がなければ、管理者に権限を確認してもらってください。自分のパスワードを共有しないでください。"
                 ]
             },
             {
                 "id": "help-chat",
                 "title": "チャット",
                 "paragraphs": [
-                    "有効になっている場合は「[[CHAT_LABEL]]」でチャットを開きます。メッセージやファイルを送る前に宛先を確認してください。パネルを閉じても、送信済みの内容は取り消されません。 パソコンでは、ブラウザーのウィンドウの幅が十分にあれば、高さが低くてもチャット・投票・エディターを会議画面の横に固定できます。幅が狭い場合やブラウザーの拡大表示では、自動で横に固定されないことがあります。",
-                    "ファイル共有・録画・注釈などは、管理者や会議の方針によって無効になっている場合があります。録画や資料の共有は組織の規則に従い、必要な同意を得て行ってください。",
-                    "絵文字やリアクションの選択画面はキーボードでも使えます。矢印キーで移動し、EnterまたはSpaceで選択します。Escapeで閉じると、開くために使ったボタンにフォーカスが戻ります。",
-                    "投票は会議ごとに20件まで保持できます。質問は300文字以内、選択肢はそれぞれ120文字以内で2～10個です。投票を削除すると新しく作成できる枠が空きます。操作が速すぎる場合は、少し待ってから再試行してください。作成が受け付けられなかった場合も入力内容は残るため、修正や再試行ができます。"
+                    "「[[CHAT_LABEL]]」を開き、入力前に全員宛てか個別の会話かを選び、送信前にも宛先を確認してください。送信ボタンを使います。パソコンではEnterで送信し、Shift+Enterで改行できます。未読の表示で新しいメッセージを確認できます。チャットを閉じても送信済みの内容は取り消されません。",
+                    "入力欄には、利用可能な絵文字・Markdown書式・貼り付け・下書き消去・ファイルの操作があります。文字数の上限に近づいたらカウンターを確認してください。下書きの消去は未送信の文だけに適用されます。サイトで入力中の表示が有効な場合、入力していることがほかの参加者に見える場合があります。",
+                    "メッセージの操作には、利用可能なコピー・読み上げ・自分の画面での削除があります。メッセージの保存で手元の履歴をダウンロードできます。メッセージの消去は自分の履歴を消す操作で、相手の受信済みメッセージを取り消しません。必要な内容は消去や退出の前に保存してください。",
+                    "絵文字やリアクションの選択画面では、矢印キーで移動し、EnterまたはSpaceで選べます。Escapeで閉じると元のボタンにフォーカスが戻ります。パソコンではチャットの絵文字ボタンをクリックすると、続けて選ぶ間も開いたままにできます。もう一度ボタンをクリックするか、外側をクリックすると閉じます。"
+                ]
+            },
+            {
+                "id": "help-files",
+                "title": "ファイルの送受信",
+                "paragraphs": [
+                    "会議全体への送信は追加メニューや設定のファイル共有から、個別の送信は参加者のファイル送信から行います。ファイル選択画面で参照するか、そこへドラッグし、宛先とファイルを確認して送信してください。空のファイルは送信できません。",
+                    "進行状況のパネルで転送を確認できます。中止は送信や自分の受信を止めます。受信パネルを隠しても、ファイルの保存や転送の停止は行われません。受信後の画面で保存を選ぶと端末にコピーを残せます。保存しない場合はキャンセルします。ファイル送信はコピーを渡す操作で、参加者に音声や映像を再生する操作とは異なります。"
+                ]
+            },
+            {
+                "id": "help-polls",
+                "title": "投票",
+                "paragraphs": [
+                    "追加メニューの投票を開きます。質問と選択肢を入力し、必要に応じて選択肢の欄を増減して作成してください。会議ごとに20件まで保持できます。質問は300文字以内、選択肢はそれぞれ120文字以内で2～10個です。",
+                    "選択肢を選ぶと投票でき、別の選択肢を選ぶと変更できます。結果には選択内容と投票者が表示されるため、匿名の投票と考えないでください。編集で質問や選択肢を変更でき、削除で投票を消すと枠が空きます。消去を伴う確認は慎重に行ってください。結果の保存で手元の結果をダウンロードできます。",
+                    "操作が速すぎる場合は少し待って再試行してください。作成が受け付けられなかった場合も下書きは残るので、修正や再試行ができます。投票が受け付けられなかった場合、表示は最後に受理された選択に戻ります。"
+                ]
+            },
+            {
+                "id": "help-editor",
+                "title": "共有エディターと個人メモ",
+                "paragraphs": [
+                    "追加メニューからエディターを開きます。共同編集では、編集内容が会議の参加者と共有されます。書式・元に戻す・やり直す・コピーの操作を利用できます。共同編集の内容を消去すると共有文書が変わります。パネルを閉じても編集は取り消されません。",
+                    "共有したくないことを書く前に、個人メモに切り替えてください。別の個人用の入力欄になり、そこでの編集は参加者に送信されず、自動保存もされません。文字が入った状態で共同編集に戻るときは、テキスト保存・HTML保存・破棄を選べます。破棄すると個人メモは失われます。",
+                    "保存で、現在の内容をテキストまたはHTMLとして書き出せます。共有文書や個人メモは、退出・再読み込み・タブを閉じる前に必要なコピーを保存してください。個人メモから戻ると共同編集の内容が表示されます。個人メモが公開されるわけではありません。"
                 ]
             },
             {
                 "id": "help-whiteboard",
                 "title": "ホワイトボード",
                 "paragraphs": [
-                    "「[[WHITEBOARD_LABEL]]」が使える場合は、参加者と一緒に書き込めます。共有ボードは現在の会議のためのもので、文書の永続保存場所ではありません。必要な内容は、保存が許可されていることを確認してから、退出前に自分で保存してください。",
-                    "ホワイトボードを開き、文字を編集中でないときは、Alt+Ctrl（Windows/Linux）またはAlt+Cmd（Mac）を押しながら、Cで円、Kで三角形を追加できます。ほかの描画用ショートカットはホワイトボードの一覧で確認できます。ブラウザーやOSが使う組み合わせもあります。その場合は描画ボタンを使ってください。",
-                    "文字を編集中でないときは、Ctrl/Cmd+Cで選択した図形を複製し、Ctrl/Cmd+Xで消去します。Ctrl/Cmd+Zで元に戻し、Ctrl/Cmd+Shift+ZまたはCtrl/Cmd+Yでやり直します。文字の入力中は、通常のコピー・切り取り・削除・元に戻す操作がその文字に適用されます。"
+                    "追加メニューの「[[WHITEBOARD_LABEL]]」で一緒に描画できます。鉛筆・消えるペン・オブジェクトの選択や移動を使い、色や太さを選びます。挿入メニューで文字・付箋・図形・線・矢印・画像ファイル・PDFを追加できます。選んだオブジェクトはグループ化・解除・消去でき、元に戻す・やり直す操作で修正できます。 グリッドや背景の透明化のボタンで、ボードの表示を調整できます。",
+                    "ボードの変更は、全消去も含めて共有されます。現在の会議に途中参加した人にも共有ボードの状態が届きます。閉じる操作はパネルを隠すだけです。保存でPNG画像をダウンロードできます。永続的な文書の保管場所ではないので、必要な内容は保存が許可されていることを確認して退出前に保存してください。",
+                    "ボードを開き、文字を編集中でないときは、Alt+Ctrl（Windows/Linux）またはAlt+Cmd（Mac）を押しながら、Cで円、Kで三角形を追加できます。ほかの描画操作はボードのショートカット一覧で確認できます。ブラウザーが使う組み合わせの場合は描画ボタンを使ってください。",
+                    "文字を編集中でないときは、Ctrl/Cmd+Cで選択したオブジェクトを複製し、Ctrl/Cmd+Xで消去、Ctrl/Cmd+Zで元に戻し、Ctrl/Cmd+Shift+ZまたはCtrl/Cmd+Yでやり直します。文字の編集中は、通常のコピー・切り取り・削除・元に戻す操作がその文字に適用されます。"
+                ]
+            },
+            {
+                "id": "help-annotations",
+                "title": "共有画面への注釈",
+                "paragraphs": [
+                    "対応する映像や共有画面の描画操作で、注釈の道具を開きます。ペン・ポインター・文字・図形を選び、色や大きさを調整してください。描画やポインターの操作はほかの参加者にも表示されます。注釈は、独立したホワイトボードとは別の機能です。",
+                    "入力・編集中の文字は、文字注釈の保存を選ぶまで自分だけに見えます。キャンセルすると下書きは破棄されます。保存後の文字は共有されます。自分の注釈を選んで編集や削除ができ、利用可能な道具に応じて元に戻す・やり直す・消去を使えます。",
+                    "画面の共有者は、参加者による注釈を有効・無効にしたり、その画面の注釈を消去したりできます。ほかの参加者は自分の注釈を消去できます。注釈を隠す操作は自分の表示だけを変え、削除はしません。対応している場合は、PNGやPDFのダウンロードで注釈付きの表示を保存できます。"
+                ]
+            },
+            {
+                "id": "help-shared-media",
+                "title": "映像・音声メディアの再生",
+                "paragraphs": [
+                    "追加メニューや設定のメディア共有を開き、このサイト内のメディアURLを貼り付けて共有します。対応する拡張子は.mp4・.mp3・.webm・.oggです。そのアドレスで既に利用できるファイルが必要で、この操作で端末内のファイルがアップロードされるわけではありません。",
+                    "共有された枠に再生操作が表示されます。自動再生が止められた場合は、その枠の再生ボタンを選んでください。再生操作は自分のプレーヤーに適用されるため、全員が同じ位置を再生しているとは限りません。終わったら映像・音声を閉じる操作を使います。共有を受けている相手の再生枠も閉じます。端末上の内容を見せたい場合は画面共有を使い、ブラウザーに音声の選択肢があれば必要に応じて選んでください。"
+                ]
+            },
+            {
+                "id": "help-recording",
+                "title": "会議の録画と保存",
+                "paragraphs": [
+                    "録画が利用できる場合は、設定の録画、または追加メニューの録画開始を開きます。必要な同意を先に得てください。カメラは自分のカメラと会議の音声を録画します。画面・ウィンドウではブラウザーの選択画面で映像の範囲を選べます。モバイルではカメラ録画になります。開始前に対象を確認してください。",
+                    "録画には、画面共有の音声を含む利用可能な会議の音声が入ります。聞く音量のスライダーを下げても、その音声が録画から除かれるわけではありません。画面・ウィンドウ録画では、ブラウザーの選択画面で選んだシステム音声・タブ音声が入る場合もあります。録画中の表示と経過時間を確認し、録画の設定で一時停止・再開・停止を操作してください。",
+                    "停止後はファイルを端末に保存してください。モバイルでは録画のダウンロードを選び、端末の保存・共有の操作を終えてから、保存完了または退出の続行を選びます。サーバーに録画を保存する選択肢がある場合は開始前に保存先を確認し、保存した録画の取得方法は管理者に確認してください。",
+                    "退出時は、録画中の内容の保存が終わるまで待ちます。保存に失敗した場合は、会議に残って再試行するか、保存せずに退出するかを明示的に選んでください。タブを閉じたり再読み込みしたりする前に保存してください。会議で録画が禁止されている場合、Kaigiの録画操作は使えませんが、ほかのソフトウェアや機器での記録まで防ぐものではありません。"
+                ]
+            },
+            {
+                "id": "help-preferences",
+                "title": "表示・言語・設定の保存",
+                "paragraphs": [
+                    "設定のレイアウトでは、ツールバーの向き・映像の枠の形・映像の収め方・再生操作の表示を変えられます。外観ではテーマを選べます。会議の設定には、効果音・発言中の強調表示・カメラがオフの参加者の表示・ツールバーの常時表示・対応機器のスリープ防止があります。これらの表示の好みは自分の利用環境に適用され、ほかの人の表示を変えません。",
+                    "ログイン画面・参加前の画面、または言語の設定で、このサイトが対応する言語を選べます。多くの好みの設定はブラウザーに保存されるため、別のブラウザーやプライベートウィンドウでは異なる場合があります。ブラウザーの保存領域を禁止・消去すると、選択した設定が戻らない場合があります。",
+                    "ヘルプは言語の選択に従い、英語・日本語・カナダフランス語で利用できます。それ以外の画面表示言語では、案内とともに英語のガイドを表示します。目次で項目へ移動でき、印刷・PDF保存でコピーを残せます。フッターのセキュリティとプライバシー、および情報のリンクで、サイトの案内やクレジットを確認できます。"
+                ]
+            },
+            {
+                "id": "help-shortcuts",
+                "title": "キーボードでの操作",
+                "paragraphs": [
+                    "Tab・Shift+Tabでボタン間を移動し、EnterまたはSpaceでフォーカス中のボタンを操作できます。設定のタブや絵文字・リアクションでは矢印キーでも移動できます。対応する選択画面はEscapeで閉じられます。フォーカスの枠で操作対象を確認してください。",
+                    "パソコンでは設定 → ショートカットで会議用のショートカットを有効にし、キーの一覧を確認できます。主なキーはAがマイク、Vがカメラ、Sが画面共有、Hが挙手、Cがチャット、Oが設定です。チャット・エディター・ホワイトボードを開いている間は会議用のショートカットは停止し、文字の入力欄でも働きません。プッシュ・トゥ・トークとホワイトボードには、それぞれのキー操作があります。"
+                ]
+            },
+            {
+                "id": "help-network",
+                "title": "接続品質と復旧",
+                "paragraphs": [
+                    "設定のネットワークで、接続品質の目安・送受信量・パケット損失・揺らぎ・往復の遅延を確認できます。損失や遅延が続くと音声や映像が途切れる原因になります。カメラの画質やフレームレートを下げ、不要な共有を止め、接続を確認してください。続く場合は管理者に相談してください。",
+                    "再接続の案内が表示されたら、再試行を待って案内の操作に従ってください。参加前の画面に戻った場合は機器を確認し、もう一度「[[PREJOIN_LABEL]]」で参加を確定します。画面共有は明示的に再開する必要があります。接続の再確立操作（Restart ICE）がある場合は、メディア接続を再試行できますが、参加権限は変わりません。"
                 ]
             },
             {
                 "id": "help-leave",
                 "title": "会議からの退出とログアウト",
                 "paragraphs": [
-                    "「[[LEAVE_LABEL]]」は自分が現在の会議から退出する操作です。全員の会議を終了する操作ではなく、ログアウトとも異なります。",
-                    "使い終わったら会議選択画面に戻り、「[[LOGOUT_LABEL]]」（電源アイコン）を使ってください。特に共用端末では忘れないでください。別のブラウザーのセッションは独立しているため、ここでログアウトしても、ほかのすべてのセッションが終了するわけではありません。",
-                    "サービスの再起動やセッションの有効期限切れの際は、再度ログインが必要な場合があります。再接続でも認証や会議のアクセス権の確認は省略されません。画面共有は、その都度明示的に開始する必要があります。"
+                    "「[[LEAVE_LABEL]]」は自分が会議から退出する操作で、ほかの人の会議を終了したりログアウトしたりするものではありません。必要なチャット・メモ・ボードの画像・録画は先に保存してください。会議選択に戻ると、別の許可された会議を選べます。",
+                    "使い終わったら、特に共用端末では会議選択画面の「[[LOGOUT_LABEL]]」（電源アイコン）を使ってください。このログインセッションが終了します。別にログインしたブラウザーのセッションは独立しています。",
+                    "会議の外で操作していないセッションは期限切れになる場合があります。入室中は静かに参加していても無操作による期限切れにはなりませんが、サイトのセッションの最長有効時間に達すると会議中でも終了する場合があります。サービスの再起動後も再ログインが必要です。案内に従ってログインし直して会議を選んでください。参加権限は再確認されます。"
                 ]
             },
             {
                 "id": "help-problems",
                 "title": "よくある問題",
                 "paragraphs": [
-                    "ログインできない、または会議が見つからない場合は、管理者にアカウント情報を確認してください。ログイン後も参加できるのは許可された会議だけです。問い合わせにパスワードや招待トークンを含めないでください。",
-                    "音声や映像が出ない場合は、ブラウザーのサイト権限・使用機器・ミュート・音量を確認してください。同じ機器を使うほかのアプリを閉じ、エコーがあればヘッドホンを試してください。改善しない場合は管理者に接続状況を相談してください。",
-                    "ボタンやメニューが隠れる、または見つからない場合は、ウィンドウを最大化し、ブラウザーのズームを標準に戻すか、一時的に縮小してください。高解像度の画面でも、表示倍率によって利用できる領域が小さくなります。幅の狭い画面では目次が本文の上に移動するので、開いて移動先を選んでください。",
-                    "一時的に会議の参加権限を確認できない場合は、しばらくしてから再試行するか、管理者に連絡してください。権限の確認ができない状態では、会議への参加は許可されません。",
-                    "このアカウントでKaigiを利用できないという案内が表示された場合、パスワードは確認できていますが、ディレクトリーのアカウントに必要な利用権限がありません。管理者にお問い合わせください。これは参加できる会議の一覧とは別の権限です。"
+                    "ログインできない、または会議が見つからない場合は、管理者にアカウント情報を確認してください。一覧に表示されるのは許可された会議だけです。このアカウントでKaigiを利用できないという案内がある場合は、会議の参加権限だけでなくサービスの利用権限も確認してもらってください。問い合わせにパスワードを含めないでください。",
+                    "音声や映像が出ない場合は、ブラウザーのサイト権限・機器の選択・ミュート・スピーカーの音量を確認してください。同じ機器を使うほかのアプリを閉じ、機器へのアクセスを再試行し、エコーがあればヘッドホンを試してください。音声や映像の項目がない場合は、ブラウザーやサイトが対応していないことがあります。",
+                    "ボタンやメニューが隠れる場合は、ウィンドウを最大化するかブラウザーのズームを標準に戻してください。幅の狭い画面では、映像のメニューにコンパクトな操作があり、設定のメニューで項目一覧を開けます。ヘルプの目次は本文の上に移動するので、開いて移動先を選んでください。",
+                    "一時的に会議へアクセスできない場合は、待って再試行するか管理者に連絡してください。接続やログインの重複が拒否された場合は、既存の方を使うか、先にそちらで退出・ログアウトしてください。問題を解決するために再読み込みする前に、現在のセッションで必要な内容を保存してください。"
                 ]
             }
         ]
@@ -175,79 +404,194 @@
                 "id": "help-premeeting",
                 "title": "Avant de participer",
                 "paragraphs": [
-                    "L’écran de préparation permet de vérifier vos appareils. Autorisez la caméra et le microphone dans le navigateur si vous souhaitez les utiliser. Vous pouvez participer avec l’un ou l’autre désactivé; un appareil indisponible n’empêche pas nécessairement la participation.",
-                    "Vérifiez votre nom d’affichage, votre nom d’utilisateur et le nom de la réunion. Votre identité provient de votre compte et ne peut pas être modifiée ici. Choisissez la caméra et le microphone voulus; un casque réduit la rétroaction acoustique.",
-                    "Choisissez « [[PREJOIN_LABEL]] » lorsque vous êtes prêt. Cette confirmation est distincte de « [[JOIN_LABEL]] » dans le choix des réunions. Sinon, quittez l’écran de préparation sans entrer dans la réunion.",
-                    "Utilisez un seul onglet ou une seule fenêtre par compte pour chaque réunion. Si une deuxième connexion est refusée, quittez la réunion dans l’autre onglet ou fenêtre avant de vous connecter ici. Certains sites limitent aussi chaque compte à une seule session ouverte; déconnectez l’autre session ou attendez son expiration."
+                    "Autorisez la caméra et le microphone si vous souhaitez les utiliser. Vous pouvez participer avec la caméra, le microphone ou les deux désactivés. Vérifiez votre nom d’affichage, votre nom d’utilisateur et le nom de la réunion; votre identité de compte ne peut pas être modifiée ici.",
+                    "Choisissez la caméra, le microphone et, si le navigateur le permet, les haut-parleurs. Vérifiez-les avec l’aperçu et l’indicateur du microphone. Les boutons du microphone et de la caméra déterminent ce que vous transmettrez en entrant. Actualisez la liste après avoir branché un appareil; utilisez Réessayer si l’accès a échoué. Un casque aide à éviter l’écho.",
+                    "Vous pouvez régler l’arrière-plan et l’effet miroir de l’aperçu avant d’entrer. Choisissez « [[PREJOIN_LABEL]] » lorsque vous êtes prêt. Cette étape confirme votre entrée après « [[JOIN_LABEL]] » dans le choix des réunions. Utilisez « [[LEAVE_LABEL]] » pour revenir au choix sans entrer.",
+                    "Utilisez un seul onglet ou une seule fenêtre par compte pour chaque réunion. Si une deuxième connexion est refusée, quittez d’abord la réunion dans l’autre onglet ou fenêtre. Certains sites limitent aussi le compte à une seule session ouverte; déconnectez l’autre session ou attendez son expiration."
+                ]
+            },
+            {
+                "id": "help-controls",
+                "title": "Se repérer dans l’interface",
+                "paragraphs": [
+                    "La barre de réunion présente les boutons disponibles : microphone, caméra, partage d’écran, main levée, clavardage, participants, paramètres et sortie. Sur ordinateur, survolez une icône pour lire son action. Les fonctions disponibles dépendent du navigateur, de l’appareil et des paramètres du site.",
+                    "Les petites flèches à côté du microphone et de la caméra ouvrent les menus d’appareils. Celle à côté des paramètres ouvre les actions supplémentaires, dont l’enregistrement, les sondages, l’éditeur, le tableau blanc et le partage. Le bouton des paramètres lui-même ouvre le panneau; cherchez dans sa liste de sections ou ouvrez cette liste avec son bouton de menu sur un écran étroit.",
+                    "Fermer un panneau le masque sans annuler le contenu déjà partagé. Selon le panneau, vous pouvez l’épingler à côté des vidéos, l’agrandir ou rétablir sa taille. Sur ordinateur, le clavardage, les sondages et l’éditeur peuvent se placer à côté des vidéos si la fenêtre est assez large; un zoom accru peut enlever cet espace."
                 ]
             },
             {
                 "id": "help-media",
-                "title": "Microphone, caméra et paramètres",
+                "title": "Microphone, caméra et son",
                 "paragraphs": [
-                    "Pendant la réunion, le bouton du microphone affiche « [[AUDIO_OFF]] » lorsque vous transmettez du son et « [[AUDIO_ON]] » lorsque le microphone est en sourdine. Le bouton de la caméra affiche de même « [[VIDEO_OFF]] » ou « [[VIDEO_ON]] ». Sur ordinateur, survolez une icône pour lire son infobulle; le libellé indique ce qui se produira en choisissant ce bouton.",
-                    "« [[SETTINGS_LABEL]] » ouvre ou ferme les paramètres. Choisissez les bons appareils d’entrée et de sortie et réglez uniquement vos propres médias. Les boutons disponibles dépendent de la configuration de l’administrateur et de votre navigateur.",
-                    "Couper votre microphone ne coupe pas celui des autres participants. Personne dans la réunion ne peut activer ou désactiver la caméra ou le microphone d’un autre participant.",
-                    "Lorsque vous utilisez la lecture à voix haute du clavardage, Kaigi coupe temporairement le son de votre microphone transmis pendant la lecture. Vos choix de sourdine et d’activation du micro par touche restent applicables après la lecture."
+                    "Le microphone offre « [[AUDIO_OFF]] » lorsque vous transmettez du son et « [[AUDIO_ON]] » en sourdine. La caméra offre de même « [[VIDEO_OFF]] » ou « [[VIDEO_ON]] ». Le libellé décrit l’action du bouton. Vous gérez votre propre microphone et votre propre caméra.",
+                    "Choisissez les appareils avec les flèches du microphone et de la caméra, ou dans Audio et Vidéo sous « [[SETTINGS_LABEL]] ». Utilisez le bouton de test des haut-parleurs s’il est offert. Le volume de sortie règle votre écoute; le curseur d’une personne règle seulement son volume pour vous. Ces réglages ne changent pas l’écoute des autres.",
+                    "Dans Audio, la suppression du bruit peut réduire les sons ambiants. Si la voix devient peu naturelle, essayez de la désactiver. L’activation du micro par touche garde le microphone silencieux jusqu’à ce que vous mainteniez Espace; il redevient silencieux au relâchement. Activez cette option volontairement et vérifiez son état avant de parler.",
+                    "Les réglages vidéo offrent la qualité et la fréquence d’images. Des valeurs élevées demandent plus de bande passante et de puissance; réduisez-les si l’image saccade. Sur les appareils compatibles, le bouton de changement de caméra alterne entre l’avant et l’arrière. L’aperçu des paramètres montre la caméra actuelle; son bouton de caméra désactivée permet de la réactiver.",
+                    "La lecture à voix haute du clavardage coupe temporairement votre microphone transmis pendant que Kaigi parle. Vos choix de sourdine et d’activation par touche restent applicables ensuite."
+                ]
+            },
+            {
+                "id": "help-background",
+                "title": "Arrière-plan et avatar",
+                "paragraphs": [
+                    "Ouvrez Arrière-plan dans les paramètres, ou son bouton avant d’entrer. Choisissez la caméra sans effet, le flou ou une image disponible. Vérifiez l’aperçu. Changer un arrière-plan actif modifie l’effet; si une image ne se charge pas, consultez l’avis et choisissez-en une autre.",
+                    "Utilisez l’ajout d’image pour choisir une photo sur votre appareil. Une URL d’image doit provenir de ce même site. Les effets peuvent mal délimiter les contours ou révéler brièvement la pièce lorsque vous bougez; retirez les objets sensibles du champ. Si le rendement diminue, revenez à la caméra sans effet.",
+                    "Dans Profil, Définir l’avatar choisit une image et Réinitialiser l’avatar rétablit la valeur par défaut. Les autres voient votre avatar, notamment lorsque la caméra est désactivée. Cela ne change ni votre nom d’utilisateur ni votre nom d’affichage."
                 ]
             },
             {
                 "id": "help-video-layout",
                 "title": "Disposer les vidéos et votre aperçu",
                 "paragraphs": [
-                    "À deux, la disposition par défaut « [[GRID_LABEL]] » donne une place semblable aux deux vidéos. Pour agrandir l’autre personne, ouvrez le menu de sa vignette (les trois points verticaux dans le coin supérieur droit) et choisissez « [[PIN_LABEL]] » (punaise). N’épinglez pas votre propre vidéo. Votre aperçu reste dans une vignette plus petite; cela ne modifie pas l’affichage des autres.",
-                    "Le bouton de la vidéo épinglée devient « [[UNPIN_LABEL]] ». Choisissez-le pour revenir à la grille. Le menu « [[VIEW_LABEL]] » de la barre du bas offre aussi des dispositions comme « [[SPEAKER_LABEL]] » et « [[GRID_LABEL]] ». L’épinglage modifie seulement votre affichage local. Ces boutons d’ordinateur ne sont pas disponibles sous la même forme sur mobile.",
-                    "« [[HIDE_SELF_LABEL]] » : Le bouton de visibilité de votre aperçu cache seulement votre vignette sur votre écran. Il n’arrête pas la caméra et ne vous cache pas aux autres participants. Utilisez le bouton de la caméra pour cesser d’envoyer votre vidéo.",
-                    "« [[PIP_LABEL]] » est une autre fonction : elle ouvre une fenêtre vidéo flottante gérée par le navigateur, si celui-ci la prend en charge. L’épinglage réorganise la page de réunion; il ne transforme pas votre aperçu en petite fenêtre superposée."
+                    "Pour agrandir l’autre personne dans une réunion à deux, ouvrez le menu de sa vignette (trois points verticaux) et choisissez « [[PIN_LABEL]] ». Pour cette disposition, épinglez sa vidéo plutôt que la vôtre. Choisissez « [[UNPIN_LABEL]] » pour revenir à la grille. Seul votre affichage change.",
+                    "Sur ordinateur, « [[VIEW_LABEL]] » offre « [[GRID_LABEL]] » et des dispositions comme « [[SPEAKER_LABEL]] ». La section Disposition des paramètres offre aussi la vue des participants et la position épinglée. Sur mobile, utilisez Paramètres → Disposition → Vue des participants pour Grille, Intervenant en haut, Intervenant en bas ou Intervenant 1:1. Une disposition d’intervenant nécessite une vidéo disponible.",
+                    "« [[HIDE_SELF_LABEL]] » masque votre vignette localement sans arrêter la caméra. La mise au point privilégie une vignette dans votre affichage. Masquer dans la grille cache la vignette d’une autre personne pour vous seulement; rétablissez-la avec les options des participants masqués dans la liste. Ces actions ne retirent personne de la réunion.",
+                    "L’effet miroir inverse une vignette localement. Le format et l’ajustement d’image dans Disposition changent la forme des vignettes et le recadrage ou l’affichage complet. Le plein écran agrandit la page ou une vidéo; quittez-le avec l’action du navigateur. Une capture enregistre une image sur votre appareil si cette fonction est offerte.",
+                    "« [[PIP_LABEL]] » ouvre une vidéo dans une fenêtre flottante si le navigateur le permet. Document PiP ouvre une vue flottante des vidéos de réunion. Fermez la fenêtre pour la quitter. L’option Confidentialité vidéo présente votre caméra dans un cercle; elle n’arrête pas la transmission et ne garantit pas que l’image autour ne puisse être capturée. Désactivez la caméra pour cesser d’envoyer la vidéo."
                 ]
             },
             {
                 "id": "help-screen",
                 "title": "Partager un écran ou une fenêtre",
                 "paragraphs": [
-                    "Choisissez « [[SCREEN_ON]] », puis une fenêtre, un écran ou un onglet dans le sélecteur du navigateur. Partagez seulement ce que tous les participants peuvent voir. Une seule fenêtre expose généralement moins d’information qu’un écran entier.",
-                    "Un écran contenant la fenêtre de réunion peut produire un effet de miroirs à l’infini. Déplacez ou réduisez cette fenêtre, ou partagez une autre fenêtre. Selon la configuration, votre aperçu peut être remplacé par un avis de partage. Cela ne modifie pas l’image reçue par les autres.",
-                    "Terminez avec « [[SCREEN_OFF]] » ou le bouton d’arrêt du navigateur. Le partage du son du système ou d’un onglet dépend du navigateur et de la source choisie. L’autorisation de capturer l’écran est distincte de celles de la caméra et du microphone.",
-                    "Lorsqu’une autre personne partage le son d’un écran ou d’un onglet, vous pouvez en régler le volume séparément de celui de son microphone. Sur ordinateur, utilisez le curseur de volume dans la vignette de l’écran partagé. Cela modifie uniquement votre écoute, sans changer le volume de la personne qui partage ni celui des autres."
+                    "Choisissez « [[SCREEN_ON]] », puis un écran, une fenêtre ou un onglet dans le sélecteur du navigateur. Partagez seulement ce que tous peuvent voir. Une seule fenêtre expose généralement moins d’information qu’un écran entier. Sélectionnez le son dans le sélecteur s’il est offert et souhaité.",
+                    "Votre aperçu peut afficher un avis de partage plutôt que l’écran capturé; les autres reçoivent quand même le contenu choisi. Si l’aperçu répète la fenêtre de réunion comme des miroirs, déplacez ou réduisez celle-ci, ou choisissez une autre fenêtre. La qualité, la fréquence d’images et les options disponibles d’optimisation du texte ou du mouvement se trouvent dans les paramètres vidéo.",
+                    "Terminez avec « [[SCREEN_OFF]] » ou le bouton d’arrêt du navigateur. La capture d’écran exige sa propre autorisation à chaque fois. Le son du système ou d’un onglet et la disponibilité de la capture dépendent du navigateur et de l’appareil.",
+                    "Pour régler le son de l’écran partagé indépendamment du microphone de la personne, utilisez le curseur de sa vignette sur ordinateur ou Volume audio de l’écran dans son menu compact. Seule votre écoute change, sans modifier l’émetteur, les autres personnes ni les pistes audio enregistrées."
+                ]
+            },
+            {
+                "id": "help-participants",
+                "title": "Participants, mains levées et réactions",
+                "paragraphs": [
+                    "Ouvrez Participants dans la barre ou avec son bouton dans le clavardage. La liste permet de trouver une personne, d’ouvrir une conversation privée ou d’envoyer un fichier si l’option est offerte. Les filtres repèrent les mains levées, les conversations non lues et les personnes masquées; l’action d’afficher toutes les personnes masquées rétablit leurs vignettes.",
+                    "Lever la main indique que vous souhaitez parler; Baisser la main l’efface. Cela ne réactive pas le microphone. Choisissez un émoji ou une réaction pour l’afficher aux participants. Les réactions sonores produisent un son; tenez compte du contexte avant de les utiliser.",
+                    "La mise en évidence de la personne qui parle et les indicateurs de microphone aident à suivre la conversation. Réglez la mise en évidence et les sons dans les paramètres. Désactiver ces indicateurs ne coupe le son de personne."
+                ]
+            },
+            {
+                "id": "help-invitations",
+                "title": "Inviter une personne",
+                "paragraphs": [
+                    "Utilisez Inviter dans la zone des participants, leur menu fléché ou l’action de partage du menu supplémentaire. Copiez ou partagez le texte avec la personne voulue. Il contient l’adresse du site et, séparément, le nom de la réunion. Le code QR contient seulement l’adresse du site.",
+                    "La personne se connecte avec son propre compte, choisit la réunion autorisée et confirme son entrée. L’invitation ne donne pas d’autorisation. Si la réunion manque dans sa liste, demandez à l’administrateur de vérifier l’accès. Ne partagez pas votre mot de passe."
                 ]
             },
             {
                 "id": "help-chat",
                 "title": "Clavardage",
                 "paragraphs": [
-                    "Ouvrez « [[CHAT_LABEL]] » si cette fonction est activée. Vérifiez les destinataires avant d’envoyer un message ou un fichier. Fermer le panneau n’annule pas un envoi. Sur ordinateur, le clavardage, les sondages et l’éditeur peuvent se placer à côté de la réunion si la fenêtre est assez large, même lorsqu’elle est peu haute. Une fenêtre étroite ou un zoom accru peut empêcher ce placement automatique.",
-                    "Le partage de fichiers, l’enregistrement et les annotations peuvent être désactivés par l’administrateur ou les règles de la réunion. Respectez les règles de votre organisation et obtenez le consentement nécessaire avant tout enregistrement ou partage.",
-                    "Les sélecteurs d’émojis et de réactions sont utilisables au clavier. Déplacez-vous avec les flèches, choisissez avec Entrée ou Espace, puis fermez avec Échap pour ramener le focus au bouton d’ouverture.",
-                    "Une réunion peut conserver jusqu’à 20 sondages, chacun avec une question de 300 caractères au plus et de 2 à 10 choix de 120 caractères au plus chacun. Supprimez un sondage pour libérer une place. Si vous agissez trop vite, patientez un instant avant de réessayer. Si la création est refusée, votre brouillon est conservé pour correction ou nouvel essai."
+                    "Ouvrez « [[CHAT_LABEL]] ». Choisissez tout le monde ou une conversation individuelle avant de saisir le texte et vérifiez le destinataire avant l’envoi. Utilisez Envoyer; sur ordinateur, Entrée envoie et Maj+Entrée ajoute une ligne. Le badge signale les nouveaux messages. Fermer le panneau ne retire pas un message envoyé.",
+                    "La zone de saisie offre, selon les options, émojis, mise en forme Markdown, collage, effacement du brouillon et fichiers. Surveillez le compteur près de la limite. Effacer le brouillon modifie seulement le texte non envoyé. Si les indicateurs de saisie sont activés sur ce site, les autres peuvent voir que vous rédigez.",
+                    "Les actions de message offrent la copie, la lecture à voix haute et la suppression locale lorsqu’elles sont disponibles. Enregistrer les messages télécharge l’historique à votre disposition; Nettoyer les messages efface votre historique local sans rappeler les messages chez les destinataires. Sauvegardez le nécessaire avant d’effacer ou de partir.",
+                    "Les sélecteurs d’émojis et de réactions acceptent les flèches, Entrée ou Espace pour choisir, et Échap pour fermer et ramener le focus. Sur ordinateur, cliquer sur le bouton d’émojis du clavardage peut garder le sélecteur ouvert pour plusieurs choix; cliquez de nouveau ou à l’extérieur pour le fermer."
+                ]
+            },
+            {
+                "id": "help-files",
+                "title": "Envoyer et recevoir des fichiers",
+                "paragraphs": [
+                    "Utilisez Partage de fichiers dans le menu supplémentaire ou les paramètres pour la réunion, ou Envoyer un fichier auprès d’une personne pour un envoi individuel. Parcourez les fichiers ou glissez-en un dans le sélecteur, vérifiez le destinataire et le fichier, puis envoyez. Un fichier vide ne peut pas être envoyé.",
+                    "Le panneau de progression montre le transfert. Abandonner arrête l’envoi ou votre réception; masquer le panneau de réception ne sauvegarde pas le fichier et n’arrête pas le transfert. Après réception, choisissez Enregistrer pour garder une copie sur l’appareil ou Annuler pour ne pas la sauvegarder. Envoyer un fichier transfère une copie; ce n’est pas une lecture multimédia pour les participants."
+                ]
+            },
+            {
+                "id": "help-polls",
+                "title": "Sondages",
+                "paragraphs": [
+                    "Ouvrez Sondage dans le menu supplémentaire. Saisissez la question et les choix, ajoutez ou retirez des champs au besoin, puis créez le sondage. Une réunion conserve au plus 20 sondages. La question accepte 300 caractères et de 2 à 10 choix de 120 caractères chacun.",
+                    "Choisissez une option pour voter, puis une autre pour changer votre vote. Les résultats montrent les choix et les personnes ayant voté : le vote n’est donc pas anonyme. Modifier change la question et les choix; Supprimer retire le sondage et libère une place. Confirmez les suppressions avec soin. Enregistrer les résultats télécharge les résultats disponibles.",
+                    "Si vous agissez trop vite, patientez avant de réessayer. Une création refusée conserve le brouillon pour correction ou nouvel essai. Si un vote est refusé, la sélection affichée revient au dernier choix accepté."
+                ]
+            },
+            {
+                "id": "help-editor",
+                "title": "Éditeur partagé et notes privées",
+                "paragraphs": [
+                    "Ouvrez Éditeur dans le menu supplémentaire. L’éditeur collaboratif partage vos modifications avec la réunion. Utilisez la mise en forme, Annuler/Rétablir et Copier. Effacer le contenu collaboratif modifie le document partagé; fermer le panneau n’annule pas les modifications.",
+                    "Passez en Note privée avant d’écrire ce que vous ne voulez pas partager. Ce mode ouvre un espace distinct; vos modifications ne sont pas transmises et ne sont pas sauvegardées automatiquement. Pour revenir au mode collaboratif avec une note contenant du texte, choisissez Enregistrer en texte, Enregistrer en HTML ou Abandonner. Abandonner fait perdre la note privée.",
+                    "Enregistrer exporte le contenu actuel en texte ou en HTML. Gardez une copie du travail partagé ou des notes privées avant de partir, de recharger ou de fermer l’onglet. Revenir du mode privé rétablit le contenu collaboratif sans publier votre note privée."
                 ]
             },
             {
                 "id": "help-whiteboard",
                 "title": "Tableau blanc",
                 "paragraphs": [
-                    "Utilisez « [[WHITEBOARD_LABEL]] », s’il est disponible, pour dessiner et collaborer. Le tableau partagé appartient à la réunion en cours; ce n’est pas un espace de stockage permanent. Sauvegardez vous-même les notes permises avant de partir.",
-                    "Lorsque le tableau blanc est ouvert et qu’aucun texte n’est en cours de modification, maintenez Alt+Ctrl (Windows/Linux) ou Alt+Cmd (Mac), puis appuyez sur C pour un cercle ou K pour un triangle. La liste des raccourcis du tableau blanc présente les autres raccourcis de dessin. Certaines combinaisons peuvent être réservées par le navigateur ou le système; les boutons de dessin restent disponibles.",
-                    "Hors de la modification de texte, Ctrl/Cmd+C duplique les objets sélectionnés et Ctrl/Cmd+X les efface; Ctrl/Cmd+Z annule et Ctrl/Cmd+Maj+Z ou Ctrl/Cmd+Y rétablit. Pendant la saisie de texte, copier, couper, supprimer et annuler restent des actions de modification du texte."
+                    "Ouvrez « [[WHITEBOARD_LABEL]] » dans le menu supplémentaire pour dessiner ensemble. Utilisez le crayon ou le stylo éphémère, sélectionnez et déplacez les objets, puis choisissez couleurs et tailles. Le menu d’insertion ajoute texte, notes autocollantes, formes, lignes, flèches, images et PDF. Groupez, dissociez ou effacez la sélection; Annuler et Rétablir aident à corriger. Utilisez les boutons de grille et de fond transparent pour régler l’affichage du tableau.",
+                    "Les changements du tableau sont partagés, y compris son effacement complet. Les personnes qui rejoignent la réunion reçoivent son état partagé. Fermer masque seulement le panneau. Enregistrer télécharge une image PNG. Le tableau n’est pas un stockage permanent; sauvegardez le travail permis avant de partir.",
+                    "Avec le tableau ouvert et sans texte en cours de modification, maintenez Alt+Ctrl (Windows/Linux) ou Alt+Cmd (Mac), puis C pour un cercle ou K pour un triangle. La liste des raccourcis du tableau présente les autres actions. Si le navigateur réserve une combinaison, utilisez les boutons de dessin.",
+                    "Hors de la modification de texte, Ctrl/Cmd+C duplique la sélection, Ctrl/Cmd+X l’efface, Ctrl/Cmd+Z annule, et Ctrl/Cmd+Maj+Z ou Ctrl/Cmd+Y rétablit. Pendant la modification de texte, copier, couper, supprimer et annuler s’appliquent au texte."
+                ]
+            },
+            {
+                "id": "help-annotations",
+                "title": "Annoter le contenu partagé",
+                "paragraphs": [
+                    "Utilisez l’action de dessin d’une vidéo ou d’un écran partagé compatible pour ouvrir les outils. Choisissez un crayon, un pointeur, du texte ou une forme, puis la couleur et la taille. Les dessins et le pointeur sont visibles aux autres; les annotations sont distinctes du tableau blanc.",
+                    "Le texte en cours de saisie ou de modification reste privé jusqu’à Enregistrer l’annotation de texte. Annuler abandonne le brouillon. Une fois enregistré, le texte est partagé. Sélectionnez vos annotations pour les modifier ou les supprimer; les outils disponibles déterminent les actions d’annulation, de rétablissement et d’effacement.",
+                    "La personne qui partage l’écran peut autoriser ou désactiver les annotations des participants et effacer celles de son écran. Les autres peuvent effacer leurs propres annotations. Masquer les annotations change seulement votre affichage sans les supprimer. Téléchargez la vue annotée en PNG ou PDF si l’option est offerte."
+                ]
+            },
+            {
+                "id": "help-shared-media",
+                "title": "Lire une vidéo ou un fichier audio partagé",
+                "paragraphs": [
+                    "Ouvrez Partager un média dans le menu supplémentaire ou les paramètres, collez une URL de ce même site et partagez-la. Les extensions prises en charge sont .mp4, .mp3, .webm et .ogg. Le fichier doit déjà être disponible à cette adresse; cette action ne téléverse pas un fichier de votre appareil.",
+                    "La vignette partagée offre les commandes de lecture. Si la lecture est bloquée, choisissez Lire dans la vignette. Ces commandes agissent sur votre propre lecteur; ne supposez pas que tous sont au même endroit. Utilisez Fermer la vidéo ou l’audio à la fin; cela ferme aussi le média chez ses destinataires. Pour présenter du contenu sur votre ordinateur, utilisez le partage d’écran avec le son si le navigateur l’offre."
+                ]
+            },
+            {
+                "id": "help-recording",
+                "title": "Enregistrer et sauvegarder une réunion",
+                "paragraphs": [
+                    "Si l’enregistrement est disponible, ouvrez Enregistrement dans les paramètres ou Démarrer l’enregistrement dans le menu supplémentaire. Obtenez d’abord le consentement requis. Caméra enregistre votre caméra et le son de la réunion; Écran/Fenêtre permet de choisir le contenu dans le sélecteur du navigateur. Les appareils mobiles utilisent Caméra. Vérifiez la source avant de commencer.",
+                    "L’enregistrement comprend le son disponible de la réunion, y compris celui des écrans partagés. Réduire un curseur d’écoute ne retire pas ce son de l’enregistrement. Écran/Fenêtre peut aussi inclure le son du système ou de l’onglet choisi dans le sélecteur. L’indicateur et la durée montrent l’activité; utilisez Pause, Reprendre et Arrêter dans les paramètres d’enregistrement.",
+                    "Après l’arrêt, sauvegardez le fichier sur votre appareil. Sur mobile, choisissez Télécharger l’enregistrement, terminez l’étape de sauvegarde ou de partage de l’appareil, puis choisissez Sauvegarde terminée ou Continuer à quitter. Si le site offre l’enregistrement sur le serveur, vérifiez la destination avant de commencer et demandez à l’administrateur comment récupérer ces fichiers.",
+                    "La sortie attend la fin de la sauvegarde d’un enregistrement actif. En cas d’échec, restez pour réessayer ou choisissez explicitement de partir sans sauvegarder. Sauvegardez avant de fermer ou de recharger l’onglet. Si la réunion interdit l’enregistrement, les actions de Kaigi sont indisponibles; cela n’empêche pas une capture avec un autre logiciel ou appareil."
+                ]
+            },
+            {
+                "id": "help-preferences",
+                "title": "Apparence, langue et préférences",
+                "paragraphs": [
+                    "Dans les paramètres, Disposition change l’orientation de la barre, la forme et l’ajustement des vignettes et les commandes vidéo. Apparence change le thème. Les paramètres de réunion offrent sons, mise en évidence de la personne qui parle, participants sans caméra, barre toujours visible et maintien de l’appareil éveillé si possible. Ces préférences modifient votre expérience, pas l’affichage des autres.",
+                    "Choisissez une langue offerte par le site sur la page de connexion ou de préparation, ou dans les paramètres de langue. Le navigateur retient plusieurs préférences; un autre navigateur ou une fenêtre privée peut utiliser d’autres choix. Bloquer ou effacer le stockage du navigateur peut empêcher leur rétablissement.",
+                    "L’aide suit votre choix de langue et est offerte en anglais, japonais et français canadien; les autres langues d’interface affichent le guide anglais avec un avis. Utilisez la liste des sections pour naviguer et Imprimer / Enregistrer en PDF pour une copie. Le pied de page mène aux renseignements sur la sécurité, la vie privée et les crédits."
+                ]
+            },
+            {
+                "id": "help-shortcuts",
+                "title": "Utilisation au clavier",
+                "paragraphs": [
+                    "Utilisez Tab et Maj+Tab pour vous déplacer entre les boutons, puis Entrée ou Espace pour activer le bouton ciblé. Les onglets des paramètres et les sélecteurs d’émojis/réactions acceptent les flèches. Échap ferme les sélecteurs compatibles. Le focus visible indique la cible de votre action.",
+                    "Sur ordinateur, activez les raccourcis dans Paramètres → Raccourcis et consultez la liste. Les touches courantes sont A pour le microphone, V pour la caméra, S pour le partage d’écran, H pour la main, C pour le clavardage et O pour les paramètres. Les raccourcis de réunion sont suspendus lorsque le clavardage, l’éditeur ou le tableau blanc est ouvert et ne s’appliquent pas aux champs de texte. L’activation du micro par touche et le tableau ont leurs propres actions."
+                ]
+            },
+            {
+                "id": "help-network",
+                "title": "Qualité de connexion et rétablissement",
+                "paragraphs": [
+                    "Ouvrez Réseau dans les paramètres pour voir la qualité estimée, les débits, les pertes de paquets, la gigue et le délai aller-retour. Des pertes ou délais persistants peuvent expliquer les coupures. Réduisez la qualité ou la fréquence vidéo, arrêtez les partages inutiles et vérifiez la connexion; signalez les problèmes persistants à l’administrateur.",
+                    "Si une bannière de reconnexion apparaît, laissez la tentative finir et suivez l’action proposée. Au retour à la préparation, vérifiez les appareils et confirmez de nouveau « [[PREJOIN_LABEL]] ». Vous devez relancer explicitement le partage d’écran. Si l’action Redémarrer ICE est offerte, elle retente la connexion média sans changer vos autorisations."
                 ]
             },
             {
                 "id": "help-leave",
-                "title": "Quitter et fermer la session",
+                "title": "Quitter une réunion et fermer la session",
                 "paragraphs": [
-                    "« [[LEAVE_LABEL]] » vous fait quitter la réunion actuelle. Ce bouton ne termine pas la réunion pour les autres et ne ferme pas votre session.",
-                    "Revenez au choix des réunions et utilisez « [[LOGOUT_LABEL]] » (l’icône d’alimentation) lorsque vous avez terminé, surtout sur un ordinateur partagé. Les autres sessions de navigateur sont distinctes et ne sont pas toutes fermées par cette action.",
-                    "Après un redémarrage du service ou l’expiration de la session, vous pourriez devoir vous connecter de nouveau. La reconnexion ne contourne ni l’authentification ni les autorisations. Un nouveau partage d’écran exige toujours une action explicite."
+                    "« [[LEAVE_LABEL]] » vous fait quitter la réunion sans la terminer pour les autres ni fermer votre session. Sauvegardez d’abord les messages, notes, images du tableau et enregistrements nécessaires. Le retour au choix permet de sélectionner une autre réunion autorisée.",
+                    "Utilisez « [[LOGOUT_LABEL]] » (l’icône d’alimentation) dans le choix des réunions lorsque vous avez terminé, surtout sur un appareil partagé. Cela ferme cette session; les sessions ouvertes séparément restent distinctes.",
+                    "Une session inactive hors réunion peut expirer. Participer silencieusement à une réunion rejointe ne déclenche pas l’expiration pour inactivité, mais la durée maximale du site peut quand même terminer la session pendant la réunion. Un redémarrage du service exige aussi une nouvelle connexion. Suivez l’avis, reconnectez-vous et choisissez la réunion; l’accès est vérifié de nouveau."
                 ]
             },
             {
                 "id": "help-problems",
                 "title": "Problèmes courants",
                 "paragraphs": [
-                    "Connexion impossible ou réunion absente? Vérifiez votre compte auprès de l’administrateur. La connexion donne seulement accès aux réunions autorisées. N’incluez aucun mot de passe ni jeton d’invitation dans une demande d’aide.",
-                    "Aucun son ou aucune image? Vérifiez les autorisations du navigateur, les appareils sélectionnés, les boutons de sourdine et le volume. Fermez les autres applications utilisant l’appareil. Essayez un casque en cas d’écho. Si le problème persiste, consultez l’administrateur au sujet de la connectivité.",
-                    "Boutons ou menus cachés ou absents? Agrandissez la fenêtre et rétablissez le zoom normal, ou réduisez-le temporairement. La mise à l’échelle réduit l’espace utilisable, même sur un écran haute résolution. Dans une fenêtre étroite, la liste des sections se trouve au-dessus du texte; ouvrez-la pour naviguer.",
-                    "Si l’autorisation d’accès à la réunion est temporairement indisponible, réessayez plus tard ou communiquez avec votre administrateur. L’indisponibilité du service d’autorisation ne donne pas accès à une réunion.",
-                    "Si un message indique que votre compte n’est pas autorisé à utiliser Kaigi, votre mot de passe a été vérifié, mais votre compte dans l’annuaire n’a pas l’accès requis au service. Communiquez avec votre administrateur; cet accès est distinct de la liste des réunions auxquelles vous pouvez participer."
+                    "Connexion impossible ou réunion absente? Vérifiez votre compte auprès de l’administrateur. Seules les réunions autorisées sont affichées. Si l’avis indique que votre compte n’est pas activé pour Kaigi, faites vérifier l’accès au service et aux réunions. N’incluez jamais de mot de passe dans une demande d’aide.",
+                    "Aucun son ou aucune image? Vérifiez les autorisations du site, les appareils choisis, la sourdine et le volume. Fermez une autre application utilisant l’appareil, réessayez l’accès et testez un casque en cas d’écho. Une option absente peut ne pas être offerte par le navigateur ou le site.",
+                    "Boutons ou menus cachés? Agrandissez la fenêtre ou rétablissez le zoom normal. Sur un écran étroit, les menus des vignettes donnent les actions compactes et le menu des paramètres ouvre sa liste de sections. Dans l’aide, la liste des sections se place au-dessus du texte; développez-la pour naviguer.",
+                    "Si l’accès est temporairement indisponible, attendez puis réessayez ou contactez l’administrateur. Si une connexion ou session en double est refusée, utilisez celle qui existe ou quittez/déconnectez-la d’abord. Avant de recharger pour résoudre un problème, sauvegardez le contenu nécessaire de la session."
                 ]
             }
         ]
