@@ -120,7 +120,7 @@ describe('shipped Firefox client ICE configuration', () => {
         const handler = device._handlerFactory.factory({ direction: 'send' });
         const servers = [{ urls: 'turn:relay.example.test', username: 'test', credential: 'test' }];
         await handler.updateIceServers(servers);
-        assert.equal(context.mediasoupClient.version, '3.26.0');
+        assert.equal(context.mediasoupClient.version, '3.27.0');
         assert.deepEqual(plain(pc.configuration.iceServers), servers);
         assert.equal(pc.configuration.bundlePolicy, 'max-bundle');
         assert.equal(pc.configuration.iceTransportPolicy, 'all');

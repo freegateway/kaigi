@@ -72,4 +72,31 @@ describe('test-FfmpegProcess', () => {
 
         onError.calledOnceWithExactly(error, '', '').should.be.true();
     });
+    it('handles input read errors, stops the child and reports the source failure exactly once', () => {
+        const { child, spawnFfmpeg } = setup();
+        const input = new PassThrough(), onError = sinon.spy(), onEnd = sinon.spy();
+        const error = new Error('input read EISDIR');
+        spawnFfmpeg('/usr/bin/ffmpeg', [], input, { onError, onEnd });
+        input.emit('error', error);
+        child.kill.calledOnceWithExactly('SIGTERM').should.be.true();
+        child.emit('close', null, 'SIGTERM'); child.emit('close', null, 'SIGTERM');
+        onError.calledOnceWithExactly(error, '', '').should.be.true();
+        onEnd.notCalled.should.be.true();input.destroyed.should.be.true();
+        (() => input.emit('error', new Error('late failure'))).should.not.throw();
+    });
+    it('reaps an actual child after its input stream fails', async function () {
+        this.timeout(5000);
+        const { spawnFfmpeg } = require('../app/src/FfmpegProcess');
+        const input = new PassThrough();
+        let child;
+        await new Promise((resolve, reject) => {
+            child = spawnFfmpeg(process.execPath, ['-e', 'process.stdin.resume();setInterval(()=>{},1000)'], input, {
+                onStart() { input.destroy(new Error('fixture read failure')); },
+                onError(error) { try { error.message.should.equal('fixture read failure'); resolve(); } catch(e) {reject(e);} },
+                onEnd() { reject(new Error('unexpected success')); },
+            });
+        });
+        (() => process.kill(child.pid, 0)).should.throw();
+    });
+
 });

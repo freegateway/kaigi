@@ -1516,7 +1516,12 @@
         "You cannot send files to yourself.": "Vous ne pouvez pas vous envoyer de fichiers.",
         "Recording is disabled for this meeting": "L’enregistrement est désactivé pour cette réunion",
         "Microphone input was lost; select a microphone to resume audio": "L’entrée du microphone a été perdue. Sélectionnez un microphone pour rétablir le son.",
-        "Unable to apply the background. Your previous camera effect is unchanged.": "Impossible d’appliquer l’arrière-plan. L’effet précédent de votre caméra est conservé."
+        "Unable to apply the background. Your previous camera effect is unchanged.": "Impossible d’appliquer l’arrière-plan. L’effet précédent de votre caméra est conservé.",
+        "Poll limit reached. Delete a poll before creating another.": "Le nombre maximal de sondages est atteint. Supprimez-en un avant d’en créer un autre.",
+        "Polls need a question of up to 300 characters and 2–10 options of up to 120 characters each.": "Un sondage doit avoir une question de 300 caractères au plus et de 2 à 10 choix de 120 caractères au plus chacun.",
+        "Too many poll actions. Please wait a moment and try again.": "Trop d’actions sur les sondages. Patientez un instant, puis réessayez.",
+        "Poll changes are not permitted in this meeting.": "La création et la modification de sondages ne sont pas permises dans cette réunion.",
+        "Could not update the poll. Please try again.": "Impossible de mettre à jour le sondage. Veuillez réessayer."
     },
     "about": {
         "back": "Retour",

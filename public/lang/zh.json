@@ -1516,7 +1516,12 @@
         "You cannot send files to yourself.": "您不能向自己发送文件.",
         "Recording is disabled for this meeting": "此会议已禁用录制",
         "Microphone input was lost; select a microphone to resume audio": "Microphone input was lost; select a microphone to resume audio",
-        "Unable to apply the background. Your previous camera effect is unchanged.": "Unable to apply the background. Your previous camera effect is unchanged."
+        "Unable to apply the background. Your previous camera effect is unchanged.": "Unable to apply the background. Your previous camera effect is unchanged.",
+        "Poll limit reached. Delete a poll before creating another.": "Poll limit reached. Delete a poll before creating another.",
+        "Polls need a question of up to 300 characters and 2–10 options of up to 120 characters each.": "Polls need a question of up to 300 characters and 2–10 options of up to 120 characters each.",
+        "Too many poll actions. Please wait a moment and try again.": "Too many poll actions. Please wait a moment and try again.",
+        "Poll changes are not permitted in this meeting.": "Poll changes are not permitted in this meeting.",
+        "Could not update the poll. Please try again.": "Could not update the poll. Please try again."
     },
     "about": {
         "back": "Back",

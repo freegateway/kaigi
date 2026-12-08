@@ -2954,7 +2954,7 @@
                         <label for="question">Question</label>
                         <input
                             type="text"
-                            id="question"
+                            id="question" maxlength="300"
                             name="question"
                             placeholder="What would you like to ask?"
                             required
@@ -2973,8 +2973,8 @@
                             </div>
                         </div>
                         <div id="optionsContainer">
-                            <input type="text" name="option" class="option-input" placeholder="Option 1" required />
-                            <input type="text" name="option" class="option-input" placeholder="Option 2" required />
+                            <input type="text" name="option" class="option-input" maxlength="120" placeholder="Option 1" required />
+                            <input type="text" name="option" class="option-input" maxlength="120" placeholder="Option 2" required />
                         </div>
                         <div class="poll-btns">
                             <button type="submit" id="addPollButton" class="poll-primary-btn">

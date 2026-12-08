@@ -1177,3 +1177,52 @@ on watch; no archive or release tag is part of this implementation request.
 Sources:
 https://github.com/miroslavpejic85/mirotalksfu/compare/1e99087b8b3412e8d82384f38c7e89dd2a20247d...a7507a2234c6ec9a98aaa650506b70e56112bdb9
 https://github.com/versatica/mediasoup/releases/tag/3.34.0
+
+## 2026-12-08 — token-free camera state and bounded polls
+
+Kaigi 0.8.23 reviews upstream after a7507a2234c6ec9a98aaa650506b70e56112bdb9
+through dff53efa3eee60848cfbda3138819f03a63de8cf. Adapt 23c7398's setVideoOff
+fix: send only an empty camera-off notification from the browser and construct
+the relay from an explicit public field set on the authenticated server peer.
+Ignore claimed identity, tokens and unknown fields, and persist video=false
+for late joiners. Prior token removal from stored peer metadata did not cover
+this client-payload relay; add cross-attendee regression coverage.
+
+Adapt 97fa2d7's poll bounds: 20 retained polls per meeting, 2–10 options,
+300-character questions and 120-character options. Bound inputs before costly
+sanitization and revalidate sanitized output; contain sanitizer failures before
+mutation. Separate action buckets accept four-request bursts and refill at
+five actions/second, avoiding a shared throttle that drops ordinary mixed
+actions. Coalesce room-wide broadcasts to at most one per 100 ms and cancel
+pending work on room teardown. Unchanged votes do not broadcast; snapshots
+go only to the requester and are rate bounded. Acknowledge rejection using
+fixed codes, retain rejected creation drafts and show localized feedback.
+Limit invalid-poll security reports per socket and stop dumping poll contents
+and voter names into debug logs. Preserve server-owned voter identity, admission,
+revocation and existing poll restrictions without presenter powers. Update
+maintained help and browser field bounds; serialize edit inputs with DOM
+attribute APIs to preserve values without creating executable attributes.
+
+Adopt mediasoup 3.34.1, separately ported and successfully built by the maintainer;
+keep its native worker supplied by www/mediasoup. Adopt mediasoup-client 3.27.0
+and rebuild the local browser bundle. Review its modern SCTP requirements,
+VP9 dependency-descriptor change, event-emitter dependency rename and listener
+cleanup. Exercise the installed SDK and shipped bundle with deterministic
+WebRTC handlers, separately from actual native/browser interoperability.
+Adopt Nodemailer 10.6.4 SMTP refusal reporting and js-yaml 5.5.1 parser/dumper
+maintenance. The mediasoup requirement also updates tar to the resolved 8.1.5;
+its previous locked 8.1.3 does not meet the new ^8.1.4 minimum.
+
+Adapt e510837's FFmpeg input-stream error handling, unpipe/terminate/reap the
+child and close its input on completion. Test real child cleanup in addition
+to mocks; RTMP remains disabled. Exclude cloud SDK updates, upstream branding
+and promotional documentation. dff53ef's join-URL encoding fix is inapplicable
+because Kaigi API helpers return only the site URL. Local file streaming,
+OIDC expansion and background-worker changes remain deferred.
+
+Sources:
+https://github.com/miroslavpejic85/mirotalksfu/compare/a7507a2234c6ec9a98aaa650506b70e56112bdb9...dff53efa3eee60848cfbda3138819f03a63de8cf
+https://github.com/versatica/mediasoup/releases/tag/3.34.1
+https://github.com/versatica/mediasoup-client/compare/3.26.0...3.27.0
+https://github.com/nodemailer/nodemailer/releases/tag/v10.6.4
+https://github.com/nodeca/js-yaml/compare/5.5.0...5.5.1
