@@ -1516,7 +1516,12 @@
         "You cannot send files to yourself.": "自分自身にファイルを送信することはできません.",
         "Recording is disabled for this meeting": "この会議では録画が無効になっています",
         "Microphone input was lost; select a microphone to resume audio": "マイク入力が失われました。音声を再開するにはマイクを選択してください。",
-        "Unable to apply the background. Your previous camera effect is unchanged.": "背景を適用できませんでした。以前のカメラ効果は変更されていません。"
+        "Unable to apply the background. Your previous camera effect is unchanged.": "背景を適用できませんでした。以前のカメラ効果は変更されていません。",
+        "Poll limit reached. Delete a poll before creating another.": "投票数の上限に達しました。新しく作成する前に投票を削除してください。",
+        "Polls need a question of up to 300 characters and 2–10 options of up to 120 characters each.": "質問は300文字以内、選択肢はそれぞれ120文字以内で2～10個入力してください。",
+        "Too many poll actions. Please wait a moment and try again.": "投票の操作が多すぎます。少し待ってから、もう一度お試しください。",
+        "Poll changes are not permitted in this meeting.": "この会議では投票の作成や変更は許可されていません。",
+        "Could not update the poll. Please try again.": "投票を更新できませんでした。もう一度お試しください。"
     },
     "about": {
         "back": "戻る",

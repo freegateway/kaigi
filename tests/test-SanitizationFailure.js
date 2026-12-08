@@ -35,7 +35,9 @@ describe('sanitizer failure boundaries', () => {
         const source = fs.readFileSync(require.resolve('../app/src/Server'), 'utf8');
         const socket = source.slice(source.indexOf("    io.on('connection', (socket) => {"));
         const calls = [...socket.matchAll(/checkXSS\((?:dataObject|parsed)\)/g)];
-        assert.equal(calls.length, 31);
+        // Camera-off, vote and delete no longer sanitize arbitrary payloads.
+        // Bounded poll create/edit use the separately tested RoomPolls parser.
+        assert.equal(calls.length, 26);
         for (const call of calls) {
             const after = socket.slice(call.index, call.index + 230);
             assert.match(

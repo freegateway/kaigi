@@ -124,6 +124,7 @@ const { getJwtKeys } = require('./JwtSecret');
 const Logger = require('./Logger');
 const Validator = require('./Validator');
 const RoomPassword = require('./RoomPassword');
+const RoomPolls = require('./RoomPolls');
 const HtmlInjector = require('./HtmlInjector');
 const log = new Logger('Server');
 const yaml = require('js-yaml');
@@ -4574,28 +4575,20 @@ function startServer() {
             room.broadCast(socket.id, 'videoDrawing', data);
         });
 
-        socket.on('setVideoOff', (dataObject) => {
+        socket.on('setVideoOff', () => {
             if (!roomExists(socket)) return;
-
-            let data;
-            try {
-                data = checkXSS(dataObject);
-            } catch {
-                securityEvent('socket_event_rejected', socket, 'sanitization_failed');
-                return;
-            }
-
-            if (!Validator.isValidData(data)) return;
-
-            log.debug('Video off data', data.peer_name);
-
             const { room, peer } = getRoomAndPeer(socket);
-
-            // Persist peer_video=false so new participants joining later
-            // can correctly see the videoOff tile (e.g. after a VideoAI avatar is stopped)
-            if (peer) peer.updatePeerInfo({ type: 'video', status: false });
-
-            room.broadCast(socket.id, 'setVideoOff', data);
+            if (!room || !peer) return;
+            peer.updatePeerInfo({ type: 'video', status: false });
+            // This notification never relays client metadata or credentials.
+            room.broadCast(socket.id, 'setVideoOff', {
+                peer_id: socket.id,
+                peer_name: peer.peer_name,
+                peer_avatar: peer.peer_avatar || false,
+                peer_audio: Boolean(peer.peer_audio),
+                peer_presenter: false,
+                peer_video: false,
+            });
         });
 
         socket.on('recordingAction', async (dataObject) => {
@@ -5146,203 +5139,76 @@ function startServer() {
             log.debug('endRTMPfromURL - rtmpTotalActiveStreamsCount ---->', getRtmpTotalActiveStreamsCount());
         });
 
-        socket.on('createPoll', (dataObject) => {
-            if (!roomExists(socket)) return;
-
-            let data;
-            try {
-                data = checkXSS(dataObject);
-            } catch {
-                securityEvent('socket_event_rejected', socket, 'sanitization_failed');
-                return;
-            }
-
-            if (!Validator.isValidData(data) || typeof data.question !== 'string' ||
-                !Array.isArray(data.options) || data.options.length === 0 ||
-                !data.options.every((option) => typeof option === 'string')) {
-                securityEvent('socket_event_rejected', socket, 'invalid_poll');
-                return;
-            }
-
-            const { question, options } = data;
-
+        socket.on('createPoll', (dataObject, callback) => {
+            if (!roomExists(socket)) return RoomPolls.reply(callback, 'POLL_UNAVAILABLE');
+            const reject = code => RoomPolls.reject(socket, callback, code, securityEvent);
+            if (!RoomPolls.isValidInput(dataObject)) return reject('POLL_INVALID');
             const room = getRoom(socket);
-
-            // Enforce the moderator "only presenter can create/edit/delete polls" rule server-side.
-            if (room._moderator && room._moderator.polls_cant_create) {
-                const peer = room.getPeer(socket.id);
-                const isPresenter = isPeerPresenter(
-                    socket.room_id,
-                    socket.id,
-                    peer?.peer_info?.peer_name,
-                    peer?.peer_info?.peer_uuid
-                );
-                if (!isPresenter) {
-                    log.debug('createPoll blocked by moderator rule (polls_cant_create)', {
-                        peer_name: peer?.peer_info?.peer_name,
-                    });
-                    return;
-                }
-            }
-
-            const newPoll = {
-                question: question,
-                options: options,
-                voters: new Map(),
-            };
-
-            const roomPolls = room.getPolls();
-
-            roomPolls.push(newPoll);
-            room.sendToAll('updatePolls', room.convertPolls(roomPolls));
-            log.debug('[Poll] createPoll', roomPolls);
+            if (room._moderator?.polls_cant_create) return reject('POLL_FORBIDDEN');
+            if (room.getPolls().length >= RoomPolls.LIMITS.MAX_POLLS_PER_ROOM) return reject('POLL_LIMIT');
+            if (!RoomPolls.takeAction(socket, 'create')) return reject('POLL_RATE_LIMIT');
+            const poll = RoomPolls.parseInput(dataObject, checkXSS);
+            if (!poll) return reject('POLL_INVALID');
+            room.getPolls().push({ ...poll, voters: new Map() });
+            RoomPolls.broadcast(room);
+            RoomPolls.reply(callback);
+            log.debug('[Poll] createPoll', { polls: room.getPolls().length });
         });
 
-        socket.on('vote', (dataObject) => {
-            if (!roomExists(socket)) return;
-
-            let data;
-            try {
-                data = checkXSS(dataObject);
-            } catch {
-                securityEvent('socket_event_rejected', socket, 'sanitization_failed');
-                return;
-            }
-
-            if (!Validator.isValidData(data)) {
-                securityEvent('socket_event_rejected', socket, 'invalid_poll');
-                return;
-            }
-
+        socket.on('vote', (dataObject, callback) => {
+            if (!roomExists(socket)) return RoomPolls.reply(callback, 'POLL_UNAVAILABLE');
+            const reject = code => RoomPolls.reject(socket, callback, code, securityEvent);
             const { room, peer } = getRoomAndPeer(socket);
-
-            const { peer_name } = peer || socket.id;
-
             const roomPolls = room.getPolls();
-
-            if (!Validator.isValidArrayIndex(data.pollIndex, roomPolls)) {
-                securityEvent('socket_event_rejected', socket, 'invalid_poll');
-                return;
+            if (!peer || !dataObject || !Validator.isValidArrayIndex(dataObject.pollIndex, roomPolls)) return reject('POLL_INVALID');
+            const poll = roomPolls[dataObject.pollIndex];
+            if (!poll || !(poll.voters instanceof Map) || !Array.isArray(poll.options) ||
+                typeof dataObject.option !== 'string' || !poll.options.includes(dataObject.option)) return reject('POLL_INVALID');
+            if (!RoomPolls.takeAction(socket, 'vote')) return reject('POLL_RATE_LIMIT');
+            if (poll.voters.get(peer.peer_name) !== dataObject.option) {
+                poll.voters.set(peer.peer_name, dataObject.option);
+                RoomPolls.broadcast(room);
+                log.debug('[Poll] vote', { pollIndex: dataObject.pollIndex });
             }
-            const poll = roomPolls[data.pollIndex];
-            if (!poll || !(poll.voters instanceof Map) || typeof data.option !== 'string' ||
-                !Array.isArray(poll.options) || !poll.options.includes(data.option)) {
-                securityEvent('socket_event_rejected', socket, 'invalid_poll');
-                return;
-            }
-            if (poll) {
-                poll.voters.set(peer_name, data.option);
-                room.sendToAll('updatePolls', room.convertPolls(roomPolls));
-                log.debug('[Poll] vote', roomPolls);
-            }
+            RoomPolls.reply(callback);
         });
 
-        socket.on('updatePoll', () => {
-            if (!roomExists(socket)) return;
-
+        socket.on('updatePoll', (_data, callback) => {
+            if (!roomExists(socket)) return RoomPolls.reply(callback, 'POLL_UNAVAILABLE');
+            if (!RoomPolls.takeAction(socket, 'snapshot')) return RoomPolls.reply(callback, 'POLL_RATE_LIMIT');
             const room = getRoom(socket);
-
-            const roomPolls = room.getPolls();
-
-            if (roomPolls.length > 0) {
-                room.sendToAll('updatePolls', room.convertPolls(roomPolls));
-                log.debug('[Poll] updatePoll', roomPolls);
-            }
+            socket.emit('updatePolls', room.convertPolls(room.getPolls()));
+            RoomPolls.reply(callback);
         });
 
-        socket.on('editPoll', (dataObject) => {
-            if (!roomExists(socket)) return;
-
-            let data;
-            try {
-                data = checkXSS(dataObject);
-            } catch {
-                securityEvent('socket_event_rejected', socket, 'sanitization_failed');
-                return;
-            }
-
-            if (!Validator.isValidData(data) || typeof data.question !== 'string' ||
-                !Array.isArray(data.options) || data.options.length === 0 ||
-                !data.options.every((option) => typeof option === 'string')) {
-                securityEvent('socket_event_rejected', socket, 'invalid_poll');
-                return;
-            }
-
-            const { index, question, options } = data;
-
-            const room = getRoom(socket);
-
-            // Enforce the moderator "only presenter can create/edit/delete polls" rule server-side.
-            if (room._moderator && room._moderator.polls_cant_create) {
-                const peer = room.getPeer(socket.id);
-                const isPresenter = isPeerPresenter(
-                    socket.room_id,
-                    socket.id,
-                    peer?.peer_info?.peer_name,
-                    peer?.peer_info?.peer_uuid
-                );
-                if (!isPresenter) {
-                    log.debug('editPoll blocked by moderator rule (polls_cant_create)', {
-                        peer_name: peer?.peer_info?.peer_name,
-                    });
-                    return;
-                }
-            }
-
-            const roomPolls = room.getPolls();
-
-            if (!Validator.isValidArrayIndex(index, roomPolls) || !roomPolls[index] ||
-                !(roomPolls[index].voters instanceof Map)) {
-                securityEvent('socket_event_rejected', socket, 'invalid_poll');
-                return;
-            }
-            if (roomPolls[index]) {
-                roomPolls[index].question = question;
-                roomPolls[index].options = options;
-                room.sendToAll('updatePolls', roomPolls);
-                log.debug('[Poll] editPoll', roomPolls);
-            }
+        socket.on('editPoll', (dataObject, callback) => {
+            if (!roomExists(socket)) return RoomPolls.reply(callback, 'POLL_UNAVAILABLE');
+            const reject = code => RoomPolls.reject(socket, callback, code, securityEvent);
+            const room = getRoom(socket), polls = room.getPolls();
+            if (!RoomPolls.isValidInput(dataObject) || !Validator.isValidArrayIndex(dataObject.index, polls) ||
+                !polls[dataObject.index] || !(polls[dataObject.index].voters instanceof Map)) return reject('POLL_INVALID');
+            if (room._moderator?.polls_cant_create) return reject('POLL_FORBIDDEN');
+            if (!RoomPolls.takeAction(socket, 'edit')) return reject('POLL_RATE_LIMIT');
+            const poll = RoomPolls.parseInput(dataObject, checkXSS);
+            if (!poll) return reject('POLL_INVALID');
+            Object.assign(polls[dataObject.index], poll);
+            RoomPolls.broadcast(room);
+            RoomPolls.reply(callback);
+            log.debug('[Poll] editPoll', { index: dataObject.index });
         });
 
-        socket.on('deletePoll', async (dataObject) => {
-            if (!roomExists(socket)) return;
-
-            let data;
-            try {
-                data = checkXSS(dataObject);
-            } catch {
-                securityEvent('socket_event_rejected', socket, 'sanitization_failed');
-                return;
-            }
-            if (!Validator.isValidData(data)) {
-                securityEvent('socket_event_rejected', socket, 'invalid_poll');
-                return;
-            }
-            const { index, peer_name, peer_uuid } = data;
-
-            const room = getRoom(socket);
-
-            // Enforce the moderator "only presenter can create/edit/delete polls" rule server-side.
-            if (room._moderator && room._moderator.polls_cant_create) {
-                const isPresenter = isPeerPresenter(socket.room_id, socket.id, peer_name, peer_uuid);
-                if (!isPresenter) {
-                    log.debug('deletePoll blocked by moderator rule (polls_cant_create)', { peer_name });
-                    return;
-                }
-            }
-
-            const roomPolls = room.getPolls();
-
-            if (!Validator.isValidArrayIndex(index, roomPolls) || !roomPolls[index] ||
-                !(roomPolls[index].voters instanceof Map)) {
-                securityEvent('socket_event_rejected', socket, 'invalid_poll');
-                return;
-            }
-            if (roomPolls[index]) {
-                roomPolls.splice(index, 1);
-                room.sendToAll('updatePolls', roomPolls);
-                log.debug('[Poll] deletePoll', roomPolls);
-            }
+        socket.on('deletePoll', (dataObject, callback) => {
+            if (!roomExists(socket)) return RoomPolls.reply(callback, 'POLL_UNAVAILABLE');
+            const reject = code => RoomPolls.reject(socket, callback, code, securityEvent);
+            const room = getRoom(socket), polls = room.getPolls();
+            if (!dataObject || !Validator.isValidArrayIndex(dataObject.index, polls) ||
+                !polls[dataObject.index] || !(polls[dataObject.index].voters instanceof Map)) return reject('POLL_INVALID');
+            if (room._moderator?.polls_cant_create) return reject('POLL_FORBIDDEN');
+            if (!RoomPolls.takeAction(socket, 'delete')) return reject('POLL_RATE_LIMIT');
+            polls.splice(dataObject.index, 1);
+            RoomPolls.broadcast(room);
+            RoomPolls.reply(callback);
+            log.debug('[Poll] deletePoll', { polls: polls.length });
         });
 
         // Room collaborative editor

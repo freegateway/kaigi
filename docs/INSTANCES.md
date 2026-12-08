@@ -409,3 +409,11 @@ worker remains supplied by www/mediasoup; no prebuilt worker is downloaded.
 Install www/mediasoup 3.34.0 or newer before upgrading Kaigi, then restart
 the configured instances. The worker continues to come from the FreeBSD
 mediasoup port. Participant workflows and instance settings are unchanged.
+
+## Upgrading to Kaigi 0.8.23
+
+Install www/mediasoup 3.34.1 or newer before upgrading Kaigi and restarting
+the instances. The browser client is packaged locally at version 3.27.0.
+Polls now have server-enforced storage, field and action-rate limits; participant
+help explains those bounds and retry behavior. No new instance settings are
+required. Camera-off relays no longer accept client-supplied identity metadata.

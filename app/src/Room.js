@@ -3,6 +3,7 @@
 const { v4: uuidv4 } = require('uuid');
 const config = require('./config');
 const RtmpStreaming = require('./RtmpStreaming');
+const RoomPolls = require('./RoomPolls');
 const Logger = require('./Logger');
 const log = new Logger('Room');
 
@@ -270,6 +271,7 @@ module.exports = class Room {
     }
 
     closeRouter() {
+        RoomPolls.cancelBroadcast(this);
         if (this.router && !this.router.closed) {
             this.router.close();
             log.debug('Router closed', { router_id: this.router.id });

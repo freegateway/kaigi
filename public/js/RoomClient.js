@@ -15,6 +15,8 @@ const cfg = {
     useAvatarSvg: true,
 };
 
+const POLL_LIMITS = Object.freeze({ MAX_POLLS_PER_ROOM: 20, MAX_OPTIONS: 10,
+    MAX_QUESTION_LENGTH: 300, MAX_OPTION_LENGTH: 120 });
 const PANEL_SLIDE_OUT_MS = 200; // keep in sync with Room.css
 const html = {
     newline: '\n', //'<br />',
@@ -415,6 +417,7 @@ class RoomClient {
         this.videoQualitySelectedIndex = 0;
 
         this.pollSelectedOptions = {};
+        this.pollsCount = 0;
         this.chatGPTContext = [];
         this.deepSeekContext = [];
         this.chatGPTEnabled = false;
@@ -6025,7 +6028,7 @@ class RoomClient {
     }
 
     sendVideoOff() {
-        this.socket.emit('setVideoOff', this.peer_info);
+        this.socket.emit('setVideoOff', {});
     }
 
     // ####################################################
@@ -9456,10 +9459,14 @@ class RoomClient {
     }
 
     pollsUpdate(polls) {
-        if (!this.isPollOpen) this.togglePoll();
+        this.pollsCount = polls.length;
+        if (polls.length && !this.isPollOpen) this.togglePoll();
 
         pollsContainer.innerHTML = '';
         polls.forEach((poll, index) => {
+            const choice = Object.hasOwn(poll.voters || {}, this.peer_name) ? poll.voters[this.peer_name] : undefined;
+            if (typeof choice === 'string' && poll.options.includes(choice)) this.pollSelectedOptions[index] = choice;
+            else delete this.pollSelectedOptions[index];
             const pollDiv = document.createElement('div');
             pollDiv.className = 'poll';
 
@@ -9485,7 +9492,7 @@ class RoomClient {
 
                 input.addEventListener('change', () => {
                     this.pollSelectedOptions[index] = option;
-                    this.socket.emit('vote', { pollIndex: index, option });
+                    this.pollAction('vote', { pollIndex: index, option });
                 });
 
                 const label = document.createElement('label');
@@ -9540,10 +9547,10 @@ class RoomClient {
                     showCancelButton: true,
                     confirmButtonText: 'Save',
                     cancelButtonText: 'Cancel',
-                    preConfirm: () => {
+                    preConfirm: async () => {
                         const newQuestion = document.getElementById('swal-input-question').value;
                         const newOptions = this.getPollOptions(poll.options.length);
-                        this.socket.emit('editPoll', {
+                        return await this.pollAction('editPoll', {
                             index,
                             question: newQuestion,
                             options: newOptions,
@@ -9580,7 +9587,7 @@ class RoomClient {
                     hideClass: { popup: 'animate__animated animate__fadeOutUp' },
                 }).then((result) => {
                     if (result.isConfirmed) {
-                        this.socket.emit('deletePoll', { index, peer_name: this.peer_name, peer_uuid: this.peer_uuid });
+                        this.pollAction('deletePoll', { index });
                     }
                 });
             });
@@ -9619,24 +9626,42 @@ class RoomClient {
         });
     }
 
-    pollCreateNewForm(e) {
-        e.preventDefault();
-
-        if (this._moderator.polls_cant_create && !isPresenter) {
-            return userLog(
-                'warning',
-                'The moderator does not allow non-presenters to create or edit polls',
-                'top-end',
-                6000
-            );
+    pollAction(event, data) {
+        if (['createPoll', 'editPoll'].includes(event) &&
+            (typeof data.question !== 'string' || !data.question.trim() || data.question.length > POLL_LIMITS.MAX_QUESTION_LENGTH ||
+             !Array.isArray(data.options) || data.options.length < 2 || data.options.length > POLL_LIMITS.MAX_OPTIONS ||
+             !data.options.every(option => typeof option === 'string' && option.trim() && option.length <= POLL_LIMITS.MAX_OPTION_LENGTH))) {
+            this.pollFailure('POLL_INVALID');
+            return Promise.resolve(false);
         }
+        return new Promise(resolve => {
+            this.socket.timeout(5000).emit(event, data, (error, response) => {
+                if (!error && response?.ok) return resolve(true);
+                this.pollFailure(error ? 'POLL_UNAVAILABLE' : response?.error);
+                // Restore authoritative choices without replacing the unsent form draft.
+                this.socket.emit('updatePoll');
+                resolve(false);
+            });
+        });
+    }
 
+    pollFailure(code) {
+        const messages = {
+            POLL_LIMIT: 'Poll limit reached. Delete a poll before creating another.',
+            POLL_INVALID: 'Polls need a question of up to 300 characters and 2–10 options of up to 120 characters each.',
+            POLL_RATE_LIMIT: 'Too many poll actions. Please wait a moment and try again.',
+            POLL_FORBIDDEN: 'Poll changes are not permitted in this meeting.',
+        };
+        userLog('warning', messages[code] || 'Could not update the poll. Please try again.', 'top-end', 6000);
+    }
+
+    async pollCreateNewForm(e) {
+        e.preventDefault();
+        if (this._moderator.polls_cant_create) return this.pollFailure('POLL_FORBIDDEN');
+        if (this.pollsCount >= POLL_LIMITS.MAX_POLLS_PER_ROOM) return this.pollFailure('POLL_LIMIT');
         const question = e.target.question.value;
-        const optionInputs = document.querySelectorAll('.option-input');
-        const options = Array.from(optionInputs).map((input) => input.value.trim());
-
-        this.socket.emit('createPoll', { question, options });
-
+        const options = Array.from(document.querySelectorAll('.option-input')).map(input => input.value.trim());
+        if (!await this.pollAction('createPoll', { question, options })) return;
         e.target.reset();
         optionsContainer.innerHTML = '';
         optionsContainer.appendChild(this.createPollOptionInput(1));
@@ -9645,6 +9670,7 @@ class RoomClient {
 
     pollAddOptions() {
         const optionIndex = document.querySelectorAll('.option-input').length + 1;
+        if (optionIndex > POLL_LIMITS.MAX_OPTIONS) return this.pollFailure('POLL_INVALID');
         optionsContainer.appendChild(this.createPollOptionInput(optionIndex));
     }
 
@@ -9653,6 +9679,7 @@ class RoomClient {
         optionInput.type = 'text';
         optionInput.name = 'option';
         optionInput.className = 'option-input';
+        optionInput.maxLength = POLL_LIMITS.MAX_OPTION_LENGTH;
         optionInput.placeholder = `Option ${optionIndex}`;
         optionInput.required = true;
         return optionInput;
@@ -9666,15 +9693,16 @@ class RoomClient {
     }
 
     createPollInputs(poll) {
-        const safeQuestion = this.sanitizeHtml(String(poll.question ?? ''));
-        const questionInput = `<input id="swal-input-question" class="swal2-input" value="${safeQuestion}">`;
-        const optionsInputs = poll.options
-            .map((option, i) => {
-                const safeOption = this.sanitizeHtml(String(option ?? ''));
-                return `<input id="swal-input-option${i}" class="swal2-input" value="${safeOption}">`;
-            })
-            .join('');
-        return questionInput + optionsInputs;
+        const container = document.createElement('div');
+        [poll.question, ...poll.options].forEach((value, index) => {
+            const input = document.createElement('input');
+            input.id = index ? `swal-input-option${index - 1}` : 'swal-input-question';
+            input.className = 'swal2-input';
+            input.maxLength = index ? POLL_LIMITS.MAX_OPTION_LENGTH : POLL_LIMITS.MAX_QUESTION_LENGTH;
+            input.setAttribute('value', String(value ?? ''));
+            container.appendChild(input);
+        });
+        return container.innerHTML;
     }
 
     getPollOptions(optionCount) {

@@ -49,7 +49,8 @@
                 "paragraphs": [
                     "Use “[[CHAT_LABEL]]” to open chat when enabled. Before sending a message or file, check its intended recipients. Closing the panel does not retract something you already sent. On desktop, chat, polls and the editor can dock beside the meeting when the browser window is wide enough, even if it is short. A narrow window or increased browser zoom may prevent automatic docking.",
                     "Features such as file sharing, recording and annotations may be disabled by the administrator or meeting policy. Follow your organization's rules and obtain any required consent before recording or sharing material.",
-                    "Emoji and reaction pickers support keyboard navigation. Use the arrow keys to move, Enter or Space to choose, and Escape to close the picker and return focus to its opening button."
+                    "Emoji and reaction pickers support keyboard navigation. Use the arrow keys to move, Enter or Space to choose, and Escape to close the picker and return focus to its opening button.",
+                    "Polls allow up to 20 retained polls per meeting, with a question of up to 300 characters and 2–10 options of up to 120 characters each. Delete a poll to free a slot. If you act too quickly, wait a moment and retry. A rejected creation keeps your draft so you can correct it or try again."
                 ]
             },
             {
@@ -132,7 +133,8 @@
                 "paragraphs": [
                     "有効になっている場合は「[[CHAT_LABEL]]」でチャットを開きます。メッセージやファイルを送る前に宛先を確認してください。パネルを閉じても、送信済みの内容は取り消されません。 パソコンでは、ブラウザーのウィンドウの幅が十分にあれば、高さが低くてもチャット・投票・エディターを会議画面の横に固定できます。幅が狭い場合やブラウザーの拡大表示では、自動で横に固定されないことがあります。",
                     "ファイル共有・録画・注釈などは、管理者や会議の方針によって無効になっている場合があります。録画や資料の共有は組織の規則に従い、必要な同意を得て行ってください。",
-                    "絵文字やリアクションの選択画面はキーボードでも使えます。矢印キーで移動し、EnterまたはSpaceで選択します。Escapeで閉じると、開くために使ったボタンにフォーカスが戻ります。"
+                    "絵文字やリアクションの選択画面はキーボードでも使えます。矢印キーで移動し、EnterまたはSpaceで選択します。Escapeで閉じると、開くために使ったボタンにフォーカスが戻ります。",
+                    "投票は会議ごとに20件まで保持できます。質問は300文字以内、選択肢はそれぞれ120文字以内で2～10個です。投票を削除すると新しく作成できる枠が空きます。操作が速すぎる場合は、少し待ってから再試行してください。作成が受け付けられなかった場合も入力内容は残るため、修正や再試行ができます。"
                 ]
             },
             {
@@ -215,7 +217,8 @@
                 "paragraphs": [
                     "Ouvrez « [[CHAT_LABEL]] » si cette fonction est activée. Vérifiez les destinataires avant d’envoyer un message ou un fichier. Fermer le panneau n’annule pas un envoi. Sur ordinateur, le clavardage, les sondages et l’éditeur peuvent se placer à côté de la réunion si la fenêtre est assez large, même lorsqu’elle est peu haute. Une fenêtre étroite ou un zoom accru peut empêcher ce placement automatique.",
                     "Le partage de fichiers, l’enregistrement et les annotations peuvent être désactivés par l’administrateur ou les règles de la réunion. Respectez les règles de votre organisation et obtenez le consentement nécessaire avant tout enregistrement ou partage.",
-                    "Les sélecteurs d’émojis et de réactions sont utilisables au clavier. Déplacez-vous avec les flèches, choisissez avec Entrée ou Espace, puis fermez avec Échap pour ramener le focus au bouton d’ouverture."
+                    "Les sélecteurs d’émojis et de réactions sont utilisables au clavier. Déplacez-vous avec les flèches, choisissez avec Entrée ou Espace, puis fermez avec Échap pour ramener le focus au bouton d’ouverture.",
+                    "Une réunion peut conserver jusqu’à 20 sondages, chacun avec une question de 300 caractères au plus et de 2 à 10 choix de 120 caractères au plus chacun. Supprimez un sondage pour libérer une place. Si vous agissez trop vite, patientez un instant avant de réessayer. Si la création est refusée, votre brouillon est conservé pour correction ou nouvel essai."
                 ]
             },
             {

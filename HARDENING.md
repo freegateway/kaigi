@@ -514,3 +514,16 @@ session creation, with no administrator bypass. The search account needs read
 access to this attribute. Local account authentication is unchanged; unset or
 empty settings retain existing LDAP behavior. Deploy this supporting version
 before applying Kaigi Manager-generated profiles; older versions reject the key.
+
+## Camera-off notifications and poll bounds
+
+Camera-off notifications contain no browser credentials. Their relayed identity
+and public fields come from the authenticated server peer, with video=false;
+client-supplied identity, tokens and extra fields are never rebroadcast.
+
+Meetings retain at most 20 polls, each with a question of at most 300 characters
+and 2–10 options of at most 120 characters. Bounds apply before and after
+sanitization. Per-socket action buckets and coalesced room broadcasts bound
+repeated actions and fan-out; requested snapshots are private to the requester.
+Rejecting a poll creation preserves the browser draft. Logs contain fixed
+rejection reasons and counts, without poll questions, options or voters.

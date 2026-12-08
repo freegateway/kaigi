@@ -8,6 +8,7 @@ const vm = require('node:vm');
 const { Server } = require('socket.io');
 const WebSocket = require('ws');
 const Validator = require('../app/src/Validator');
+const RoomPolls = require('../app/src/RoomPolls');
 const checkXSS = require('../app/src/XSS');
 const { securityEvent } = require('../app/src/SecurityEvents');
 
@@ -24,7 +25,7 @@ function section(start, end) {
 // lookup and meetings are fixtures; no daemon or media worker is launched.
 describe('poll and breakout security over Socket.IO', function () {
     this.timeout(7000);
-    let io, clients, rooms, logs, sockets;
+    let io, clients, rooms, logs, sockets, sanitize;
     function makeRoom(id) {
         const polls = [],
             deliveries = [],
@@ -40,12 +41,14 @@ describe('poll and breakout security over Socket.IO', function () {
             getPeersCount: () => peers.size,
             getPolls: () => polls,
             convertPolls: (values) => values.map((poll) => ({ ...poll, voters: Array.from(poll.voters) })),
-            sendToAll: (...args) => deliveries.push(args),
+            sendToAll: (...args) => { deliveries.push(args); io.to(id).emit(...args); },
+            broadCast: (sender, ...args) => { deliveries.push(args); io.to(id).except(sender).emit(...args); },
             sendTo: (...args) => deliveries.push(args),
         };
     }
     beforeEach(async function () {
         clients = [];
+        sanitize = checkXSS;
         logs = [];
         sockets = new Map();
         rooms = new Map(['approved', 'other', 'other_breakout_1'].map((id) => [id, makeRoom(id)]));
@@ -74,14 +77,17 @@ describe('poll and breakout security over Socket.IO', function () {
             socket.authenticatedMeeting = true;
             sockets.set(socket.room_id, socket);
             const room = rooms.get(socket.room_id);
-            const peer = { peer_name: socket.room_id + '-attendee' };
+            socket.join(room.id);
+            const peer = { peer_name: socket.room_id + '-attendee', peer_audio: true, peer_video: true,
+                peer_info: { peer_token: 'stored-secret' }, updatePeerInfo(data) { this.peer_video = data.status; } };
             room.peers.set(socket.id, peer);
             const context = vm.createContext({
                 socket,
                 roomList: rooms,
                 Map,
                 Validator,
-                checkXSS,
+                RoomPolls,
+                checkXSS: data => sanitize(data),
                 securityEvent: emitSecurity,
                 requireAuthSession: (id) => assert(['approved', 'other'].includes(id)),
                 roomExists: (s) => rooms.has(s.room_id),
@@ -94,6 +100,7 @@ describe('poll and breakout security over Socket.IO', function () {
                 section('        socket.use((packet, next) => {', "        socket.on('clientError'"),
                 context
             );
+            vm.runInContext(section("        socket.on('setVideoOff'", "        socket.on('recordingAction'"), context);
             vm.runInContext(section("        socket.on('createPoll'", '        // Room collaborative editor'), context);
             vm.runInContext(
                 section("        socket.on('getBreakoutRoomsInfo'", '        // BREAKOUT ROOMS END'),
@@ -106,6 +113,7 @@ describe('poll and breakout security over Socket.IO', function () {
     });
     afterEach(async () => {
         for (const client of clients) client.ws.terminate();
+        for (const room of rooms.values()) RoomPolls.cancelBroadcast(room);
         if (io) await new Promise((resolve) => io.close(resolve));
     });
     async function connect(port, token) {
@@ -114,6 +122,7 @@ describe('poll and breakout security over Socket.IO', function () {
         let nextAck = 0;
         const client = {
             ws,
+            events: [],
             send: (event, data) => ws.send('42' + JSON.stringify([event, data])),
             request: (event, data = {}) =>
                 new Promise((resolve, reject) => {
@@ -136,7 +145,8 @@ describe('poll and breakout security over Socket.IO', function () {
                 const packet = String(raw);
                 if (packet.startsWith('0')) ws.send('40' + JSON.stringify({ token }));
                 else if (packet === '2') ws.send('3');
-                else if (packet.startsWith('40')) resolve();
+                else if (packet.startsWith('40')) { client.id = JSON.parse(packet.slice(2)).sid; resolve(); }
+                else if (packet.startsWith('42')) client.events.push(JSON.parse(packet.slice(2)));
                 else if (packet.startsWith('43')) {
                     const match = /^43(\d+)(\[.*\])$/.exec(packet);
                     if (match) {
@@ -148,7 +158,7 @@ describe('poll and breakout security over Socket.IO', function () {
         });
         return client;
     }
-    const barrier = (client) => client.request('getMeetingRecordingPolicy');
+    const barrier = async (client) => { await client.request('getMeetingRecordingPolicy'); await new Promise(resolve => setTimeout(resolve, 120)); };
     const validPoll = () => ({ question: 'Question?', options: ['Yes', 'No'] });
 
     it('rejects malformed indexes in vote/edit/delete without mutation or broadcast', async function () {
@@ -167,7 +177,7 @@ describe('poll and breakout security over Socket.IO', function () {
         assert.equal(room.polls[0].question, 'Question?');
         assert.equal(room.polls[0].voters.size, 0);
         assert.equal(room.deliveries.length, 0);
-        assert.equal(logs.length, 30);
+        assert.equal(logs.length, 10);
         assert(logs.every((entry) => entry.reason === 'invalid_poll'));
     });
     it('rejects malformed payloads and votes outside the available choices', async function () {
@@ -221,6 +231,67 @@ describe('poll and breakout security over Socket.IO', function () {
         await barrier(client);
         assert.equal(room.polls.length, 0);
         assert.equal(logs.length, 0);
+    });
+    it('never relays camera-off credentials, forged identity or unknown fields to another attendee', async function () {
+        const sender = await connect(this.port, 'approved'), receiver = await connect(this.port, 'approved');
+        sender.send('setVideoOff', { peer_id: receiver.id, peer_name: 'forged', peer_token: 'client-secret', secret: 'marker', peer_presenter: true });
+        await barrier(sender);
+        const messages = receiver.events.filter(([event]) => event === 'setVideoOff');
+        assert.equal(messages.length, 1);
+        assert.deepEqual(messages[0][1], { peer_id: sender.id, peer_name: 'approved-attendee', peer_avatar: false, peer_audio: true, peer_presenter: false, peer_video: false });
+        assert.equal(rooms.get('approved').getPeer(sender.id).peer_video, false);
+        assert(!JSON.stringify(messages).includes('secret'));
+        assert.equal(logs.length, 0);
+    });
+    it('bounds creation bursts and coalesces room broadcasts while acknowledging every request', async function () {
+        const client = await connect(this.port, 'approved'), room = rooms.get('approved');
+        const results = await Promise.all(Array.from({ length: 20 }, () => client.request('createPoll', validPoll())));
+        assert.equal(results.filter(r => r.ok).length, 4);
+        assert.equal(results.filter(r => r.error === 'POLL_RATE_LIMIT').length, 16);
+        await barrier(client);
+        assert.equal(room.polls.length, 4);
+        assert.equal(room.deliveries.length, 1);
+        assert.equal(logs.length, 0);
+    });
+    it('enforces the room cap and frees a slot after deletion without throttling a different action', async function () {
+        const client = await connect(this.port, 'approved'), room = rooms.get('approved');
+        for (let i = 0; i < 20; i++) room.polls.push({ ...validPoll(), voters: new Map() });
+        assert.equal((await client.request('createPoll', validPoll())).error, 'POLL_LIMIT');
+        assert.equal((await client.request('deletePoll', { index: 0 })).ok, true);
+        assert.equal((await client.request('createPoll', validPoll())).ok, true);
+        assert.equal(room.polls.length, 20);
+    });
+    it('rejects oversized input, too many options and empty sanitized fields without storing a poll', async function () {
+        const client = await connect(this.port, 'approved');
+        for (const data of [{ question: 'x'.repeat(301), options: ['A','B'] }, { question: 'Q', options: ['x'.repeat(121),'B'] },
+            { question: 'Q', options: Array(11).fill('A') }, { question: 'Q', options: ['A'] }, { question: '<script></script>', options: ['A','B'] }])
+            assert.equal((await client.request('createPoll', data)).error, 'POLL_INVALID');
+        assert.equal(rooms.get('approved').polls.length, 0);
+    });
+    it('unicasts snapshots, bounds repeated snapshots and avoids unchanged vote broadcasts', async function () {
+        const sender = await connect(this.port, 'approved'), other = await connect(this.port, 'approved'), room = rooms.get('approved');
+        await sender.request('createPoll', validPoll()); await barrier(sender);
+        room.deliveries.length = 0; sender.events.length = 0; other.events.length = 0;
+        assert.equal((await sender.request('updatePoll')).ok, true);
+        await barrier(sender);
+        assert.equal(other.events.length, 0);
+        assert.equal(sender.events.filter(([e]) => e === 'updatePolls').length, 1);
+        await sender.request('vote', { pollIndex: 0, option: 'Yes' }); await barrier(sender);
+        room.deliveries.length = 0;
+        assert.equal((await sender.request('vote', { pollIndex: 0, option: 'Yes' })).ok, true);
+        await barrier(sender); assert.equal(room.deliveries.length, 0);
+        const results = await Promise.all(Array.from({ length: 8 }, () => sender.request('updatePoll')));
+        assert(results.some(r => r.error === 'POLL_RATE_LIMIT'));
+    });
+    it('contains sanitizer failures before poll mutation and keeps the authenticated connection usable', async function () {
+        const client = await connect(this.port, 'approved'), room = rooms.get('approved');
+        room.polls.push({ ...validPoll(), voters: new Map() });
+        sanitize = () => { throw Error('private-sanitizer-payload'); };
+        assert.equal((await client.request('createPoll', validPoll())).error, 'POLL_INVALID');
+        assert.equal((await client.request('editPoll', { index: 0, ...validPoll(), question: 'changed' })).error, 'POLL_INVALID');
+        assert.equal(room.polls.length, 1); assert.equal(room.polls[0].question, 'Question?');
+        assert.equal((await client.request('getMeetingRecordingPolicy')).ready, true);
+        assert(!JSON.stringify(logs).includes('private-sanitizer-payload'));
     });
     it('denies every breakout operation across two admitted meetings and minimizes logs', async function () {
         const attacker = await connect(this.port, 'approved');

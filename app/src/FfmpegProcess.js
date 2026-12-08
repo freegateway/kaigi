@@ -13,6 +13,7 @@ function spawnFfmpeg(ffmpegPath, args, inputStream, handlers = {}) {
     const stdout = [];
     const stderr = [];
     let processError = null;
+    let settled = false;
 
     ffmpegProcess.stdout.on('data', (data) => stdout.push(data));
     ffmpegProcess.stderr.on('data', (data) => stderr.push(data));
@@ -22,6 +23,12 @@ function spawnFfmpeg(ffmpegPath, args, inputStream, handlers = {}) {
         processError = error;
     });
     ffmpegProcess.on('close', (code, signal) => {
+        if (settled) return;
+        settled = true;
+        if (inputStream) {
+            inputStream.unpipe(ffmpegProcess.stdin);
+            inputStream.destroy();
+        }
         const stdoutText = Buffer.concat(stdout).toString();
         const stderrText = Buffer.concat(stderr).toString();
 
@@ -35,10 +42,16 @@ function spawnFfmpeg(ffmpegPath, args, inputStream, handlers = {}) {
     });
 
     if (inputStream) {
-        inputStream.pipe(ffmpegProcess.stdin);
+        inputStream.on('error', (error) => {
+            if (settled) return;
+            processError = error;
+            inputStream.unpipe(ffmpegProcess.stdin);
+            ffmpegProcess.kill('SIGTERM');
+        });
         ffmpegProcess.stdin.on('error', (error) => {
             if (error.code !== 'EPIPE') processError = error;
         });
+        inputStream.pipe(ffmpegProcess.stdin);
     }
 
     return ffmpegProcess;
