@@ -1226,3 +1226,16 @@ https://github.com/versatica/mediasoup/releases/tag/3.34.1
 https://github.com/versatica/mediasoup-client/compare/3.26.0...3.27.0
 https://github.com/nodemailer/nodemailer/releases/tag/v10.6.4
 https://github.com/nodeca/js-yaml/compare/5.5.0...5.5.1
+
+## Kaigi 0.8.24 — user guide coverage
+
+Expand public /help in English (including en-CA), Japanese and Canadian French
+with task-oriented instructions for the current interface. Cover devices,
+backgrounds, layout, invitations, chat/files, polls, shared/private editing,
+whiteboard, annotations, shared media, recording/saving, preferences, shortcuts,
+and connection/session recovery. Clarify local-only view changes, shared content,
+private drafts, mobile controls and saving before departure. Keep development
+history and upstream feature comparisons out of the participant guide.
+
+This is a documentation release; application behavior and dependency versions
+are unchanged. No new upstream intake or watch-item implementation.

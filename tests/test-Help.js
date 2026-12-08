@@ -127,11 +127,11 @@ describe('public help guide and inert illustrations', () => {
         for (const language of ['en', 'en-CA', 'ja', 'fr-CA']) {
             const document = new JSDOM(help.renderHelp(brand, language)).window.document;
             const links = [...document.querySelectorAll('.help-sidebar a')];
-            assert.equal(links.length, 10);
-            assert.equal(new Set(links.map((link) => link.hash)).size, 10);
+            assert.equal(links.length, translations.en.sections.length + 2);
+            assert.equal(new Set(links.map((link) => link.hash)).size, links.length);
             for (const link of links) assert(document.getElementById(link.hash.slice(1)));
             assert(document.querySelector('.help-sidebar details summary'));
-            assert.equal(document.querySelectorAll('.help-text-topic').length, 8);
+            assert.equal(document.querySelectorAll('.help-text-topic').length, translations.en.sections.length);
             assert(document.getElementById('help-chat'));
             assert(document.getElementById('help-whiteboard'));
             assert.equal(document.getElementById('help-collaboration'), null);
@@ -160,7 +160,7 @@ describe('public help guide and inert illustrations', () => {
         }
         assert.doesNotMatch(
             JSON.stringify([strings, topics]),
-            /sign[ -]?(?:in|out)|presenter|control|présentateur|発表者|操作部品|commande/i
+            /sign[ -]?(?:in|out)|presenter|présentateur|発表者|操作部品|upstream|PORTREVISION|GH_TAGNAME|Meeting Manager|PR #/i
         );
     });
 

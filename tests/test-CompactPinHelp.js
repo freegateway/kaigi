@@ -125,7 +125,9 @@ describe('pin action labels and short-viewport help', () => {
         for (const locale of ['en', 'en-CA', 'ja', 'fr-CA']) {
             const document = new JSDOM(help.renderHelp({}, locale)).window.document;
             const topic = document.getElementById('help-video-layout').parentElement;
-            assert.equal(topic.querySelectorAll('p').length, 4);
+            assert.equal(topic.querySelectorAll('p').length,
+                require('../app/src/templates/HelpTopics.json')[locale === 'en-CA' ? 'en' : locale].sections
+                    .find((section) => section.id === 'help-video-layout').paragraphs.length);
             assert(topic.querySelector('[inert]'));
             assert.equal(topic.querySelectorAll('.help-mini-tiles').length, 2);
             assert(topic.querySelector('.help-mini-pinned'));
