@@ -124,12 +124,12 @@ describe('formatted login instructions', () => {
             assert(doc.getElementById('loginBtnLoader').classList.contains('show'));
         } finally { dom.window.close(); }
     });
-    it('renders formatting safely in the help illustration without changing help-specific instructions', () => {
+    it('renders formatting safely in the help site text without changing help-specific instructions', () => {
         const config = brand();
         config.siteTranslations['en-CA'].HELP_LOGIN_INSTRUCTIONS = 'Literal <strong>help</strong>';
         const dom = new JSDOM(help.renderHelp(config, 'en-CA'));
         try {
-            assert.equal(dom.window.document.getElementById('loginDescription').innerHTML, format(examples['en-CA']));
+            assert.equal(dom.window.document.getElementById('help-login-description').innerHTML, format(examples['en-CA']));
             assert(dom.window.document.body.textContent.includes('Literal help'));
         } finally { dom.window.close(); }
     });

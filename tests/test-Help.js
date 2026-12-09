@@ -33,7 +33,7 @@ const brand = {
     about: { html: 'private-unrelated-brand-data' },
 };
 
-describe('public help guide and inert illustrations', () => {
+describe('public help guide and local screenshots', () => {
     it('supports a sanitized localized HELP_LOGIN_INSTRUCTIONS override and default fallback', () => {
         const configured = {
             siteTranslations: {
@@ -68,13 +68,13 @@ describe('public help guide and inert illustrations', () => {
             };
             const dom = new JSDOM(help.renderHelp(configured, language));
             const document = dom.window.document;
-            const login = document.getElementById('loginButton').textContent.trim();
+            const login = 'Login [[SCREEN_ON]]';
             assert(document.getElementById('help-login-title').textContent.includes(login));
             assert(document.querySelector('.help-instructions ol').textContent.includes(login));
             assert(
                 document
                     .querySelectorAll('.help-instructions ol')[1]
-                    .textContent.includes(document.getElementById('joinSelectRoomButton').textContent.replace(/\s+/g, ' ').trim())
+                    .textContent.includes('Enter meeting')
             );
             assert.equal(document.querySelector('.help-instructions img'), null);
             dom.window.close();
@@ -252,7 +252,7 @@ describe('public help guide and inert illustrations', () => {
             const dom = new JSDOM(html),
                 document = dom.window.document;
             assert.equal(document.documentElement.lang, language);
-            assert.equal(document.querySelector('#loginButton').textContent.trim(), 'Continue');
+            assert(document.querySelector('#help-login-title').textContent.includes('Continue'));
             assert.equal(
                 document.querySelector('.help-header img').getAttribute('src'),
                 '/site-assets/operator-logo.svg'
@@ -265,8 +265,8 @@ describe('public help guide and inert illustrations', () => {
             assert.doesNotMatch(html, /secret-password|private-account|private-meeting|private-unrelated-brand-data/);
             assert.doesNotMatch(html, /{{[A-Z_]+}}/);
             if (language === 'ja') {
-                assert.equal(document.querySelector('#loginHeading').textContent.trim(), 'サインイン');
-                assert.equal(document.querySelector('#loginNewRoomTitle').textContent.trim(), '許可された会議');
+                assert.equal(document.querySelector('#help-login-heading').textContent.trim(), 'サインイン');
+                assert.equal(document.querySelector('#help-choice-heading').textContent.trim(), '許可された会議');
             }
             dom.window.close();
         }
@@ -281,9 +281,9 @@ describe('public help guide and inert illustrations', () => {
         const localized = context.localizedSiteBrand(brand, 'ja');
         const dom = new JSDOM(help.renderHelp(brand, 'ja'));
         assert.equal(dom.window.document.querySelector('.help-identity span').textContent, localized.site.name);
-        assert.equal(dom.window.document.querySelector('#loginHeading').textContent.trim(), localized.login.heading);
+        assert.equal(dom.window.document.querySelector('#help-login-heading').textContent.trim(), localized.login.heading);
         assert.equal(
-            dom.window.document.querySelector('#loginNewRoomTitle').textContent.trim(),
+            dom.window.document.querySelector('#help-choice-heading').textContent.trim(),
             localized.site.newRoomTitle
         );
         dom.window.close();
@@ -303,11 +303,17 @@ describe('public help guide and inert illustrations', () => {
         for (const element of document.querySelectorAll('*')) {
             for (const attribute of element.attributes) assert.equal(/^on/i.test(attribute.name), false);
         }
-        assert.equal(document.querySelectorAll('[inert]').length, 8);
-        assert.equal(document.querySelectorAll('[role="img"][aria-label]').length, 8);
-        assert.equal(document.querySelector('[inert] a'), null);
-        assert.equal(document.getElementById('username').textContent, 'example.user');
-        assert.equal(document.getElementById('selectRoom').textContent, 'サンプル会議');
+        assert.equal(document.querySelector('[inert], #username, #selectRoom, .help-mini-tiles'), null);
+        const screenshots = [...document.querySelectorAll('.help-screenshot img')];
+        assert.equal(screenshots.length, 11);
+        for (const image of screenshots) {
+            assert.match(image.getAttribute('src'), /^\/images\/help\/ja\/[a-z]+\.png$/);
+            assert(image.alt.length > 0);
+            assert(Number(image.width) > 0 && Number(image.height) > 0);
+            assert.equal(image.parentElement.getAttribute('href'), image.getAttribute('src'));
+            assert.equal(image.parentElement.target, '_blank');
+            assert.equal(image.parentElement.rel, 'noopener');
+        }
         for (const element of document.querySelectorAll('[src], link[href]')) {
             assert.equal(
                 new URL(element.getAttribute('src') || element.getAttribute('href'), dom.window.location.href).origin,
@@ -315,6 +321,23 @@ describe('public help guide and inert illustrations', () => {
             );
         }
         dom.window.close();
+    });
+
+    it('packages valid localized PNGs with matching intrinsic sizes and English fallback', () => {
+        const manifest = require('../app/src/templates/HelpScreenshots.json');
+        for (const locale of ['en', 'en-CA', 'ja', 'fr-CA', 'de']) {
+            const document = new JSDOM(help.renderHelp({}, locale)).window.document;
+            const folder = ['en-CA', 'de'].includes(locale) ? 'en' : locale;
+            for (const image of document.querySelectorAll('.help-screenshot img')) {
+                const src = image.getAttribute('src');
+                assert(src.startsWith(`/images/help/${folder}/`));
+                const bytes = fs.readFileSync(path.join(root, 'public', src));
+                assert.equal(bytes.subarray(0, 8).toString('hex'), '89504e470d0a1a0a');
+                assert.equal(bytes.readUInt32BE(16), image.width);
+                assert.equal(bytes.readUInt32BE(20), image.height);
+                assert.deepEqual(manifest[folder][path.basename(src, '.png')], { width: image.width, height: image.height });
+            }
+        }
     });
 
     it('escapes branding as text and refuses remote or active logo sources', () => {
@@ -329,7 +352,7 @@ describe('public help guide and inert illustrations', () => {
         const dom = new JSDOM(help.renderHelp(hostile));
         assert.equal(dom.window.document.querySelector('.help-identity').textContent, '');
         assert.equal(dom.window.document.querySelector('script:not([src="/js/Help.js"]), [onerror]'), null);
-        for (const image of dom.window.document.images) assert.equal(image.getAttribute('src'), '/images/logo.svg');
+        assert.equal(dom.window.document.querySelector('.help-header img').getAttribute('src'), '/images/logo.svg');
         for (const logo of [
             'javascript:alert(1)',
             '//external.invalid/pixel',
@@ -353,7 +376,7 @@ describe('public help guide and inert illustrations', () => {
         fallback.window.close();
     });
 
-    it('uses real shared login CSS while keeping the chooser visible and footer in normal flow', async () => {
+    it('uses shared site styling with responsive screenshots and footer in normal flow', async () => {
         const requests = [];
         const localStyles = requestInterceptor((request) => {
             const pathname = new URL(request.url).pathname;
@@ -377,12 +400,8 @@ describe('public help guide and inert illustrations', () => {
                 requests.includes('/css/landing.css') &&
                 requests.includes('/site-assets/site.css')
         );
-        assert.equal(dom.window.getComputedStyle(document.querySelector('#joinRoomForm')).display, 'block');
         assert.equal(dom.window.getComputedStyle(document.querySelector('.help-footer')).position, 'static');
-        for (const id of ['loginHeading', 'loginButton', 'loginNewRoomTitle', 'joinSelectRoomButton', 'logoutButton']) {
-            assert(read('public/views/login.html').includes(`id="${id}"`));
-            assert(document.getElementById(id));
-        }
+        assert.equal(dom.window.getComputedStyle(document.querySelector('.help-screenshot img')).display, 'block');
         const css = read('public/css/help.css');
         assert.match(css, /max-width: 900px/);
         assert.match(css, /max-width: 480px/);
@@ -390,7 +409,7 @@ describe('public help guide and inert illustrations', () => {
         dom.window.close();
     });
 
-    it('lets printed topics and figures flow while keeping headings and illustration rows together', () => {
+    it('lets printed topics flow while keeping headings and individual screenshots together', () => {
         const { window } = new JSDOM('<style></style>');
         const style = window.document.querySelector('style');
         style.textContent = read('public/css/help.css');
@@ -404,10 +423,9 @@ describe('public help guide and inert illustrations', () => {
                 .filter(Boolean)
                 .at(-1);
         assert.equal(property('.help-page .help-topic', 'break-before'), 'auto');
-        assert.equal(property('.help-page .help-figure', 'break-inside'), 'auto');
-        assert.equal(property('.help-page .help-control-reference', 'break-inside'), 'auto');
+        assert.equal(property('.help-page .help-screenshot', 'break-inside'), 'avoid');
+        assert.equal(property('.help-page .help-screenshot img', 'max-height'), '150mm');
         assert.equal(property('.help-page h2', 'break-after'), 'avoid');
-        assert.equal(property('.help-page .help-target', 'break-inside'), 'avoid');
         assert.equal(property('.help-page #helpPrint', 'display'), 'none');
         assert.equal(property('.help-page .help-sidebar', 'display'), 'none');
         assert(!rules.some((rule) => rule.cssText.startsWith('@page')));
