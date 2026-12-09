@@ -1,6 +1,6 @@
 # Help screenshots
 
-The `/help` guide uses packaged PNG captures of Kaigi's default interface in
+The `/help` guide uses packaged lossless WebP captures of Kaigi's default interface in
 English (also used for en-CA), Japanese and Canadian French. Opening help never
 launches a browser or contacts a capture service. Select an image to open its
 original size in a new tab.
@@ -33,6 +33,10 @@ premeeting, toolbar, audio, layout, recording, chat, polls, editor and whiteboar
 `app/src/templates/HelpScreenshots.json` records intrinsic dimensions. Replace
 images and update the manifest together when the depicted interface changes.
 Keep localized alternative text and captions aligned with the captures.
+
+The 0.8.26 conversion preserves the original dimensions and every decoded RGBA
+pixel of all 33 PNG captures. No resizing, lossy encoding or PNG fallback is used.
+Encoding happens during asset preparation; serving help needs no image library.
 
 The separate administrator workstation screenshot generator remains deferred.
 No browser dependency or generation is added to Kaigi startup.
