@@ -60,64 +60,6 @@
         padding-bottom: 0;
     }
 }
-.help-control-reference {
-    margin: 24px 0;
-    padding: 20px;
-    border: 1px solid #354156;
-    border-radius: 12px;
-}
-.help-icon-list {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 24px;
-    pointer-events: none;
-}
-.help-icon-list > div {
-    flex: 1 1 130px;
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    gap: 12px;
-    text-align: center;
-    min-width: 0;
-    overflow-wrap: anywhere;
-}
-.help-icon-list i {
-    font-size: 26px;
-}
-.help-icon-list > .help-layout-examples {
-    display: block;
-    flex-basis: 100%;
-    width: 100%;
-}
-.help-layout-examples > div {
-    margin-top: 16px;
-    width: 100%;
-}
-.help-mini-tiles {
-    display: grid;
-    grid-template-columns: 1fr 1fr;
-    gap: 8px;
-    min-height: 100px;
-    margin-top: 8px;
-}
-.help-mini-tiles span {
-    display: grid;
-    place-items: center;
-    padding: 12px;
-    border: 1px solid #6991fa;
-    border-radius: 6px;
-    overflow-wrap: anywhere;
-    min-width: 0;
-}
-.help-mini-pinned {
-    grid-template-columns: 3fr 1fr;
-}
-.help-control-reference figcaption {
-    font-size: 14px;
-    text-align: center;
-    margin-top: 20px;
-}
 .help-page {
     min-height: 100vh;
     display: flex;
@@ -138,8 +80,7 @@
     gap: 24px;
     flex-wrap: wrap;
 }
-.help-identity,
-.help-demo-brand {
+.help-identity {
     display: flex;
     align-items: center;
     gap: 12px;
@@ -149,8 +90,7 @@
     font-size: 24px;
     font-weight: 700;
 }
-.help-identity img,
-.help-demo-brand img {
+.help-identity img {
     max-width: 100px;
     max-height: 64px;
     object-fit: contain;
@@ -164,14 +104,14 @@
     flex: 1;
 }
 .help-kicker,
-.help-figure figcaption,
+.help-screenshot figcaption,
 .help-footer {
     font-size: 14px;
 }
 .help-topic {
     display: grid;
-    grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr);
-    gap: 32px;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 16px;
     margin: 48px 0;
     align-items: start;
 }
@@ -191,107 +131,27 @@
 .help-notice p {
     margin-bottom: 0;
 }
-.help-figure {
+.help-screenshot {
     min-width: 0;
-    margin: 0;
+    margin: 24px 0;
 }
-.help-figure figcaption {
+.help-screenshot a {
+    display: block;
+    border-radius: 8px;
+}
+.help-screenshot img {
+    display: block;
+    width: auto;
+    max-width: 100%;
+    max-height: 680px;
+    height: auto;
+    border: 1px solid #354156;
+    border-radius: 8px;
+    box-sizing: border-box;
+}
+.help-screenshot figcaption {
     margin-top: 12px;
     text-align: center;
-}
-.help-illustration {
-    padding: 24px;
-    background: #151719;
-    border: 1px solid #354156;
-    border-radius: 12px;
-}
-.help-illustration [inert] {
-    pointer-events: none;
-    user-select: none;
-}
-.help-demo-brand {
-    margin-bottom: 24px;
-    color: #fff;
-}
-.help-demo-brand img {
-    max-width: 72px;
-    max-height: 48px;
-}
-.help-demo-brand span,
-.help-illustration h2,
-.help-control,
-.help-field {
-    overflow-wrap: anywhere;
-}
-.help-illustration .login-card {
-    box-sizing: border-box;
-    min-width: 0;
-    max-width: 100%;
-    margin: 0;
-    padding: 32px;
-}
-.help-illustration #joinRoomForm {
-    margin: 0;
-    padding: 0;
-    background: none;
-}
-.help-illustration .help-field {
-    display: block;
-    box-sizing: border-box;
-    min-width: 0;
-    margin: 0;
-    padding: 14px 0;
-    text-align: left;
-    color: #fff;
-}
-.help-control {
-    display: flex;
-    justify-content: center;
-    align-items: center;
-    gap: 8px;
-    box-sizing: border-box;
-    width: 100%;
-    min-width: 0;
-    height: auto;
-    min-height: 48px;
-    cursor: default;
-}
-.help-target {
-    position: relative;
-}
-.help-callout {
-    position: absolute;
-    right: -14px;
-    top: 8px;
-    z-index: 1;
-    width: 26px;
-    height: 26px;
-    display: grid;
-    place-items: center;
-    border-radius: 50%;
-    background: #ffc857;
-    color: #14283e;
-    font: 700 14px/1 sans-serif;
-}
-.help-logout {
-    width: 40px;
-    margin-left: auto;
-    margin-bottom: 16px;
-    height: 40px;
-}
-.help-illustration .logout-icon-btn {
-    position: static;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    width: 40px;
-    height: 40px;
-}
-.help-illustration .help-chevron {
-    position: static;
-    margin-left: auto;
-    font-size: 12px;
-    color: #fff;
 }
 .help-footer {
     display: flex;
@@ -314,12 +174,6 @@
     .help-main,
     .help-footer {
         padding: 16px;
-    }
-    .help-illustration {
-        padding: 16px;
-    }
-    .help-illustration .login-card {
-        padding: 24px;
     }
 }
 @media print {
@@ -392,113 +246,16 @@
         background: transparent;
         padding: 4pt 8pt;
     }
-    .help-page .help-figure,
-    .help-page .help-control-reference {
+    .help-page .help-screenshot {
         margin: 6pt 0;
-        break-inside: auto;
-    }
-    .help-page .help-illustration,
-    .help-page .help-control-reference {
-        padding: 7pt 10pt;
-        border: 1px solid #777;
-        border-radius: 4pt;
-        background: #fff;
-        color: #171717;
-    }
-    .help-page .help-illustration .login-card {
-        max-width: none;
-        padding: 0;
-        border: 0;
-        background: none;
-        box-shadow: none;
-        text-align: start;
-    }
-    .help-page .help-demo-brand {
-        display: none;
-    }
-    .help-page .help-illustration .login-icon {
-        display: none;
-    }
-    .help-page .help-illustration .login-description,
-    .help-page .help-illustration .help-field,
-    .help-page .help-illustration .login-input-group > i,
-    .help-page .help-illustration .help-chevron {
-        color: inherit;
-        font-size: 10pt;
-    }
-    .help-page .help-illustration .login-description {
-        max-width: none;
-        line-height: inherit;
-    }
-    .help-page .help-illustration .login-input-group {
-        margin-bottom: 4pt;
-        padding: 0 6pt;
-        border: 1px solid #999;
-        border-radius: 3pt;
-        background: transparent;
-    }
-    .help-page .help-illustration .help-field,
-    .help-page .help-illustration .help-control {
-        padding: 3pt 5pt;
-    }
-    .help-page .help-illustration .help-control,
-    .help-page .help-illustration .logout-icon-btn {
-        min-height: 0;
-        margin: 0;
-        border: 1px solid #777;
-        border-radius: 3pt;
-        background: #fff;
-        color: #171717;
-        box-shadow: none;
-        font-size: 10pt;
-    }
-    .help-page .help-logout,
-    .help-page .help-illustration .logout-icon-btn {
-        width: 22pt;
-        height: 19pt;
-    }
-    .help-page .help-logout {
-        margin-bottom: 3pt;
-    }
-    .help-page .help-callout {
-        top: 2pt;
-        right: -6pt;
-        width: 13pt;
-        height: 13pt;
-        border: 1px solid #777;
-        background: #fff;
-        color: #171717;
-        font-size: 9pt;
-    }
-    /* Keep short illustration rows intact without forcing an entire figure onto a new sheet. */
-    .help-page .help-target,
-    .help-page .help-icon-list > div:not(.help-layout-examples),
-    .help-page .help-layout-examples > div {
         break-inside: avoid;
     }
-    .help-page .help-icon-list {
-        display: block;
-    }
-    .help-page .help-icon-list > div:not(.help-layout-examples) {
-        display: flex;
-        flex-direction: row;
-        gap: 5pt;
-        margin: 2pt 0;
-        text-align: start;
-    }
-    .help-page .help-icon-list i {
-        font-size: 12pt;
-    }
-    .help-page .help-layout-examples > div {
-        margin-top: 5pt;
-    }
-    .help-page .help-mini-tiles {
-        min-height: 0;
-        margin-top: 2pt;
-    }
-    .help-page .help-mini-tiles span {
-        padding: 3pt;
-        border-color: #777;
+    .help-page .help-screenshot img {
+        width: auto;
+        max-width: 100%;
+        max-height: 150mm;
+        margin: 0 auto;
+        object-fit: contain;
     }
     .help-page figcaption {
         margin: 3pt 0 0;

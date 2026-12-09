@@ -105,14 +105,14 @@ describe('shared formatting policies for all site translation variables', () => 
         const explicit = siteMetadata({ SITE_NAME: '<strong>Site</strong>', META_DESCRIPTION: '<em>Exact</em> metadata', OG_DESCRIPTION: '' });
         assert.equal(explicit.META_DESCRIPTION, 'Exact metadata'); assert.equal(explicit.OG_DESCRIPTION, '');
     });
-    it('formats help illustrations and help-only instructions while keeping the document title plain', () => {
+    it('formats help site text and help-only instructions while keeping the document title plain', () => {
         const brand = config();
         for (const language of locales) {
             const dom = new JSDOM(help.renderHelp(brand, language));
             try {
                 assert(dom.window.document.querySelector('.help-instructions li ul li'));
                 assert(dom.window.document.querySelector('.help-identity strong'));
-                assert(dom.window.document.querySelector('#loginHeading strong'));
+                assert(dom.window.document.querySelector('#help-login-heading strong'));
                 assert(!dom.window.document.title.includes('<'));
                 assert(!dom.window.document.querySelector('[onclick]'));
             } finally { dom.window.close(); }

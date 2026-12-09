@@ -15,8 +15,9 @@ device preparation, media controls, screen sharing, collaboration, logout and
 common problems in English, Japanese and Canadian French. It uses resolved public
 branding, local login styles and `/site-assets/site.css`; it does not read or
 expose configuration files, accounts or meeting grants. Examples are fictional.
-Only printing, section links and collapsible navigation work;
-illustrated meeting controls remain inert. Help reads the shared browser language
+Only printing, section links, collapsible navigation and full-size screenshot links
+work; the pictured meeting controls cannot be operated. Screenshots show the default
+interface with fictional identities and are packaged as local static images. Help reads the shared browser language
 preference without changing it. An explicit /help?lang= choice applies only to
 that visit. Unsupported guide languages fall back to English with an explanation.
 On first visits the browser locale selects an enabled language, with English

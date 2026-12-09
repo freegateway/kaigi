@@ -1,0 +1,140 @@
+{
+    "en": {
+        "audio": {
+            "width": 960,
+            "height": 772
+        },
+        "chat": {
+            "width": 360,
+            "height": 1000
+        },
+        "editor": {
+            "width": 432,
+            "height": 1000
+        },
+        "layout": {
+            "width": 960,
+            "height": 820
+        },
+        "login": {
+            "width": 1440,
+            "height": 1000
+        },
+        "polls": {
+            "width": 360,
+            "height": 1000
+        },
+        "premeeting": {
+            "width": 1024,
+            "height": 562
+        },
+        "recording": {
+            "width": 960,
+            "height": 772
+        },
+        "selection": {
+            "width": 1440,
+            "height": 1000
+        },
+        "toolbar": {
+            "width": 1440,
+            "height": 1000
+        },
+        "whiteboard": {
+            "width": 1420,
+            "height": 868
+        }
+    },
+    "ja": {
+        "audio": {
+            "width": 960,
+            "height": 772
+        },
+        "chat": {
+            "width": 360,
+            "height": 1000
+        },
+        "editor": {
+            "width": 432,
+            "height": 1000
+        },
+        "layout": {
+            "width": 960,
+            "height": 820
+        },
+        "login": {
+            "width": 1440,
+            "height": 1000
+        },
+        "polls": {
+            "width": 360,
+            "height": 1000
+        },
+        "premeeting": {
+            "width": 1024,
+            "height": 562
+        },
+        "recording": {
+            "width": 960,
+            "height": 772
+        },
+        "selection": {
+            "width": 1440,
+            "height": 1000
+        },
+        "toolbar": {
+            "width": 1440,
+            "height": 1000
+        },
+        "whiteboard": {
+            "width": 1420,
+            "height": 868
+        }
+    },
+    "fr-CA": {
+        "audio": {
+            "width": 960,
+            "height": 772
+        },
+        "chat": {
+            "width": 360,
+            "height": 1000
+        },
+        "editor": {
+            "width": 432,
+            "height": 1000
+        },
+        "layout": {
+            "width": 960,
+            "height": 820
+        },
+        "login": {
+            "width": 1440,
+            "height": 1000
+        },
+        "polls": {
+            "width": 360,
+            "height": 1000
+        },
+        "premeeting": {
+            "width": 1024,
+            "height": 584
+        },
+        "recording": {
+            "width": 960,
+            "height": 772
+        },
+        "selection": {
+            "width": 1440,
+            "height": 1000
+        },
+        "toolbar": {
+            "width": 1440,
+            "height": 1000
+        },
+        "whiteboard": {
+            "width": 1420,
+            "height": 868
+        }
+    }
+}

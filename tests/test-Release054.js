@@ -8,13 +8,13 @@ const { JSDOM } = require('jsdom');
 const help = require('../app/src/Help');
 
 describe('Kaigi 0.5.4 privacy and help', () => {
-    it('renders localized print labels, static-illustration captions and branding', () => {
+    it('renders localized print labels, screenshot captions and branding', () => {
         for (const lang of ['en', 'en-CA', 'ja', 'fr-CA']) {
             const document = new JSDOM(help.renderHelp({ site: { name: 'Example site' } }, lang)).window.document;
             const copy = require('../app/src/templates/HelpStrings.json')[lang === 'en-CA' ? 'en' : lang];
             assert.equal(document.getElementById('helpPrint').textContent, copy.HELP_PRINT_LABEL);
             assert(document.getElementById('helpPrint').hidden);
-            assert(document.body.textContent.includes(copy.ILLUSTRATION));
+            assert(document.body.textContent.includes(copy.SCREENSHOT));
             assert(document.body.textContent.includes('Example site'));
             assert.equal(document.querySelector('meta[name="robots"]').content, 'noindex, nofollow');
         }

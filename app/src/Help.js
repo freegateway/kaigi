@@ -123,39 +123,25 @@ function renderHelp(input = {}, requested) {
     };
     const expand = (text) => String(text).replace(/\[\[([A-Z_]+)\]\]/g, (_match, key) => siteText.plain(data[key] ?? ''));
     const sections = topics[language]?.sections || topics.en.sections;
-    const controls = {
-        'help-video-layout': [
-            ['thumbtack', 'PIN_LABEL'],
-            ['table-columns', 'VIEW_LABEL'],
-        ],
-        'help-media': [
-            ['microphone-slash', 'AUDIO_ON'],
-            ['microphone', 'AUDIO_OFF'],
-            ['video-slash', 'VIDEO_ON'],
-            ['video', 'VIDEO_OFF'],
-            ['cogs', 'SETTINGS_LABEL'],
-        ],
-        'help-screen': [
-            ['desktop', 'SCREEN_ON'],
-            ['stop-circle', 'SCREEN_OFF'],
-        ],
-        'help-chat': [['comment', 'CHAT_LABEL']],
-        'help-whiteboard': [['chalkboard', 'WHITEBOARD_LABEL']],
-        'help-leave': [
-            ['sign-out-alt', 'LEAVE_LABEL'],
-            ['power-off', 'LOGOUT_LABEL'],
-        ],
+    const imageLanguage = language === 'en-CA' ? 'en' : language;
+    const screenshots = require('./templates/HelpScreenshots.json');
+    const screenshot = (name, alt) => {
+        const { width, height } = screenshots[imageLanguage][name];
+        const source = `/images/help/${imageLanguage}/${name}.png`;
+        return `<figure class="help-screenshot"><a href="${source}" target="_blank" rel="noopener"><img src="${source}" alt="${escape(alt)}" width="${width}" height="${height}" loading="lazy" decoding="async" /></a><figcaption>${escape(copy.SCREENSHOT)}</figcaption></figure>`;
     };
-    const illustrate = (section) => {
-        const items = controls[section.id];
-        if (!items) return '';
-        const alt = `${section.title}: ${items.map(([, key]) => data[key]).join('; ')}`;
-        const layouts =
-            section.id === 'help-video-layout'
-                ? `<div class="help-layout-examples"><div><strong>${escape(data.GRID_LABEL)}</strong><div class="help-mini-tiles"><span>${escape(data.OTHER_LABEL)}</span><span>${escape(data.SELF_LABEL)}</span></div></div><div><strong>${escape(data.PIN_LABEL)}</strong><div class="help-mini-tiles help-mini-pinned"><span>${escape(data.OTHER_LABEL)}</span><span>${escape(data.SELF_LABEL)}</span></div></div></div>`
-                : '';
-        return `<figure class="help-control-reference"><div role="img" aria-label="${escape(alt)}"><div class="help-icon-list" inert aria-hidden="true">${items.map(([icon, key]) => `<div><i class="fas fa-${icon}"></i><span>${escape(data[key])}</span></div>`).join('')}${layouts}</div></div><figcaption>${escape(copy.ILLUSTRATION)}</figcaption></figure>`;
+    const topicImages = {
+        'help-premeeting': 'premeeting',
+        'help-controls': 'toolbar',
+        'help-media': 'audio',
+        'help-video-layout': 'layout',
+        'help-chat': 'chat',
+        'help-polls': 'polls',
+        'help-editor': 'editor',
+        'help-whiteboard': 'whiteboard',
+        'help-recording': 'recording',
     };
+    const illustrate = (section) => topicImages[section.id] ? screenshot(topicImages[section.id], section.title) : '';
     const nav = [
         ['help-login-title', expand(copy.LOGIN_TITLE).replace(/^\d+\.\s*/, '')],
         ['help-choice-title', expand(copy.CHOICE_TITLE).replace(/^\d+\.\s*/, '')],
@@ -168,11 +154,13 @@ function renderHelp(input = {}, requested) {
             LOGIN_LABEL: 'LOGIN_BUTTON_LABEL', CHOOSE_HEADING: 'NEW_ROOM_TITLE', CHOOSE_INSTRUCTIONS: 'NEW_ROOM_DESCRIPTION',
             JOIN_LABEL: 'JOIN_BUTTON_LABEL', LOGIN_STEP_A: 'HELP_LOGIN_INSTRUCTIONS' })
             .map(([slot, key]) => [slot, siteText.html(data[slot], key)])),
+        LOGIN_SCREENSHOT: screenshot('login', copy.LOGIN_ALT),
+        CHOICE_SCREENSHOT: screenshot('selection', copy.CHOICE_ALT),
         HELP_NAV: nav.map(([id, title]) => `<li><a href="#${id}">${escape(title)}</a></li>`).join(''),
         HELP_TOPICS: sections
             .map(
                 (section) =>
-                    `<section class="help-text-topic" aria-labelledby="${section.id}"><h2 id="${section.id}" tabindex="-1">${escape(section.title)}</h2>${illustrate(section)}${section.paragraphs.map((text) => `<p>${escape(expand(text))}</p>`).join('')}</section>`
+                    `<section class="help-text-topic" aria-labelledby="${section.id}"><h2 id="${section.id}" tabindex="-1">${escape(section.title)}</h2>${section.paragraphs.map((text) => `<p>${escape(expand(text))}</p>`).join('')}${illustrate(section)}</section>`
             )
             .join(''),
         SCRIPT_INTEGRITY: `sha256-${scriptHash}`,
