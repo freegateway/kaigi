@@ -38,7 +38,8 @@
                 "paragraphs": [
                     "Open Background in settings, or the background button before joining. Choose the plain camera, blur or an available image. Check the preview before continuing. Switching between active backgrounds updates the effect; if an image cannot load, check the notice and choose another.",
                     "Use the image-upload action to choose a picture from your device. An image URL must refer to this same site. Background effects can miss edges or briefly reveal the room when you move; remove sensitive items from the camera’s view. If performance suffers, return to the plain camera.",
-                    "In Profile, Set avatar selects an image and Reset avatar returns to the default. Your avatar is visible to others, including when your camera is off. Changing it does not change your account name or display name."
+                    "In Profile, Set avatar selects an image and Reset avatar returns to the default. Your avatar is visible to others, including when your camera is off. Changing it does not change your account name or display name.",
+                    "When a camera is off, the tile shows the participant’s full display name beneath a person symbol or their chosen avatar, with a camera-off indication. Long names wrap and may be shortened in small tiles; select the name on a meeting tile to see it in full. Small avatars in chat and participant lists use initials from the first and last parts of the display name, keeping the supplied name order."
                 ]
             },
             {
@@ -237,7 +238,8 @@
                 "paragraphs": [
                     "設定の背景の項目、または参加前の背景ボタンを開きます。通常のカメラ・ぼかし・利用可能な画像から選び、プレビューで確認してください。使用中の背景を選び直すと効果が切り替わります。画像を読み込めない場合は案内を確認し、別の画像を選んでください。",
                     "画像のアップロード操作で端末内の画像を選べます。画像のURLを使う場合は、このサイト内の画像に限ります。背景効果は輪郭を正確に処理できなかったり、動いたときに室内が一時的に映ったりすることがあります。見せたくない物はカメラの範囲から移してください。動作が重い場合は通常のカメラに戻します。",
-                    "プロフィールのアバター設定で画像を選び、リセットで標準に戻せます。アバターはカメラがオフのときなどにほかの参加者に表示されます。変更してもログイン名や表示名は変わりません。"
+                    "プロフィールのアバター設定で画像を選び、リセットで標準に戻せます。アバターはカメラがオフのときなどにほかの参加者に表示されます。変更してもログイン名や表示名は変わりません。",
+                    "カメラがオフの場合、人物マークまたは設定したアバターの下に参加者の表示名が表示され、カメラがオフであることを示します。長い名前は折り返され、小さいタイルでは省略される場合があります。会議タイルの名前を選択すると全文を確認できます。チャットや参加者一覧の小さなアバターには、表示名の最初と最後の部分の先頭文字が、元の名前の順序で表示されます。"
                 ]
             },
             {
@@ -436,7 +438,8 @@
                 "paragraphs": [
                     "Ouvrez Arrière-plan dans les paramètres, ou son bouton avant d’entrer. Choisissez la caméra sans effet, le flou ou une image disponible. Vérifiez l’aperçu. Changer un arrière-plan actif modifie l’effet; si une image ne se charge pas, consultez l’avis et choisissez-en une autre.",
                     "Utilisez l’ajout d’image pour choisir une photo sur votre appareil. Une URL d’image doit provenir de ce même site. Les effets peuvent mal délimiter les contours ou révéler brièvement la pièce lorsque vous bougez; retirez les objets sensibles du champ. Si le rendement diminue, revenez à la caméra sans effet.",
-                    "Dans Profil, Définir l’avatar choisit une image et Réinitialiser l’avatar rétablit la valeur par défaut. Les autres voient votre avatar, notamment lorsque la caméra est désactivée. Cela ne change ni votre nom d’utilisateur ni votre nom d’affichage."
+                    "Dans Profil, Définir l’avatar choisit une image et Réinitialiser l’avatar rétablit la valeur par défaut. Les autres voient votre avatar, notamment lorsque la caméra est désactivée. Cela ne change ni votre nom d’utilisateur ni votre nom d’affichage.",
+                    "Lorsque la caméra est désactivée, la vignette affiche le nom d’affichage complet sous une silhouette ou l’avatar choisi, avec une indication de caméra désactivée. Les noms longs passent à la ligne et peuvent être abrégés dans les petites vignettes; sélectionnez le nom sur une vignette de réunion pour le voir au complet. Les petits avatars du clavardage et de la liste des participants utilisent les initiales de la première et de la dernière partie du nom d’affichage, dans l’ordre fourni."
                 ]
             },
             {

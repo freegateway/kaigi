@@ -5318,7 +5318,7 @@ class RoomClient {
         }
 
         i = document.createElement('img');
-        i.className = 'videoAvatarImage center'; // pulsate
+        i.className = 'videoAvatarImage';
         i.id = peer_id + '__img';
 
         p = document.createElement('p');
@@ -5377,7 +5377,7 @@ class RoomClient {
         if (BUTTONS.videoOff.pinVideoButton) this.appendPinButton(vb, pn);
         if (!remotePeer) vb.appendChild(st);
 
-        d.appendChild(i);
+        d.appendChild(this.createCameraOffIdentity(peer_name, i));
         d.appendChild(p);
         d.appendChild(h);
         d.appendChild(pm);
@@ -5418,7 +5418,6 @@ class RoomClient {
         this.popupPeerInfo(p.id, peer_info);
         this.checkPeerInfoStatus(peer_info);
         this.setVideoAvatarImgName(i.id, peer_name, peer_avatar);
-        this.getId(i.id).style.display = 'block';
 
         if (isParticipantsListOpen) getRoomParticipants();
 
@@ -5924,9 +5923,7 @@ class RoomClient {
         if (peer_avatar && this.isValidAvatarURL(peer_avatar)) {
             elem.setAttribute('src', peer_avatar);
         } else if (cfg.useAvatarSvg) {
-            rc.isValidEmail(peer_name)
-                ? elem.setAttribute('src', this.genGravatar(peer_name))
-                : elem.setAttribute('src', this.genAvatarSvg(peer_name, 250));
+            elem.setAttribute('src', RoomClient.getAvatarSvg(peer_name, 250, true));
         } else {
             elem.setAttribute('src', image.avatar);
         }
@@ -5941,45 +5938,75 @@ class RoomClient {
         return emailRegex.test(email);
     }
 
+    static getAvatarInitials(peerName) {
+        const words = String(peerName ?? '').trim().split(/\s+/u).filter(Boolean);
+        const segmenter = new Intl.Segmenter(undefined, { granularity: 'grapheme' });
+        const firstLetter = (word) => [...segmenter.segment(word)]
+            .find(({ segment }) => /[\p{L}\p{N}]/u.test(segment))?.segment || '';
+        const parts = words.map(firstLetter).filter(Boolean);
+        const initials = parts.length > 1 ? parts[0] + parts.at(-1) : parts[0] || '';
+        // Some uppercase mappings expand one character (e.g. ß) into several.
+        return [...segmenter.segment(initials.toUpperCase())].slice(0, 2).map(({ segment }) => segment).join('');
+    }
+
+    static getAvatarSvg(peerName, avatarImgSize, person = false) {
+        const name = String(peerName ?? '');
+        const first = name.codePointAt(0) || 0;
+        const second = [...name][1]?.codePointAt(0) || first;
+        const red = Math.pow(first, 7) % 200;
+        const green = Math.pow(second, 7) % 200;
+        const color = `rgb(${red}, ${green}, ${(red + green) % 200})`;
+        const initials = RoomClient.getAvatarInitials(name);
+        const escaped = initials.replace(/[&<>"']/g, (c) => ({
+            '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;',
+        })[c]);
+        const content = person || !initials
+            ? '<circle cx="50" cy="35" r="16" fill="white"/><path d="M22 83v-8c0-17 12-26 28-26s28 9 28 26v8z" fill="white"/>'
+            : `<text x="50" y="52" text-anchor="middle" dominant-baseline="middle" font-family="sans-serif" font-size="40" fill="white">${escaped}</text>`;
+        const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${avatarImgSize}" height="${avatarImgSize}" viewBox="0 0 100 100"><circle cx="50" cy="50" r="50" fill="${color}"/>${content}</svg>`;
+        return 'data:image/svg+xml,' + encodeURIComponent(svg);
+    }
+
     genAvatarSvg(peerName, avatarImgSize) {
-        const charCodeRed = peerName.charCodeAt(0);
-        const charCodeGreen = peerName.charCodeAt(1) || charCodeRed;
-        const red = Math.pow(charCodeRed, 7) % 200;
-        const green = Math.pow(charCodeGreen, 7) % 200;
-        const blue = (red + green) % 200;
-        const bgColor = `rgb(${red}, ${green}, ${blue})`;
-        const textColor = '#ffffff';
-        const svg = `
-        <svg xmlns="http://www.w3.org/2000/svg"
-        xmlns:xlink="http://www.w3.org/1999/xlink"
-        width="${avatarImgSize}px"
-        height="${avatarImgSize}px"
-        viewBox="0 0 ${avatarImgSize} ${avatarImgSize}"
-        version="1.1">
-            <circle
-                fill="${bgColor}"
-                width="${avatarImgSize}"
-                height="${avatarImgSize}"
-                cx="${avatarImgSize / 2}"
-                cy="${avatarImgSize / 2}"
-                r="${avatarImgSize / 2}"
-            />
-            <text
-                x="50%"
-                y="50%"
-                style="color:${textColor};
-                line-height:1;
-                font-family: -apple-system, BlinkMacSystemFont, Segoe UI, Roboto, Oxygen, Ubuntu, Fira Sans, Droid Sans, Helvetica Neue, sans-serif"
-                alignment-baseline="middle"
-                text-anchor="middle"
-                font-size="${Math.round(avatarImgSize * 0.4)}"
-                font-weight="normal"
-                dy=".1em"
-                dominant-baseline="middle"
-                fill="${textColor}">${peerName.substring(0, 2).toUpperCase()}
-            </text>
-        </svg>`;
-        return 'data:image/svg+xml,' + svg.replace(/#/g, '%23').replace(/"/g, "'").replace(/&/g, '&amp;');
+        return RoomClient.getAvatarSvg(peerName, avatarImgSize);
+    }
+
+    createCameraOffIdentity(peerName, avatar) {
+        const identity = document.createElement('div');
+        identity.className = 'camera-off-identity';
+        avatar.alt = '';
+        const name = document.createElement('button');
+        name.type = 'button';
+        name.className = 'camera-off-name notranslate';
+        name.dir = 'auto';
+        name.textContent = peerName;
+        name.title = peerName;
+        name.addEventListener('click', (event) => {
+            event.stopPropagation();
+            const fullName = document.createElement('div');
+            fullName.id = 'camera-off-full-name';
+            fullName.className = 'camera-off-full-name notranslate';
+            fullName.dir = 'auto';
+            fullName.textContent = peerName;
+            Swal.fire({
+                html: fullName,
+                background: swalBackground,
+                showConfirmButton: false,
+                showCloseButton: true,
+                closeButtonAriaLabel: window.i18n?.t('Close', 'buttons') || 'Close',
+                willOpen: (popup) => popup.setAttribute('aria-labelledby', fullName.id),
+            });
+        });
+        const status = document.createElement('span');
+        status.className = 'camera-off-status';
+        const icon = document.createElement('span');
+        icon.className = 'fas fa-video-slash';
+        icon.setAttribute('aria-hidden', 'true');
+        const label = document.createElement('span');
+        label.textContent = 'Camera is off';
+        status.append(icon, label);
+        identity.append(avatar, name, status);
+        return identity;
     }
 
     setPeerAudio(peer_id, status) {
@@ -6354,7 +6381,12 @@ class RoomClient {
 	updateSettingsVideoPreviewOff(button) {
 		const avatar = this.getId('settingsVideoPreviewAvatar');
 		if (avatar && this.peer_name) avatar.src = this.peer_avatar && this.isValidAvatarURL(this.peer_avatar)
-			? this.peer_avatar : this.genAvatarSvg(this.peer_name, 176);
+			? this.peer_avatar : RoomClient.getAvatarSvg(this.peer_name, 176, true);
+		const name = this.getId('settingsVideoPreviewName');
+		if (name) {
+			name.textContent = this.peer_name || '';
+			name.title = this.peer_name || '';
+		}
 		const start = this.getId('startVideoButton');
 		button.disabled = !start || start.disabled || start.classList.contains('hidden') ||
 			Boolean(this.producerLabel?.has(mediaType.video));

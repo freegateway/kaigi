@@ -2242,6 +2242,11 @@ function updateInitVideoOffAvatar() {
     const hasCamera = !!initVideoSelect && initVideoSelect.options.length > 0;
     const name = (getId('usernameInput')?.value || '').trim();
     const customAvatar = peer_avatar && isValidAvatarURL(peer_avatar) ? peer_avatar : null;
+    const fullName = getId('initVideoOffName');
+    if (fullName) {
+        fullName.textContent = name;
+        fullName.title = name;
+    }
 
     // Already showing the custom avatar: typing the name must not make it flicker
     if (hasCamera && customAvatar && avatar.querySelector('img')?.src === customAvatar) return;
@@ -2251,40 +2256,22 @@ function updateInitVideoOffAvatar() {
 
     avatar.replaceChildren();
     avatar.style.backgroundColor = '';
-    avatar.classList.remove('initials');
 
-    if (!hasCamera || (!name && !customAvatar)) {
-        const icon = document.createElement('i');
-        icon.className = 'fas fa-video-slash';
-        avatar.appendChild(icon);
-        return;
-    }
-
-    if (name) {
-        // Same initials and color as the in-room avatar (RoomClient.genAvatarSvg)
-        const red = Math.pow(name.charCodeAt(0), 7) % 200;
-        const green = Math.pow(name.charCodeAt(1) || name.charCodeAt(0), 7) % 200;
-        const blue = (red + green) % 200;
-        avatar.style.backgroundColor = `rgb(${red}, ${green}, ${blue})`;
-        avatar.classList.add('initials');
-        avatar.textContent = name.substring(0, 2).toUpperCase();
-    } else {
-        const icon = document.createElement('i');
-        icon.className = 'fas fa-video-slash';
-        avatar.appendChild(icon);
-    }
+    const fallback = document.createElement('img');
+    fallback.alt = '';
+    fallback.src = RoomClient.getAvatarSvg(name, 88, true);
+    avatar.appendChild(fallback);
 
     const isPlaceholderVisible = getId('initVideoOff')?.style.display === 'flex';
     if (!isPlaceholderVisible) return;
 
-    // Keep the fallback (initials/icon) until the image loads, and if it fails
+    // Keep the local person silhouette until the custom image loads, and if it fails
     const loadAvatarImage = (src, onError) => {
         const img = new Image();
         img.alt = '';
         img.onload = () => {
             if (avatarToken !== initGravatarToken) return;
             avatar.style.backgroundColor = '';
-            avatar.classList.remove('initials');
             avatar.replaceChildren(img);
         };
         img.onerror = () => {

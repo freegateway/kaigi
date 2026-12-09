@@ -495,7 +495,7 @@ For complete named-instance setup and dedicated PF/IPFW table examples, read
 ## Browser privacy and smaller viewports
 
 RustDesk setup pages and handlers remain excluded, avatars use only validated
-local/embedded images or generated initials, and typing indicators default off.
+local/embedded images or generated person symbols/initials, and typing indicators default off.
 Background manifests are local, reject redirects and permit only packaged paths.
 Multiple local-image uploads handle browser storage failure without hanging.
 Login/meeting selection and their footer stay in normal document flow so the

@@ -38,7 +38,7 @@ describe('settings camera preview', () => {
 		const replacement = { getVideoTracks: () => [f.track] }; f.camera.srcObject = replacement; f.client.syncSettingsVideoPreview();
 		assert.equal(f.video.srcObject, replacement); assert.equal(f.document.querySelectorAll('#settingsVideoPreview').length, 1);
 	});
-	it('shows a local avatar while off and only starts the camera on a deliberate click', () => {
+	it('shows the local full-name placeholder while off and only starts the camera on a deliberate click', () => {
 		const f = fixture(); f.client.localVideoElement = null;
 		f.client.peer_name = 'Example'; f.client.genAvatarSvg = () => 'data:image/svg+xml,local';
 		let clicks = 0;
@@ -46,6 +46,7 @@ describe('settings camera preview', () => {
 		f.client.syncSettingsVideoPreview();
 		const off = f.document.getElementById('settingsVideoPreviewOff');
 		assert.equal(off.hidden, false); assert.equal(clicks, 0);
+		assert.equal(f.document.getElementById('settingsVideoPreviewName').textContent, 'Example');
 		off.click(); assert.equal(clicks, 1);
 		start.disabled = true; off.click(); assert.equal(clicks, 1);
 		assert(f.document.getElementById('settingsVideoPreviewAvatar').src.startsWith('data:'));
