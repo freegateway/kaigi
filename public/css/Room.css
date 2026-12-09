@@ -10,9 +10,10 @@
 
 #settingsVideoPreview[hidden] { display: none; }
 #settingsVideoPreviewVideo { width: 100%; height: 100%; object-fit: contain; }
-#settingsVideoPreviewOff { width: 100%; height: 100%; padding: 0; border: 0; background: transparent; cursor: pointer; }
+#settingsVideoPreviewOff { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; color: #fff; width: 100%; height: 100%; padding: 0; border: 0; background: transparent; cursor: pointer; }
 #settingsVideoPreviewOff[hidden], #settingsVideoPreviewVideo[hidden] { display: none; }
-#settingsVideoPreviewAvatar { height: 80%; max-width: 100%; object-fit: contain; }
+#settingsVideoPreviewAvatar { height: 40%; max-width: 100%; object-fit: contain; }
+#settingsVideoPreviewName { font-size: 14px; max-width: 90%; }
 #settingsVideoPreviewOff:disabled { cursor: default; }
 
 :root {
@@ -625,8 +626,9 @@ body {
     display: flex;
     align-items: center;
     justify-content: center;
-    width: 88px;
-    height: 88px;
+    width: 72px;
+    height: 72px;
+    flex-shrink: 0;
     margin-bottom: var(--space-1);
     color: var(--fg-2);
     font-size: 1.75rem;
@@ -637,11 +639,6 @@ body {
     transition:
         background-color var(--motion-base) ease,
         transform var(--motion-fast) ease;
-}
-
-.init-video-off-avatar.initials {
-    color: #ffffff;
-    font-size: 2rem;
 }
 
 .init-video-off-avatar i {
@@ -9992,3 +9989,5 @@ z-index:
     pointer-events: none;
     transform: translateY(-50%);
 }
+
+.init-video-off .camera-off-name { flex-shrink: 0; font-size: 18px; max-width: 100%; }

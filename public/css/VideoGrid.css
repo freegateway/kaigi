@@ -169,6 +169,63 @@
     transition: box-shadow 0.3s ease;
 }
 
+.camera-off-identity {
+    position: absolute;
+    inset: 12px 12px 32px;
+    z-index: 1;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+    min-width: 0;
+    container-type: size;
+    container-name: camera-identity;
+    pointer-events: none;
+}
+.camera-off-identity .videoAvatarImage {
+    position: static;
+    display: block;
+    width: clamp(28px, min(28cqw, 35cqh), 160px);
+    height: auto;
+    aspect-ratio: 1;
+    flex-shrink: 0;
+}
+.camera-off-name {
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    max-width: 100%;
+    overflow: hidden;
+    overflow-wrap: anywhere;
+    unicode-bidi: plaintext;
+    color: inherit;
+    font-size: clamp(14px, 4cqw, 30px);
+    font-weight: 600;
+    line-height: 1.25;
+    text-align: center;
+}
+.camera-off-identity .camera-off-name {
+    max-width: min(100%, 36ch);
+    color: #fff;
+    pointer-events: auto;
+}
+.camera-off-status {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    font-size: 13px;
+    line-height: 1.25;
+    color: #d8dce4;
+    text-align: center;
+}
+@container camera-identity (max-height: 110px) {
+    .camera-off-identity .videoAvatarImage { display: none; }
+    .camera-off-identity .camera-off-name { font-size: 14px; }
+    .camera-off-identity .camera-off-status { font-size: 12px; }
+}
+
 .audio {
     position: absolute;
     right: 0;
@@ -1433,4 +1490,30 @@ input[type='range'] {
     flex: 0 0 auto;
     color: #fff;
     font-size: clamp(0.9rem, 1vw, 1.05rem);
+}
+
+button.camera-off-name {
+    padding: 0;
+    border: 0;
+    border-radius: 4px;
+    background: none;
+    font-family: inherit;
+    cursor: pointer;
+}
+button.camera-off-name:focus-visible {
+    outline: 3px solid #6991fa;
+    outline-offset: 4px;
+}
+.camera-off-full-name {
+    color: #fff;
+    overflow-wrap: anywhere;
+    white-space: pre-wrap;
+    max-height: 70vh;
+    overflow: auto;
+}
+@container camera-identity (max-height: 70px) {
+    .camera-off-identity .camera-off-status { display: none; }
+}
+@container camera-identity (max-height: 40px) {
+    .camera-off-identity .camera-off-name { -webkit-line-clamp: 1; }
 }

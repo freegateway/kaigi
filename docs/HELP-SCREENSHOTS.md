@@ -40,3 +40,11 @@ Encoding happens during asset preparation; serving help needs no image library.
 
 The separate administrator workstation screenshot generator remains deferred.
 No browser dependency or generation is added to Kaigi startup.
+
+## Camera-off identity refresh — 0.8.27
+
+Regenerated preparation, meeting-toolbar and chat captures in all three guide
+languages to show the full-name camera-off placeholder and compact initials.
+The other eight captures per language are unchanged. Keep the same fictional
+identities, local artwork and capture-only media doubles described above.
+All nine replacements use lossless WebP, verified against the captured PNG pixels.
