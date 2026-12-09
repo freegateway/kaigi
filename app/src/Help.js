@@ -127,7 +127,7 @@ function renderHelp(input = {}, requested) {
     const screenshots = require('./templates/HelpScreenshots.json');
     const screenshot = (name, alt) => {
         const { width, height } = screenshots[imageLanguage][name];
-        const source = `/images/help/${imageLanguage}/${name}.png`;
+        const source = `/images/help/${imageLanguage}/${name}.webp`;
         return `<figure class="help-screenshot"><a href="${source}" target="_blank" rel="noopener"><img src="${source}" alt="${escape(alt)}" width="${width}" height="${height}" loading="lazy" decoding="async" /></a><figcaption>${escape(copy.SCREENSHOT)}</figcaption></figure>`;
     };
     const topicImages = {

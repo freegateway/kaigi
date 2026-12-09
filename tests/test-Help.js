@@ -307,7 +307,7 @@ describe('public help guide and local screenshots', () => {
         const screenshots = [...document.querySelectorAll('.help-screenshot img')];
         assert.equal(screenshots.length, 11);
         for (const image of screenshots) {
-            assert.match(image.getAttribute('src'), /^\/images\/help\/ja\/[a-z]+\.png$/);
+            assert.match(image.getAttribute('src'), /^\/images\/help\/ja\/[a-z]+\.webp$/);
             assert(image.alt.length > 0);
             assert(Number(image.width) > 0 && Number(image.height) > 0);
             assert.equal(image.parentElement.getAttribute('href'), image.getAttribute('src'));
@@ -323,7 +323,7 @@ describe('public help guide and local screenshots', () => {
         dom.window.close();
     });
 
-    it('packages valid localized PNGs with matching intrinsic sizes and English fallback', () => {
+    it('packages valid localized lossless WebP images with matching intrinsic sizes and English fallback', () => {
         const manifest = require('../app/src/templates/HelpScreenshots.json');
         for (const locale of ['en', 'en-CA', 'ja', 'fr-CA', 'de']) {
             const document = new JSDOM(help.renderHelp({}, locale)).window.document;
@@ -332,10 +332,15 @@ describe('public help guide and local screenshots', () => {
                 const src = image.getAttribute('src');
                 assert(src.startsWith(`/images/help/${folder}/`));
                 const bytes = fs.readFileSync(path.join(root, 'public', src));
-                assert.equal(bytes.subarray(0, 8).toString('hex'), '89504e470d0a1a0a');
-                assert.equal(bytes.readUInt32BE(16), image.width);
-                assert.equal(bytes.readUInt32BE(20), image.height);
-                assert.deepEqual(manifest[folder][path.basename(src, '.png')], { width: image.width, height: image.height });
+                assert.equal(bytes.toString('ascii', 0, 4), 'RIFF');
+                assert.equal(bytes.readUInt32LE(4) + 8, bytes.length);
+                assert.equal(bytes.toString('ascii', 8, 16), 'WEBPVP8L');
+                assert.equal(bytes[20], 0x2f);
+                const dimensions = bytes.readUInt32LE(21);
+                assert.equal((dimensions & 0x3fff) + 1, image.width);
+                assert.equal(((dimensions >>> 14) & 0x3fff) + 1, image.height);
+                assert.equal(fs.existsSync(path.join(root, 'public', src.replace(/\.webp$/, '.png'))), false);
+                assert.deepEqual(manifest[folder][path.basename(src, '.webp')], { width: image.width, height: image.height });
             }
         }
     });

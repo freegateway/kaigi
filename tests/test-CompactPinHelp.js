@@ -128,7 +128,7 @@ describe('pin action labels and short-viewport help', () => {
             assert.equal(topic.querySelectorAll('p').length,
                 require('../app/src/templates/HelpTopics.json')[locale === 'en-CA' ? 'en' : locale].sections
                     .find((section) => section.id === 'help-video-layout').paragraphs.length);
-            assert(topic.querySelector('img[src$="/layout.png"][alt]'));
+            assert(topic.querySelector('img[src$="/layout.webp"][alt]'));
             assert(topic.querySelector('a[target="_blank"]'));
             assert.equal(topic.querySelector('.help-mini-tiles'), null);
             assert(document.querySelector('.help-sidebar a[href="#help-video-layout"]'));
