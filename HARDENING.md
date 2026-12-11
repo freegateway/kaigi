@@ -528,3 +528,15 @@ sanitization. Per-socket action buckets and coalesced room broadcasts bound
 repeated actions and fan-out; requested snapshots are private to the requester.
 Rejecting a poll creation preserves the browser draft. Logs contain fixed
 rejection reasons and counts, without poll questions, options or voters.
+
+## WebSocket fragment and email-link maintenance
+
+All retained WebSocket consumers resolve to ws 8.23.2. Unfinished fragments must
+not pin oversized backing buffers, and input after a parser error is discarded.
+These library protections supplement authentication, deadlines and payload limits;
+application-event exception containment is not a substitute for transport fixes.
+
+Join-notification emails use the configured public site origin, not a payload host.
+Meeting names appear separately as escaped text, never in generated navigation
+URLs. Dynamic participant and device text is also HTML-escaped. Email receipt
+confers no meeting authorization and does not bypass login or exact grants.

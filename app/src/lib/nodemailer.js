@@ -135,20 +135,17 @@ function sendEmail(subject, body, emailSendTo = false) {
 
 function getJoinRoomSubject(data) {
     const { room_id } = data;
-    return `${APP_NAME} - New user Join to Room ${room_id}`;
+    return `${APP_NAME} - New user joined meeting ${room_id}`;
 }
 function getJoinRoomBody(data) {
-    const { peer_name, room_id, domain, os, browser } = data;
+    const { peer_name, room_id, os, browser } = data;
 
     const currentDataTime = getCurrentDataTime();
 
-    const localDomains = ['localhost', '127.0.0.1'];
-
-    const currentDomain = localDomains.some((localDomain) => domain.includes(localDomain))
-        ? `${domain}:${config.server.listen.port}`
-        : domain;
-
-    const room_join = `https://${currentDomain}/join/`;
+    // Use the configured public origin, never a participant-supplied host or a
+    // meeting-name URL. Invitations still require login and exact meeting grants.
+    const siteUrl = `${new URL(config.server.hostUrl).origin}/`;
+    const escape = (value) => he.encode(String(value ?? ''));
 
     return `
         <h1>New user join</h1>
@@ -170,19 +167,23 @@ function getJoinRoomBody(data) {
         <table>
             <tr>
                 <td>User</td>
-                <td>${peer_name}</td>
+                <td>${escape(peer_name)}</td>
             </tr>
             <tr>
                 <td>Os</td>
-                <td>${os}</td>
+                <td>${escape(os)}</td>
             </tr>
             <tr>
                 <td>Browser</td>
-                <td>${browser}</td>
+                <td>${escape(browser)}</td>
             </tr>
             <tr>
-                <td>Room</td>
-                <td>${room_join}${room_id}</td>
+                <td>Meeting</td>
+                <td>${escape(room_id)}</td>
+            </tr>
+            <tr>
+                <td>Site</td>
+                <td><a href="${escape(siteUrl)}">${escape(siteUrl)}</a></td>
             </tr>
             <tr>
                 <td>Date, Time</td>

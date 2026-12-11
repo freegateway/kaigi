@@ -417,3 +417,12 @@ the instances. The browser client is packaged locally at version 3.27.0.
 Polls now have server-enforced storage, field and action-rate limits; participant
 help explains those bounds and retry behavior. No new instance settings are
 required. Camera-off relays no longer accept client-supplied identity metadata.
+
+## Upgrading to Kaigi 0.8.28
+
+Restart each configured instance after installation to load the patched WebSocket
+library. All retained ws consumers use 8.23.2; the update addresses remote memory
+exhaustion and parser-error process termination. Authentication, meeting grants,
+connection deadlines, native mediasoup and instance settings are unchanged.
+Join-notification emails now show the configured public site URL and the meeting
+name separately; recipients still log in and select an authorized meeting.

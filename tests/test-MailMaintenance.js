@@ -47,16 +47,26 @@ describe('retained SMTP mail maintenance', () => {
                 } }) },
                 '../config': { integrations: { email: { notify: true, host: '127.0.0.1', port: server.address().port,
                     username: 'fixture', password: 'fixture-secret', from: 'fixture@example.test' } },
-                    ui: { brand: { app: { name: '会議 — Réunion' } } }, server: { listen: { port: 3000 } } },
+                    ui: { brand: { app: { name: '会議 — Réunion' } } }, server: { hostUrl: 'https://conference.example.test:8443/', listen: { port: 3000 } } },
                 '../Logger': class { debug() {} info() {} error() {} },
             });
-            assert.equal(wrapper.sendEmailNotifications('join', { room_id: 'approved', peer_name: '山田 — François',
-                domain: 'conference.example.test', os: 'test', browser: 'test' }, { mode: { email: 'recipient@example.test' } }), true);
+            assert.equal(wrapper.sendEmailNotifications('join', { room_id: '会議 #3?x&y/<img src=x onerror=bad>', peer_name: '山田 — François',
+                domain: 'attacker.example.test', os: 'test', browser: 'test' }, { mode: { email: 'recipient@example.test' } }), true);
         });
         const info = await done;
         assert.deepEqual(info.accepted, ['recipient@example.test']);
         assert.match(sent.subject, /会議 — Réunion/);
-        assert.match(sent.html, /山田 — François/);
+        const { JSDOM } = require('jsdom');
+        const dom = new JSDOM(sent.html);
+        try {
+            const links = [...dom.window.document.querySelectorAll('a')];
+            assert.deepEqual(links.map(link => link.href), ['https://conference.example.test:8443/']);
+            assert(dom.window.document.body.textContent.includes('山田 — François'));
+            assert(dom.window.document.body.textContent.includes('会議 #3?x&y/<img src=x onerror=bad>'));
+            assert.equal(dom.window.document.querySelector('img'), null);
+            assert(!sent.html.includes('attacker.example.test'));
+            assert(!sent.html.includes('/join/'));
+        } finally { dom.window.close(); }
         assert.match(messages[0], /Content-Type: text\/html; charset=utf-8/i);
         assert.match(messages[0], /Subject: =\?UTF-8\?/i);
     });
@@ -69,6 +79,36 @@ describe('retained SMTP mail maintenance', () => {
         rejected = false;
         assert.deepEqual((await transport.sendMail(message)).accepted, ['recipient@example.test']);
         transport.close();
+    });
+    it('preserves the SMTP refusal when a pipelined connection closes before DATA', async () => {
+        server.removeAllListeners('connection');
+        server.on('connection', socket => {
+            sockets.add(socket); socket.on('close', () => sockets.delete(socket));
+            socket.write('220 localhost pipeline fixture\r\n');
+            let buffer = '';
+            socket.on('data', chunk => {
+                buffer += chunk.toString();
+                let end;
+                while ((end = buffer.indexOf('\r\n')) >= 0) {
+                    const line = buffer.slice(0, end); buffer = buffer.slice(end + 2);
+                    if (/^EHLO/.test(line)) socket.write('250-localhost\r\n250-PIPELINING\r\n250 AUTH PLAIN\r\n');
+                    else if (/^AUTH/.test(line)) socket.write('235 authenticated\r\n');
+                    else if (/^MAIL FROM/.test(line)) socket.write('250 sender accepted\r\n');
+                    else if (/^RCPT TO/.test(line)) socket.write('550 recipient refused\r\n');
+                    else if (/^DATA/.test(line)) socket.end();
+                }
+            });
+        });
+        const transport = nodemailer.createTransport(options());
+        try {
+            await assert.rejects(transport.sendMail({ from: 'fixture@example.test', to: 'refused@example.test',
+                subject: 'fixture', text: 'test' }), error => {
+                assert.equal(error.code, 'EENVELOPE');
+                assert.equal(error.responseCode, 550);
+                assert.deepEqual(error.rejected, ['refused@example.test']);
+                return true;
+            });
+        } finally { transport.close(); }
     });
     it('rejects malformed asynchronous message construction without terminating Node', async () => {
         const program = `const mail=require('nodemailer');const t=mail.createTransport({streamTransport:true,buffer:true});
