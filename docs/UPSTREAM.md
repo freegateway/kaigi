@@ -1239,3 +1239,52 @@ history and upstream feature comparisons out of the participant guide.
 
 This is a documentation release; application behavior and dependency versions
 are unchanged. No new upstream intake or watch-item implementation.
+
+## 2026-12-11 — WebSocket security and focused maintenance
+
+Kaigi 0.8.28 reviews all four upstream commits after
+`dff53efa3eee60848cfbda3138819f03a63de8cf` through
+`fd8289894d1387e47903697925de0b7223225f7a`.
+
+Select the dependency changes in `4d158f3d88689260427eb3f71e3021df5b3ced92`:
+update the all-consumer ws override from 8.23.1 to 8.23.2 for retained-fragment
+backing-buffer memory exhaustion (GHSA-rx28-c24h-x234) and parsing after an error
+causing an uncaught TypeError (GHSA-w7p6-25gg-jppr). Message-size limits and disabled
+compression do not replace the update. Keep Engine.IO/Socket.IO authentication,
+revocation, deadlines, auto-Pong limits and disconnect cleanup unchanged.
+Regression tests bound the actual retained backing buffers and isolate parser
+failure in a child process; they do not claim a deployed Kaigi exploit.
+
+Update express-rate-limit 8.7.4 to 8.7.6, including 8.7.5's inherited-option
+prototype-pollution defense, independent concurrent MemoryStore results and
+IPv4-translated address handling. Use its named export. No new Kaigi pollution
+primitive or changed limiter/trusted-proxy policy is claimed. Update qs 6.17.1
+to 6.17.2 for parsing correctness and duplicate-key processing improvements.
+Update Nodemailer 10.6.4 to 10.6.6 for SMTP refusal reporting and fetch/cookie
+maintenance; no remote attachment fetch or scheduling feature is enabled.
+Only these four dependency entries change in the lockfile, besides root version.
+
+Adapt the same upstream commit's wheel guard in both video zoom modes. Horizontal
+and predominantly horizontal gestures retain native scrolling; vertical scrolling
+still zooms locally, preserving privacy mode and local-tile reset behavior.
+Update the participant guide in English/en-CA, Japanese and Canadian French.
+
+Review `63a8080f7406d81ce679a872e640b284e2fe8f15` and its tests in
+`dd7bfe9196e791e548c232f61405e2a866630564`: do not import meeting-name or token
+join URLs into Kaigi's opaque navigation. Correct the retained join-email helper
+instead: use the configured public site origin, show the meeting name separately,
+and HTML-escape dynamic participant/device/meeting text. Ignore the payload host
+for link construction; retain authentication and exact grants for entry.
+
+Defer the independent SHOW_SNOW switch from `fd828989` and exclude its unavailable
+Customize Room page, Google Translate and CDN additions. Keep Helmet 9, Chokidar 6,
+jsdom 31.1.0 and js-yaml 5.6.0 outside this focused update. Exclude absent SDP,
+cloud/AI/telemetry packages and branding/version synchronization. Native mediasoup
+3.34.1 and mediasoup-client 3.27.0 are unchanged. Existing watch items remain deferred.
+
+Sources:
+https://github.com/miroslavpejic85/mirotalksfu/compare/dff53efa3eee60848cfbda3138819f03a63de8cf...fd8289894d1387e47903697925de0b7223225f7a
+https://github.com/websockets/ws/releases/tag/8.23.2
+https://express-rate-limit.mintlify.app/reference/changelog
+https://github.com/ljharb/qs/blob/v6.17.2/CHANGELOG.md
+https://github.com/nodemailer/nodemailer/blob/v10.6.6/CHANGELOG.md

@@ -7051,12 +7051,14 @@ class RoomClient {
         const MAX_ZOOM = 15;
         const MIN_ZOOM = 1;
 
+        const isHorizontalWheel = (event) => event.deltaY === 0 || Math.abs(event.deltaX) > Math.abs(event.deltaY);
+
         if (this.isZoomCenterMode) {
             if (videoPlayer) {
                 videoPlayer.addEventListener('wheel', (e) => {
+                    if (isHorizontalWheel(e)) return;
                     e.preventDefault();
-                    let delta = e.wheelDelta ? e.wheelDelta : -e.deltaY;
-                    delta > 0 ? (zoom *= 1.2) : (zoom /= 1.2);
+                    e.deltaY < 0 ? (zoom *= 1.2) : (zoom /= 1.2);
                     if (zoom < 1) zoom = 1;
                     videoPlayer.style.scale = zoom;
                 });
@@ -7064,6 +7066,7 @@ class RoomClient {
         } else {
             if (videoPlayer && videoWrap) {
                 videoPlayer.addEventListener('wheel', (e) => {
+                    if (isHorizontalWheel(e)) return;
                     e.preventDefault();
                     if (isVideoPrivacyActive) return;
                     const rect = videoWrap.getBoundingClientRect();

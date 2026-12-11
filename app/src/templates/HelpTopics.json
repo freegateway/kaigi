@@ -50,7 +50,8 @@
                     "On a computer, “[[VIEW_LABEL]]” offers “[[GRID_LABEL]]” and speaker arrangements such as “[[SPEAKER_LABEL]]”. In settings, Layout also offers participant view and pin position. On mobile, use Settings → Layout → Participant view for Grid, Speaker top, Speaker bottom or Speaker 1:1. A speaker layout needs an available participant video.",
                     "“[[HIDE_SELF_LABEL]]” hides your own tile locally without stopping your camera. Focus makes one tile the focus of your view. Hide from grid hides another person’s tile only for you; restore it from the participants list’s hidden-participant controls. None of these actions removes anyone from the meeting.",
                     "Mirror flips a tile locally. Layout’s aspect ratio and image-fit choices change tile shape and whether an image is cropped or shown in full. Fullscreen enlarges the page or selected video; leave fullscreen with the browser’s exit action. A snapshot saves an image to your device when available.",
-                    "“[[PIP_LABEL]]” opens one video in a floating browser window when supported. Document PiP opens a floating meeting-video view. Close the floating window to dismiss it. The Video Privacy option gives your camera a circular presentation; it does not stop camera transmission or guarantee that the surrounding image cannot be captured. Turn the camera off when you need to stop sending video."
+                    "“[[PIP_LABEL]]” opens one video in a floating browser window when supported. Document PiP opens a floating meeting-video view. Close the floating window to dismiss it. The Video Privacy option gives your camera a circular presentation; it does not stop camera transmission or guarantee that the surrounding image cannot be captured. Turn the camera off when you need to stop sending video.",
+                    "On a computer, scroll vertically over a video to zoom its image. Horizontal scrolling does not zoom. This changes only your view."
                 ]
             },
             {
@@ -250,7 +251,8 @@
                     "パソコンの「[[VIEW_LABEL]]」では「[[GRID_LABEL]]」や「[[SPEAKER_LABEL]]」などを選べます。設定のレイアウトにも参加者の配置とピン留め位置があります。モバイルでは、設定 → レイアウト → 参加者の表示から、グリッド・発言者を上・発言者を下・発言者1対1を選べます。発言者用の配置には、表示できる参加者の映像が必要です。",
                     "「[[HIDE_SELF_LABEL]]」は自分の映像を自分の画面から隠すだけで、カメラの送信は止まりません。フォーカスは一つの映像を中心に表示します。グリッドから隠す操作は、相手の映像を自分の画面でだけ隠します。参加者一覧の非表示の参加者の操作から戻せます。いずれも参加者を会議から退出させる操作ではありません。",
                     "左右反転は自分の画面で映像を反転します。レイアウトの縦横比と画像の表示方法で、枠の形や、映像を切り抜くか全体を収めるかを変えられます。全画面表示はページや選んだ映像を拡大します。戻るときはブラウザーの全画面終了操作を使ってください。スナップショットは、利用可能な場合に画像を端末へ保存します。",
-                    "「[[PIP_LABEL]]」は対応するブラウザーで一つの映像を独立した小窓に表示します。Document PiPは会議の映像を小窓に表示する機能です。小窓を閉じると終了します。映像プライバシーは自分のカメラ映像を円形に表示する機能で、映像の送信を止めたり、周囲の映像が記録されないことを保証したりするものではありません。送信を止める必要がある場合はカメラをオフにしてください。"
+                    "「[[PIP_LABEL]]」は対応するブラウザーで一つの映像を独立した小窓に表示します。Document PiPは会議の映像を小窓に表示する機能です。小窓を閉じると終了します。映像プライバシーは自分のカメラ映像を円形に表示する機能で、映像の送信を止めたり、周囲の映像が記録されないことを保証したりするものではありません。送信を止める必要がある場合はカメラをオフにしてください。",
+                    "パソコンでは、映像の上で縦方向にスクロールすると映像を拡大・縮小できます。横方向のスクロールでは拡大・縮小しません。変更されるのは自分の表示だけです。"
                 ]
             },
             {
@@ -450,7 +452,8 @@
                     "Sur ordinateur, « [[VIEW_LABEL]] » offre « [[GRID_LABEL]] » et des dispositions comme « [[SPEAKER_LABEL]] ». La section Disposition des paramètres offre aussi la vue des participants et la position épinglée. Sur mobile, utilisez Paramètres → Disposition → Vue des participants pour Grille, Intervenant en haut, Intervenant en bas ou Intervenant 1:1. Une disposition d’intervenant nécessite une vidéo disponible.",
                     "« [[HIDE_SELF_LABEL]] » masque votre vignette localement sans arrêter la caméra. La mise au point privilégie une vignette dans votre affichage. Masquer dans la grille cache la vignette d’une autre personne pour vous seulement; rétablissez-la avec les options des participants masqués dans la liste. Ces actions ne retirent personne de la réunion.",
                     "L’effet miroir inverse une vignette localement. Le format et l’ajustement d’image dans Disposition changent la forme des vignettes et le recadrage ou l’affichage complet. Le plein écran agrandit la page ou une vidéo; quittez-le avec l’action du navigateur. Une capture enregistre une image sur votre appareil si cette fonction est offerte.",
-                    "« [[PIP_LABEL]] » ouvre une vidéo dans une fenêtre flottante si le navigateur le permet. Document PiP ouvre une vue flottante des vidéos de réunion. Fermez la fenêtre pour la quitter. L’option Confidentialité vidéo présente votre caméra dans un cercle; elle n’arrête pas la transmission et ne garantit pas que l’image autour ne puisse être capturée. Désactivez la caméra pour cesser d’envoyer la vidéo."
+                    "« [[PIP_LABEL]] » ouvre une vidéo dans une fenêtre flottante si le navigateur le permet. Document PiP ouvre une vue flottante des vidéos de réunion. Fermez la fenêtre pour la quitter. L’option Confidentialité vidéo présente votre caméra dans un cercle; elle n’arrête pas la transmission et ne garantit pas que l’image autour ne puisse être capturée. Désactivez la caméra pour cesser d’envoyer la vidéo.",
+                    "Sur un ordinateur, faites défiler verticalement sur une vidéo pour agrandir ou réduire son image. Le défilement horizontal ne modifie pas le zoom. Seul votre affichage change."
                 ]
             },
             {
