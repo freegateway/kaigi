@@ -250,6 +250,9 @@ class RoomClient {
         this.isDesktopDevice = peer_info.is_desktop_device;
         this.isMobileDevice = peer_info.is_mobile_device;
         this.isMobileSafari = this.isMobileDevice && peer_info.browser_name.toLowerCase().includes('safari');
+        // All iOS browsers use the OS audio session, including iPad desktop mode.
+        this.isIOSDevice = peer_info.os_name === 'iOS' || !!peer_info.is_ipad_pro_device;
+        this.isMicReleasedOnMute = false;
 
         this.pendingSinkId = null; // store desired sink id until next user gesture
 
@@ -2641,7 +2644,7 @@ class RoomClient {
                 await this.pauseAudioProducer();
             }
         } else {
-            if (isEnumerateAudioDevices && !audioProducerExist) {
+            if (isEnumerateAudioDevices && !audioProducerExist && !this.shouldReleaseMicOnMute()) {
                 const audioStarted = !!(await this.produce(mediaType.audio, microphoneSelect.value));
                 if (audioStarted) {
                     console.log('09 ----> START AUDIO MEDIA');
@@ -2694,11 +2697,25 @@ class RoomClient {
         console.log('[startLocalMedia] - PRODUCER LABEL', this.producerLabel);
     }
 
+    shouldReleaseMicOnMute() {
+        return this.isIOSDevice && !isPushToTalkActive;
+    }
+
+    async muteMicrophone() {
+        if (this.producerExist(mediaType.audio) && !this.shouldReleaseMicOnMute()) {
+            return this.pauseProducer(mediaType.audio);
+        }
+        // closeProducer also cancels acquisition/processing that is still in flight.
+        if (this.producerExist(mediaType.audio)) this.isMicReleasedOnMute = true;
+        this.closeProducer(mediaType.audio, 'microphoneMuted');
+        this.resumeInterruptedAudio();
+    }
+
     async pauseAudioProducer() {
         setColor(startAudioButton, 'red');
         this.setIsAudio(this.peer_id, false);
         if (BUTTONS.main.startAudioButton) this.event(_EVENTS.stopAudio);
-        await this.pauseProducer(mediaType.audio);
+        await this.muteMicrophone();
         console.log('09 ----> PAUSE AUDIO MEDIA');
         this.updatePeerInfo(this.peer_name, this.peer_id, 'audio', false);
     }
@@ -2800,6 +2817,8 @@ class RoomClient {
                     return;
                 }
             }
+
+            if (audio) microphoneStream.getAudioTracks().forEach((track) => this.guardSpeechMicrophone(track));
 
             if (audio && !recovery && BUTTONS.settings.customNoiseSuppression) {
                 /*
@@ -2980,7 +2999,8 @@ class RoomClient {
                     break;
             }
 
-            this.sound('joined');
+            if (!audio || !this.isMicReleasedOnMute) this.sound('joined');
+            if (audio) this.isMicReleasedOnMute = false;
             return producer;
         } catch (err) {
             if (audio) {
@@ -4339,6 +4359,9 @@ class RoomClient {
         if (type === mediaType.audio) {
             this.microphoneRequest++;
             this.disableRNNoiseSuppression();
+            stopMicrophoneProcessing();
+            this.localAudioStream?.getAudioTracks().forEach((track) => track.stop());
+            this.localAudioStream = null;
         }
         if (!this.producerLabel.has(type)) {
             return console.warn('There is no producer for this type ' + type);
@@ -4417,7 +4440,7 @@ class RoomClient {
             default:
                 break;
         }
-        this.sound('left');
+        if (event !== 'microphoneMuted') this.sound('left');
     }
 
     async produceScreenAudio(stream) {
@@ -4828,6 +4851,7 @@ class RoomClient {
             rtpParameters,
             codecOptions,
             streamId,
+            appData: { mediaType: type },
         });
 
         const stream = new MediaStream();
@@ -5173,7 +5197,8 @@ class RoomClient {
     }
 
     removeConsumer(consumer_id, consumer_kind) {
-        if (!this.consumers.get(consumer_id)) return;
+        const consumer = this.consumers.get(consumer_id);
+        if (!consumer) return;
 
         console.log('Remove consumer', { consumer_id: consumer_id, consumer_kind: consumer_kind });
 
@@ -5255,7 +5280,8 @@ class RoomClient {
             if (cId === consumer_id) this.consumersProducer.delete(pId);
         });
         this.resumedConsumers.delete(consumer_id);
-        this.sound('left');
+        // Microphone capture may be released/recreated on each iOS mute.
+        if (consumer.appData?.mediaType !== mediaType.audio) this.sound('left');
     }
 
     // ####################################################
@@ -6758,18 +6784,18 @@ class RoomClient {
     }
 
     goInFullscreen(element) {
-        if (element.requestFullscreen) element.requestFullscreen();
-        else if (element.mozRequestFullScreen) element.mozRequestFullScreen();
-        else if (element.webkitRequestFullscreen) element.webkitRequestFullscreen();
-        else if (element.msRequestFullscreen) element.msRequestFullscreen();
+        if (element.requestFullscreen) return element.requestFullscreen();
+        else if (element.mozRequestFullScreen) return element.mozRequestFullScreen();
+        else if (element.webkitRequestFullscreen) return element.webkitRequestFullscreen();
+        else if (element.msRequestFullscreen) return element.msRequestFullscreen();
         else this.userLog('warning', 'Full screen mode not supported by this browser on this device', 'top-end');
     }
 
     goOutFullscreen(element) {
-        if (element.exitFullscreen) element.exitFullscreen();
-        else if (element.mozCancelFullScreen) element.mozCancelFullScreen();
-        else if (element.webkitExitFullscreen) element.webkitExitFullscreen();
-        else if (element.msExitFullscreen) element.msExitFullscreen();
+        if (element.exitFullscreen) return element.exitFullscreen();
+        else if (element.mozCancelFullScreen) return element.mozCancelFullScreen();
+        else if (element.webkitExitFullscreen) return element.webkitExitFullscreen();
+        else if (element.msExitFullscreen) return element.msExitFullscreen();
     }
 
     handleFS(elemId, fsId) {
@@ -11728,6 +11754,8 @@ class RoomClient {
         vb.setAttribute('id', '__videoBar');
         vb.className = 'videoMenuBarShare fadein';
         e = this.createButton('__videoExit', 'fas fa-times');
+        e.type = 'button';
+        e.setAttribute('aria-label', window.i18n?.t('Close video player', 'buttons') || 'Close video player');
         pn = this.createButton('__pinUnpin', html.pin);
         fsBtn = this.createButton('__videoFS', html.fullScreen);
 
@@ -11797,70 +11825,7 @@ class RoomClient {
         d.appendChild(vb);
         this.videoMediaContainer.appendChild(d);
 
-        fsBtn.addEventListener('click', () => {
-            // Try to use the Fullscreen API
-            if (
-                video.requestFullscreen ||
-                video.webkitRequestFullscreen ||
-                video.mozRequestFullScreen ||
-                video.msRequestFullscreen
-            ) {
-                this.isFullScreen() ? this.goOutFullscreen(video) : this.goInFullscreen(video);
-            } else {
-                elemDisplay('__videoFS', false);
-
-                // Maximize video with CSS
-                video.style.position = 'fixed';
-                video.style.top = 0;
-                video.style.left = 0;
-                video.style.width = '100vw';
-                video.style.height = '100vh';
-                video.style.zIndex = 9999;
-
-                // Add a close/maximize button for fallback
-                let isMaximized = true;
-                const closeBtn = document.createElement('button');
-                closeBtn.innerText = isMaximized ? 'Minimize' : 'Maximize';
-                closeBtn.style.position = 'absolute';
-                closeBtn.style.top = '1px';
-                closeBtn.style.left = '1px';
-                closeBtn.style.zIndex = 10000;
-                closeBtn.style.background = 'rgba(0,0,0,0.5)';
-                closeBtn.style.color = '#fff';
-                closeBtn.style.border = 'none';
-                closeBtn.style.padding = '8px 12px';
-                closeBtn.style.borderRadius = '4px';
-                closeBtn.style.cursor = 'pointer';
-
-                closeBtn.onclick = () => {
-                    if (isMaximized) {
-                        video.style.position = '';
-                        video.style.top = '';
-                        video.style.left = '';
-                        video.style.width = '';
-                        video.style.height = '';
-                        video.style.zIndex = '';
-                        closeBtn.innerText = 'Maximize';
-                        isMaximized = false;
-                    } else {
-                        video.style.position = 'fixed';
-                        video.style.top = 0;
-                        video.style.left = 0;
-                        video.style.width = '100vw';
-                        video.style.height = '100vh';
-                        video.style.zIndex = 9999;
-                        closeBtn.innerText = 'Minimize';
-                        isMaximized = true;
-                    }
-                };
-
-                // Ensure only one button is added
-                if (!video.parentNode.querySelector('.mobile-video-close-btn')) {
-                    closeBtn.classList.add('mobile-video-close-btn');
-                    video.parentNode.appendChild(closeBtn);
-                }
-            }
-        });
+        if (!audioShare) this.bindSharedMediaFullscreen(d, video, fsBtn);
 
         const exitVideoBtn = this.getId(e.id);
         exitVideoBtn.addEventListener('click', (e) => {
@@ -11882,6 +11847,84 @@ class RoomClient {
         handleAspectRatio();
         console.log('[openVideo] Video-element-count', this.videoMediaContainer.childElementCount);
         this.sound('joined');
+    }
+
+    toggleShareMediaMaximize(tile, button, maximize) {
+        // Only the owning tile changes its host; stale requests cannot lower a new player.
+        if (maximize && (!tile.isConnected || this.getId('__shareVideo') !== tile)) return;
+        tile.classList.toggle('share-media-maximized', maximize);
+        tile.parentElement?.classList.toggle('share-media-maximized-host', maximize);
+        const icon = button?.querySelector('i') || button;
+        if (icon) icon.className = maximize ? html.fullScreenOn : html.fullScreen;
+        button?.setAttribute('aria-pressed', String(maximize));
+    }
+
+    bindSharedMediaFullscreen(tile, video, button) {
+        let generation = 0, timer;
+        const current = () => tile.isConnected && this.getId('__shareVideo') === tile;
+        const nativeElement = () => document.fullscreenElement || document.webkitFullscreenElement ||
+            document.mozFullScreenElement || document.msFullscreenElement;
+        const native = () => nativeElement() === tile || nativeElement() === video;
+        const cancel = () => { generation++; clearTimeout(timer); timer = null; };
+        const sync = () => {
+            if (!current()) return;
+            if (native()) {
+                cancel();
+                this.toggleShareMediaMaximize(tile, button, false);
+                const icon = button.querySelector('i') || button;
+                icon.className = html.fullScreenOn;
+                button.setAttribute('aria-pressed', 'true');
+            } else if (!tile.classList.contains('share-media-maximized')) {
+                this.toggleShareMediaMaximize(tile, button, false);
+            }
+        };
+        const escape = (event) => {
+            if (event.key === 'Escape' && tile.classList.contains('share-media-maximized')) {
+                cancel();
+                this.toggleShareMediaMaximize(tile, button, false);
+                button.focus();
+            }
+        };
+        button.type = 'button';
+        button.setAttribute('aria-label', window.i18n?.t('Full screen', 'buttons') || 'Full screen');
+        button.setAttribute('aria-pressed', 'false');
+        button.addEventListener('click', () => {
+            cancel();
+            if (!current()) return;
+            if (tile.classList.contains('share-media-maximized')) {
+                return this.toggleShareMediaMaximize(tile, button, false);
+            }
+            if (native()) {
+                try { Promise.resolve(this.goOutFullscreen(document)).catch(() => {}); } catch (_) { /* retryable */ }
+                return;
+            }
+            const request = generation;
+            const maximize = () => {
+                if (request !== generation || !current() || native()) return;
+                clearTimeout(timer);
+                this.toggleShareMediaMaximize(tile, button, true);
+            };
+            if (!(tile.requestFullscreen || tile.webkitRequestFullscreen ||
+                tile.mozRequestFullScreen || tile.msRequestFullscreen)) return maximize();
+            timer = setTimeout(maximize, 500);
+            try {
+                // Maximize the whole tile so its restore/close controls remain available.
+                const result = this.goInFullscreen(tile);
+                if (result?.then) Promise.resolve(result).then(sync, maximize);
+            } catch (_) { maximize(); }
+        });
+        for (const event of ['fullscreenchange', 'webkitfullscreenchange', 'mozfullscreenchange', 'MSFullscreenChange']) {
+            document.addEventListener(event, sync);
+        }
+        document.addEventListener('keydown', escape);
+        tile.cleanupSharedMediaFullscreen = () => {
+            cancel();
+            for (const event of ['fullscreenchange', 'webkitfullscreenchange', 'mozfullscreenchange', 'MSFullscreenChange']) {
+                document.removeEventListener(event, sync);
+            }
+            document.removeEventListener('keydown', escape);
+            this.toggleShareMediaMaximize(tile, button, false);
+        };
     }
 
     playSharedMedia(video, container) {
@@ -11924,6 +11967,7 @@ class RoomClient {
         }
         let shareVideoDiv = this.getId('__shareVideo');
         if (shareVideoDiv) {
+            shareVideoDiv.cleanupSharedMediaFullscreen?.();
             const media = shareVideoDiv.querySelector('audio, video');
             if (media) {
                 media.pause();

@@ -435,3 +435,12 @@ capture keeps ownership while a slower camera request finishes; stopping screen
 sharing restores the existing camera choice. PiP toggles use the browser's
 document API, and the participant badge counts attendees independently of the
 video layout. Native mediasoup and the locally packaged browser SDK are unchanged.
+
+
+## Upgrading to Kaigi 0.8.30
+
+Restart each instance after installation. On iOS, normal microphone mute releases
+the device; unmute opens it again. Push-to-talk keeps the microphone ready for
+immediate press/release. Shared video can fill the viewport even when the browser
+rejects native fullscreen; use the fullscreen button again or Escape to restore
+the tile. No instance configuration changes are required.

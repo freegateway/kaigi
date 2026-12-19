@@ -1340,3 +1340,32 @@ https://github.com/miroslavpejic85/mirotalksfu/commit/c42ec237ff993b8a2dc8e9bab9
 https://github.com/miroslavpejic85/mirotalksfu/commit/a5bc82400e41571704600779a187e49404b288c7
 https://github.com/websockets/ws/releases/tag/8.23.4
 https://github.com/nodemailer/nodemailer/releases/tag/v10.6.7
+
+
+## iOS microphone release and shared-media fullscreen (2026-12-19)
+
+Kaigi 0.8.30 adapts upstream 9b3ee8d's iOS microphone-release fix. Normal mute
+closes the microphone producer, releases raw/RNNoise capture and the volume
+meter, and cancels pending acquisition/publication. Joining muted does not open
+an iOS microphone merely to pause it. Unmute reacquires the selected microphone;
+push-to-talk and other platforms retain pause/resume. Preserve read-aloud silence
+on both raw and processed replacement tracks, recording mixer updates and
+independent screen audio. Resume interrupted remote playback without bypassing
+autoplay consent. Suppress mute/reacquire sounds locally and microphone consumer
+removal sounds remotely; retain screen-audio/video notifications. No remote-mute
+or presenter paths are adopted.
+
+Adapt 89af728's shared-media fullscreen fallback. Request fullscreen on the whole
+tile so its existing controls remain accessible. Unsupported APIs, synchronous
+errors, rejected promises and silently ignored requests fall back to a reversible
+viewport-sized tile, including pinned tiles and mobile safe areas. The existing
+fullscreen button and Escape restore it. Native fullscreen changes, close and
+replacement cancel pending callbacks and remove listeners; old requests cannot
+maximize a replacement tile or alter its stacking context. Shared media remains
+same-origin with local playback controls; no auto-pinning, playback synchronization,
+local-file streaming, cloud embeds or authority changes are imported. Dependencies
+and Node 26/native mediasoup packaging remain unchanged.
+
+Sources:
+https://github.com/miroslavpejic85/mirotalksfu/commit/9b3ee8d28e7f32b7267352efd1ff4eb4959731bd
+https://github.com/miroslavpejic85/mirotalksfu/commit/89af72893ded9f53b821b2ef9bf3080e65ad1990

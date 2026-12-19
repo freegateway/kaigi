@@ -279,6 +279,7 @@ function createRoomEnvironment() {
         labelNoiseSuppression: environment.elements.labelNoiseSuppression,
         elemDisplay: sinon.spy(),
         getMicrophoneVolumeIndicator: sinon.spy(),
+        stopMicrophoneProcessing: sinon.spy(),
         detectCameraFacingMode() {},
         handleMediaError: sinon.spy(),
     });

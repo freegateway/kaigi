@@ -545,3 +545,11 @@ Join-notification emails use the configured public site origin, not a payload ho
 Meeting names appear separately as escaped text, never in generated navigation
 URLs. Dynamic participant and device text is also HTML-escaped. Email receipt
 confers no meeting authorization and does not bypass login or exact grants.
+
+
+Kaigi 0.8.30 releases iOS microphone capture on normal mute and cancels pending
+capture/publication. Read-aloud continues to silence newly acquired raw and
+processed microphone tracks; push-to-talk retains its existing pause semantics.
+Shared-media fullscreen changes only local presentation. Same-origin source
+checks, meeting grants and the prohibition on participant control of other
+attendees remain enforced.
