@@ -1288,3 +1288,55 @@ https://github.com/websockets/ws/releases/tag/8.23.2
 https://express-rate-limit.mintlify.app/reference/changelog
 https://github.com/ljharb/qs/blob/v6.17.2/CHANGELOG.md
 https://github.com/nodemailer/nodemailer/blob/v10.6.6/CHANGELOG.md
+
+## 2026-12-19 — WebSocket/mail security and capture/PiP/count fixes
+
+Kaigi 0.8.29 selectively reviews the 23 upstream commits after
+25801e70cc988795e8f34077f7a4ad882d7c6b1d through
+51faa90052af061e575ae7a699a8328ae8b9483c.
+
+Update the all-consumer ws override from 8.23.2 to 8.23.4. This supersedes the
+8.23.3 maintenance candidate and fixes quadratic buffered-chunk consumption
+(GHSA-25qv-j4h4-x525) and decompression continuing after the payload limit
+(GHSA-8862-65x6-997w). Preserve Engine.IO's bounded buffering, disabled WebSocket
+compression, authentication, deadlines and revocation. Tests exercise actual
+receiver queue consumption and immediate inflater closure without timing-based
+claims of deployment exploitability; earlier parser/buffer regressions remain.
+
+Update Nodemailer 10.6.6 to 10.6.7 for address-parser validation/delivery
+consistency and cookie handling. Exercise actual SMTP recipient envelopes,
+ambiguous-address rejection and send failures. Keep email configuration and
+opaque notification links; no scheduling or invitations are enabled. Only these
+two dependency entries and application version metadata change in the lock.
+
+Adapt 1af03243's pre-meeting capture ownership fixes. Camera and screen requests
+have a generation guard: obsolete results are stopped and cannot replace a newer
+capture or the user's camera-off choice. Browser-ended screen capture restores
+the existing camera preference and controls, without publishing ended tracks.
+Keep Kaigi's hidden local screen preview and current mobile control placement.
+
+Adapt the functional PiP API correction from c42ec237: document owns the active
+PiP element and exit method. Serialize requests, contain entry/exit failures,
+allow retry and ignore removed video elements. Do not import cosmetic active
+colors or introduce Document PiP changes. Adapt a5bc8240's participant badge fix:
+show the actual attendee count independently of tile layout, screen shares,
+locally hidden videos or the selected aspect ratio.
+
+The iOS microphone-release and shared-media fullscreen adaptations remain
+unselected. Defer compact toolbar overflow, hidden-video pausing/layer selection,
+conference profiles, tile caps, resolution normalization and whiteboard/media
+auto-pinning. Exclude active-room switching and its meeting/token navigation
+URLs, presenter/broadcast media controls, cloud/telemetry updates and promotion.
+Calendar/ical-generator changes remain W01 research; local file streaming and
+virtual-background rewrites remain on watch. Do not update OIDC, jsdom or
+mediasoup-client as part of this focused change. Native mediasoup stays supplied
+by www/mediasoup >=3.34.1; Node 26 packaging is preserved.
+
+Sources:
+https://github.com/miroslavpejic85/mirotalksfu/commit/51faa90052af061e575ae7a699a8328ae8b9483c
+https://github.com/miroslavpejic85/mirotalksfu/commit/1f717cd684f3315e5b5bbb385328b4f0df22b7fa
+https://github.com/miroslavpejic85/mirotalksfu/commit/1af0324332c615dad92ab4c4be197e0d8646338c
+https://github.com/miroslavpejic85/mirotalksfu/commit/c42ec237ff993b8a2dc8e9bab9b0a263a63b5043
+https://github.com/miroslavpejic85/mirotalksfu/commit/a5bc82400e41571704600779a187e49404b288c7
+https://github.com/websockets/ws/releases/tag/8.23.4
+https://github.com/nodemailer/nodemailer/releases/tag/v10.6.7

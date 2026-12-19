@@ -516,6 +516,8 @@ let isRoomLocked = false;
 let isJoinLocked = false;
 
 let initStream = null;
+// Late device results must not replace a newer pre-meeting capture or an off choice.
+let initVideoRequest = 0;
 let isInitVideoLoaded = false;
 let initGravatarTimer = null;
 let initGravatarToken = 0;
@@ -2029,7 +2031,7 @@ async function whoAreYou() {
             // The name input is displayed inside the identity panel. SweetAlert
             // can submit an empty value after the input moves out of its container.
             let name = window.sessionStorage.mirotalk_displayname || getId('usernameInput')?.value || submittedName;
-            if (isVideoAllowed && !isInitVideoLoaded) {
+            if ((isVideoAllowed || joinRoomWithScreen) && !isInitVideoLoaded) {
                 return 'Please wait for video to initialize...';
             }
             if (!name) return 'Please enter your email or name';
@@ -2050,6 +2052,7 @@ async function whoAreYou() {
             }
         },
     }).then(async () => {
+        ++initVideoRequest;
         if (!usernameEmoji.classList.contains('hidden')) {
             usernameEmoji.classList.add('hidden');
         }
@@ -2177,15 +2180,16 @@ async function handleAudioVideo() {
 }
 
 async function checkInitVideo(isVideoAllowed) {
+    if (joinRoomWithScreen) return;
     if (isVideoAllowed && BUTTONS.main.startVideoButton) {
         if (initVideoSelect.value) {
             initVideoOffShow(false);
             initVideoContainerShow();
             await changeCamera(initVideoSelect.value);
-            isInitVideoLoaded = true;
         }
         sound('joined');
     } else {
+        ++initVideoRequest;
         if (initStream) {
             stopTracks(initStream);
             elemDisplay('initVideo', false);
@@ -3892,6 +3896,9 @@ function refreshLsDevices() {
 }
 
 async function changeCamera(deviceId) {
+    if (joinRoomWithScreen || !isVideoAllowed) return;
+    const request = ++initVideoRequest;
+    isInitVideoLoaded = false;
     initVideoOffShow(false);
     if (initStream) {
         await stopTracks(initStream);
@@ -3908,9 +3915,13 @@ async function changeCamera(deviceId) {
             aspectRatio: 1.777,
         },
     };
+    if (request !== initVideoRequest || joinRoomWithScreen || !isVideoAllowed) return;
     await navigator.mediaDevices
         .getUserMedia(videoConstraints)
         .then(async (camStream) => {
+            if (request !== initVideoRequest || joinRoomWithScreen || !isVideoAllowed) {
+                return stopTracks(camStream);
+            }
             initVideo.srcObject = camStream;
             initStream = camStream;
             console.log(
@@ -3924,6 +3935,7 @@ async function changeCamera(deviceId) {
             isInitVideoLoaded = true;
         })
         .catch((error) => {
+            if (request !== initVideoRequest || joinRoomWithScreen || !isVideoAllowed) return;
             console.error('[Error] changeCamera', error);
             mediaErrors.video = error?.name || 'Error';
             handleMediaError('video/audio', error, '/');
@@ -3931,7 +3943,7 @@ async function changeCamera(deviceId) {
             elemDisplay('initVideoLoader', false);
         });
 
-    if (isVideoAllowed) {
+    if (request === initVideoRequest && !joinRoomWithScreen && isVideoAllowed) {
         await loadVirtualBackgroundSettings();
     }
 }
@@ -4052,13 +4064,18 @@ function popupHtmlMessage(icon, imageUrl, title, html, position, redirectURL = f
 }
 
 async function toggleScreenSharing() {
+    const request = ++initVideoRequest;
+    joinRoomWithScreen = !joinRoomWithScreen;
+    isInitVideoLoaded = false;
     if (initStream) {
         await stopTracks(initStream);
+        initStream = null;
+        initVideo.srcObject = null;
         elemDisplay('initVideo', true);
         elemDisplay('initVideoLoader', true, 'flex');
         initVideoContainerShow();
     }
-    joinRoomWithScreen = !joinRoomWithScreen;
+    if (request !== initVideoRequest) return;
     if (joinRoomWithScreen) {
         initVideoOffShow(false);
         elemDisplay('initVideo', true);
@@ -4070,11 +4087,23 @@ async function toggleScreenSharing() {
         await navigator.mediaDevices
             .getDisplayMedia({ audio: true, video: { frameRate: frameRate } })
             .then((screenStream) => {
+                if (request !== initVideoRequest || !joinRoomWithScreen) return stopTracks(screenStream);
+                const track = screenStream.getVideoTracks()[0];
+                if (!track || track.readyState !== 'live') {
+                    stopTracks(screenStream);
+                    return restoreInitCameraAfterScreen();
+                }
                 if (initVideo.classList.contains('mirror')) {
                     initVideo.classList.toggle('mirror');
                 }
                 initVideo.srcObject = screenStream;
                 initStream = screenStream;
+                isInitVideoLoaded = true;
+                track.addEventListener('ended', () => {
+                    if (!rc && joinRoomWithScreen && initStream === screenStream && request === initVideoRequest) {
+                        void toggleScreenSharing();
+                    }
+                }, { once: true });
                 console.log('04.6 ----> Success attached init screen video stream', initStream);
                 elemDisplay('initVideoLoader', false);
                 show(initStopScreenButton);
@@ -4086,20 +4115,25 @@ async function toggleScreenSharing() {
                 disable(initVirtualBackgroundButton, true);
             })
             .catch((error) => {
+                if (request !== initVideoRequest || !joinRoomWithScreen) return;
                 console.error('[Error] toggleScreenSharing', error);
-                joinRoomWithScreen = false;
-                return checkInitVideo(isVideoAllowed);
+                return restoreInitCameraAfterScreen();
             });
     } else {
-        checkInitVideo(isVideoAllowed);
-        hide(initStopScreenButton);
-        show(initStartScreenButton);
-        disable(initVideoSelect, false);
-        disable(initVideoButton, false);
-        disable(initAudioVideoButton, false);
-        disable(initVideoAudioRefreshButton, false);
-        disable(initVirtualBackgroundButton, false);
+        await restoreInitCameraAfterScreen();
     }
+}
+
+async function restoreInitCameraAfterScreen() {
+    joinRoomWithScreen = false;
+    hide(initStopScreenButton);
+    BUTTONS.main.startScreenButton && show(initStartScreenButton);
+    disable(initVideoButton, false);
+    disable(initAudioVideoButton, false);
+    disable(initVideoAudioRefreshButton, false);
+    disable(initVirtualBackgroundButton, false);
+    // checkInitVideo preserves the user's off choice and controls camera selection.
+    await checkInitVideo(isVideoAllowed);
 }
 
 function handleCameraMirror(video) {
@@ -5677,6 +5711,7 @@ function handleRoomClientEvents() {
 // ####################################################
 
 function initLeaveMeeting() {
+    ++initVideoRequest;
     if (!rc) return openURL('/?select=1');
     return completeRoomExit(false, false, '/?select=1');
 }
@@ -9025,6 +9060,7 @@ function setParticipantsTippy(peers) {
 
 function refreshParticipantsCount(count, adapt = true) {
     if (adapt) adaptAspectRatio(count);
+    refreshParticipantsCountBadge();
     refreshExitButtonTooltip();
 }
 
@@ -9485,19 +9521,18 @@ function handleAspectRatio() {
     }
 }
 
+function refreshParticipantsCountBadge() {
+    if (!participantsCountBadge) return;
+    participantsCountBadge.textContent = participantsCount;
+    elemDisplay('participantsCountBadge', participantsCount > 1, 'flex');
+}
+
 function adaptAspectRatio(participantsCount) {
+    refreshParticipantsCountBadge();
     if (BtnAspectRatio.selectedIndex !== 0) {
         // User preferred aspect ratio
         setAspectRatio(BtnAspectRatio.selectedIndex);
         return;
-    }
-
-    // Update the participants count badge
-    if (participantsCountBadge) {
-        participantsCountBadge.textContent = participantsCount;
-        participantsCount > 1
-            ? elemDisplay('participantsCountBadge', true, 'flex')
-            : elemDisplay('participantsCountBadge', false);
     }
 
     /*

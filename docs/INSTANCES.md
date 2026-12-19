@@ -426,3 +426,12 @@ exhaustion and parser-error process termination. Authentication, meeting grants,
 connection deadlines, native mediasoup and instance settings are unchanged.
 Join-notification emails now show the configured public site URL and the meeting
 name separately; recipients still log in and select an authorized meeting.
+
+## Upgrading to Kaigi 0.8.29
+
+Restart each instance after installation to load ws 8.23.4 and Nodemailer
+10.6.7. No instance configuration changes are required. Pre-meeting screen
+capture keeps ownership while a slower camera request finishes; stopping screen
+sharing restores the existing camera choice. PiP toggles use the browser's
+document API, and the participant badge counts attendees independently of the
+video layout. Native mediasoup and the locally packaged browser SDK are unchanged.

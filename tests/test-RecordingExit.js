@@ -43,6 +43,7 @@ function createHarness({ server = false, s3 = false, state = 'recording' } = {})
         performance: { now: () => 2000 },
         recordedBlobs: [],
         recShowInfo: true,
+        initVideoRequest: 0,
         recCodecs: 'video/webm',
         getDataTimeString: () => 'test',
         bytesToSize: (size) => `${size} bytes`,

@@ -80,6 +80,28 @@ describe('retained SMTP mail maintenance', () => {
         assert.deepEqual((await transport.sendMail(message)).accepted, ['recipient@example.test']);
         transport.close();
     });
+    it('rejects ambiguous recipient domains before SMTP delivery', async () => {
+        const transport = nodemailer.createTransport(options());
+        try {
+            for (const to of ['user@outside.test @company.test', 'user@outside.test recipient@company.test']) {
+                await assert.rejects(transport.sendMail({ from: 'fixture@example.test', to,
+                    subject: 'fixture', text: 'test' }), error => error.code === 'EENVELOPE');
+            }
+            assert.equal(messages.length, 0);
+            const result = await transport.sendMail({ from: 'fixture@example.test',
+                to: 'first@example.test, second@example.test', subject: 'fixture', text: 'test' });
+            assert.deepEqual(result.accepted, ['first@example.test', 'second@example.test']);
+        } finally { transport.close(); }
+    });
+    it('uses the normalized mailbox consistently for local-part whitespace', async () => {
+        const transport = nodemailer.createTransport(options());
+        try {
+            const result = await transport.sendMail({ from: 'fixture@example.test',
+                to: 'victim . attendee@example.test', subject: 'fixture', text: 'test' });
+            assert.deepEqual(result.envelope.to, ['victim.attendee@example.test']);
+            assert.deepEqual(result.accepted, result.envelope.to);
+        } finally { transport.close(); }
+    });
     it('preserves the SMTP refusal when a pipelined connection closes before DATA', async () => {
         server.removeAllListeners('connection');
         server.on('connection', socket => {

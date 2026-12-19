@@ -2685,8 +2685,10 @@ class RoomClient {
         updateMediaUnavailableUI();
 
         if (this.joinRoomWithScreen && !this._moderator.screen_cant_share) {
-            await this.produce(mediaType.screen, null, false, true);
-            console.log('11 ----> START SCREEN MEDIA');
+            if (initStream?.getVideoTracks()[0]?.readyState === 'live') {
+                await this.produce(mediaType.screen, null, false, true);
+                console.log('11 ----> START SCREEN MEDIA');
+            }
         }
 
         console.log('[startLocalMedia] - PRODUCER LABEL', this.producerLabel);
@@ -6522,23 +6524,29 @@ class RoomClient {
     handlePIP(elemId, pipId) {
         let videoPlayer = this.getId(elemId);
         let btnPIP = this.getId(pipId);
-        if (btnPIP) {
-            btnPIP.addEventListener('click', () => {
-                if (videoPlayer.pictureInPictureElement) {
-                    videoPlayer.exitPictureInPicture();
-                } else if (document.pictureInPictureEnabled) {
-                    videoPlayer.requestPictureInPicture().catch((error) => {
-                        console.error('Failed to enter Picture-in-Picture mode:', error);
-                        this.userLog('warning', error.message, 'top-end', 6000);
-                        elemDisplay(btnPIP.id, false);
-                    });
+        let pending = false;
+        if (videoPlayer && btnPIP) {
+            btnPIP.addEventListener('click', async () => {
+                if (pending || !videoPlayer.isConnected) return;
+                pending = true;
+                try {
+                    if (document.pictureInPictureElement === videoPlayer) {
+                        await document.exitPictureInPicture();
+                    } else if (document.pictureInPictureEnabled && videoPlayer.requestPictureInPicture) {
+                        await videoPlayer.requestPictureInPicture();
+                    }
+                } catch (error) {
+                    console.error('Failed to change Picture-in-Picture mode:', error);
+                    this.userLog('warning', error.message, 'top-end', 6000);
+                } finally {
+                    pending = false;
                 }
             });
         }
         if (videoPlayer) {
             videoPlayer.addEventListener('leavepictureinpicture', (event) => {
                 console.log('Exited PiP mode');
-                if (videoPlayer.paused) {
+                if (videoPlayer.isConnected && videoPlayer.paused) {
                     videoPlayer.play().catch((error) => {
                         console.error('Error playing video after exit PIP mode:', error);
                     });
