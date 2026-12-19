@@ -1400,13 +1400,17 @@ function refreshInitAudioVideoButtons() {
 
 async function getMicrophoneVolumeIndicator(stream) {
     if (isAudioContextSupported() && hasAudioTrack(stream)) {
+        let context;
         try {
             stopMicrophoneProcessing();
             console.log('Start microphone volume indicator for audio track', stream.getAudioTracks()[0]);
             audioContext = new (window.AudioContext || window.webkitAudioContext)();
-            const microphone = audioContext.createMediaStreamSource(stream);
-            await audioContext.audioWorklet.addModule('/js/VolumeProcessor.js');
-            workletNode = new AudioWorkletNode(audioContext, 'volume-processor');
+            context = audioContext;
+            const microphone = context.createMediaStreamSource(stream);
+            await context.audioWorklet.addModule('/js/VolumeProcessor.js');
+            if (audioContext !== context || context.state === 'closed' ||
+                stream.getAudioTracks().every((track) => track.readyState === 'ended')) return;
+            workletNode = new AudioWorkletNode(context, 'volume-processor');
 
             // Handle data from VolumeProcessor.js
             workletNode.port.onmessage = (event) => {
@@ -1426,7 +1430,7 @@ async function getMicrophoneVolumeIndicator(stream) {
             workletNode.connect(audioContext.destination);
         } catch (error) {
             console.error('Error initializing microphone volume indicator:', error);
-            stopMicrophoneProcessing();
+            if (audioContext === context) stopMicrophoneProcessing();
         }
     } else {
         console.warn('Microphone volume indicator not supported for this browser');
@@ -3518,7 +3522,7 @@ function handleButtons() {
             ? await rc.resumeProducer(RoomClient.mediaType.audio)
             : await rc.produce(RoomClient.mediaType.audio, microphoneSelect.value);
 
-        rc.updatePeerInfo(peer_name, socket.id, 'audio', true);
+        rc.updatePeerInfo(peer_name, socket.id, 'audio', rc.producerExist(RoomClient.mediaType.audio));
     };
     stopAudioButton.onclick = async () => {
         if (isPushToTalkActive) return;
@@ -3527,9 +3531,7 @@ function handleButtons() {
         const producerExist = rc.producerExist(RoomClient.mediaType.audio);
         console.log('STOP AUDIO producerExist --->', producerExist);
 
-        producerExist
-            ? await rc.pauseProducer(RoomClient.mediaType.audio)
-            : await rc.closeProducer(RoomClient.mediaType.audio);
+        await rc.muteMicrophone();
 
         rc.updatePeerInfo(peer_name, socket.id, 'audio', false);
     };

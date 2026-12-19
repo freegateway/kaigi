@@ -16,7 +16,7 @@ describe('same-origin shared audio/video playback', () => {
         window.HTMLMediaElement.prototype.play = function () { calls++; return Promise.resolve(); };
         window.HTMLMediaElement.prototype.pause = () => paused++;
         window.HTMLMediaElement.prototype.load = () => loaded++;
-        const context = vm.createContext({ window, document, URL, console: { log() {} },
+        const context = vm.createContext({ window, document, URL, setTimeout, clearTimeout, console: { log() {} },
             videoCloseBtn: document.getElementById('close'), show() {}, hide() {},
             html: { pin: 'pin' }, BUTTONS: { videoShare: { fullScreenButton: true, pinVideoButton: true } },
             handleAspectRatio() {},
