@@ -25,7 +25,7 @@ describe('pre-meeting identity with the shipped SweetAlert dialog', () => {
             initUser: document.getElementById('initUser'), loadingDiv: document.getElementById('loading'),
             getId: id => document.getElementById(id), hide: element => { element.hidden = true; },
             updateInitVideoOffAvatar() {}, showMobileAudioGuidance() {},
-            isVideoAllowed: false, isInitVideoLoaded: true,
+            isVideoAllowed: false, isInitVideoLoaded: true, joinRoomWithScreen: false,
             filterXSS: value => value, isHtml: () => false, getCookie: () => 'existing', setCookie() {},
             isValidEmail: () => false,
         });

@@ -531,10 +531,15 @@ rejection reasons and counts, without poll questions, options or voters.
 
 ## WebSocket fragment and email-link maintenance
 
-All retained WebSocket consumers resolve to ws 8.23.2. Unfinished fragments must
+All retained WebSocket consumers resolve to ws 8.23.4. Unfinished fragments must
 not pin oversized backing buffers, and input after a parser error is discarded.
 These library protections supplement authentication, deadlines and payload limits;
 application-event exception containment is not a substitute for transport fixes.
+Buffered-chunk consumption avoids quadratic queue processing, and decompression
+is aborted immediately when its payload limit is exceeded. WebSocket compression
+remains disabled in Kaigi. Nodemailer 10.6.7 rejects ambiguous recipient forms
+that could make address validation disagree with delivery; notification messages
+retain their configured recipients and opaque site links.
 
 Join-notification emails use the configured public site origin, not a payload host.
 Meeting names appear separately as escaped text, never in generated navigation
