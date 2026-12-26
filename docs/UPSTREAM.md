@@ -1396,3 +1396,28 @@ the FreeBSD port continues to supply the Node API and its native worker.
 Keep the retained listenInfos/announcedAddress and modern SCTP configuration.
 No unrelated dependency refresh, camera relay, recording-server, cloud,
 broadcast or UI/sound/watch feature is adopted.
+
+
+## 2026-12-27 — F58 local controls and file transfer policy (0.8.32)
+
+Adapted invalid mail recipient handling (93c310b9), separate pre-join camera
+and microphone preferences (0b365ae), and cancellation of local read-aloud
+(1d72f5f) through Kaigi's speech microphone guard. Preserve private ephemeral
+drafts and chat, no speech recognition or AI; cancellation cannot reopen a
+muted microphone or an exited meeting. Adapt local display restoration and
+generic fullscreen (b3ef6a4d, 87fd3af1, 4a002c3c, 371535f5), mirror-safe
+zoom/pan (ec10cc6e, a27ca29), received image preview (a0055997), URL and emoji
+detection only (fa300421, 7b6c5ee4), responsive retained panels (0bb0fc9d,
+f4806627), and toolbar alignment (c9df64f6). Adopt retained chat wording,
+localized self labels, stable elapsed time and maximize icons (a44deb6,
+1b39ad5, 627cd15, f7d2218, 61d3a7e), correction of reaction sound opt-out
+and duplicate chat-open sound (2225feb3, 427c7a74).
+
+Adapt b1b7773 as the existing administrator-owned instance-wide
+ENABLE_FILE_SHARING setting: false denies fileInfo and file data on the server,
+without a presenter exception; no role, moderation or admission changes.
+No new dependencies; 70fa73b client update already covered by F57. Exclude
+AI allowlists and identity tokens (ea57154), presenter-only chat/editor exports
+(d9a76b8, 37a5b5e), unrelated light-theme changes (ed94aea), and absent
+auto-framing effects (f81ffcf). No persistence/replay, AI, cloud or new
+participant authority. Kaigi's unpinned whiteboard stays shared and ephemeral.

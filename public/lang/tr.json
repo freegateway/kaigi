@@ -1,5 +1,9 @@
 {
     "tooltips": {
+        "Open chat on new messages": "Yeni mesaj gelince sohbeti göster",
+        "Read incoming messages aloud": "Gelen mesajları seslendir",
+        "Read aloud": "Read aloud",
+        "Stop read-aloud": "Stop read-aloud",
         "🔊 Volume": "🔊 Ses",
         "Accept": "Kabul et",
         "Add option": "Seçenek ekle",
@@ -203,6 +207,8 @@
         "Toggle the active speaker highlight": "Aktif konuşmacı vurgusunu aç/kapat"
     },
     "buttons": {
+        "Toggle transparency": "Saydamlığı aç/kapat",
+        "Stop read-aloud": "Stop read-aloud",
         "Hide password": "Hide password",
         "Help": "Help",
         "Abort": "İptal et",
@@ -480,6 +486,9 @@
         "Play shared media": "Play shared media"
     },
     "labels": {
+        "Auto-open chat": "Sohbeti otomatik aç",
+        "Read aloud": "Sesli oku",
+        "(You)": "(Siz)",
         "Enter meeting name": "Enter meeting name",
         "Invalid credentials. Please try again.": "Invalid credentials. Please try again.",
         "Too many login attempts. Please try again later.": "Too many login attempts. Please try again later.",
@@ -1355,6 +1364,7 @@
         "Your account is not enabled for Kaigi. Contact your administrator to request access.": "Your account is not enabled for Kaigi. Contact your administrator to request access."
     },
     "toasts": {
+        "File sharing is disabled": "File sharing is disabled",
         "⚪ Wake Lock released": "⚪ Wake Lock kapatıldı",
         "🔴 Failed to request Wake Lock:": "🔴 Wake Lock isteği başarısız oldu:",
         "🟢 Wake Lock is active": "🟢 Wake Lock etkin",

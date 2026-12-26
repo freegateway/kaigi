@@ -1,5 +1,9 @@
 {
     "tooltips": {
+        "Open chat on new messages": "إظهار الدردشة عند وصول رسالة جديدة",
+        "Read incoming messages aloud": "نطق الرسائل الواردة",
+        "Read aloud": "Read aloud",
+        "Stop read-aloud": "Stop read-aloud",
         "🔊 Volume": "🔊 مستوى الصوت",
         "Accept": "قبول",
         "Add option": "إضافة خيار",
@@ -203,6 +207,8 @@
         "Toggle the active speaker highlight": "تشغيل/إيقاف تمييز المتحدث النشط"
     },
     "buttons": {
+        "Toggle transparency": "تبديل الشفافية",
+        "Stop read-aloud": "Stop read-aloud",
         "Hide password": "Hide password",
         "Help": "Help",
         "Abort": "إلغاء",
@@ -480,6 +486,9 @@
         "Play shared media": "Play shared media"
     },
     "labels": {
+        "Auto-open chat": "فتح الدردشة تلقائيًا",
+        "Read aloud": "القراءة بصوت عالٍ",
+        "(You)": "(أنت)",
         "Enter meeting name": "Enter meeting name",
         "Invalid credentials. Please try again.": "Invalid credentials. Please try again.",
         "Too many login attempts. Please try again later.": "Too many login attempts. Please try again later.",
@@ -1355,6 +1364,7 @@
         "Your account is not enabled for Kaigi. Contact your administrator to request access.": "Your account is not enabled for Kaigi. Contact your administrator to request access."
     },
     "toasts": {
+        "File sharing is disabled": "File sharing is disabled",
         "⚪ Wake Lock released": "⚪ تم إيقاف إبقاء الجهاز مستيقظًا",
         "🔴 Failed to request Wake Lock:": "🔴 تعذّر تفعيل إبقاء الجهاز مستيقظًا:",
         "🟢 Wake Lock is active": "🟢 تم تفعيل إبقاء الجهاز مستيقظًا",

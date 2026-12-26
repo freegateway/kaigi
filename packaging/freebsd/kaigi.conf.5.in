@@ -614,6 +614,11 @@ These settings accept integers from 1 through 3600 seconds; zero is rejected.
 Socket.IO handshakes require a valid, revocable session token.
 Authenticated conference WebSockets are exempt from HTTP idle deadlines.
 ENABLE_CHAT_TYPING defaults to false; enabling it shares typing activity, not draft text.
+ENABLE_FILE_SHARING defaults to true; false disables participant file transfers
+server-side for the instance, with no presenter or participant override.
+An explicit kaigi.conf value takes precedence over an inherited environment
+value; only true and false are accepted.
+This does not disable local exports, whiteboard editing or screen sharing.
 .Sh SECURITY EVENTS
 JSON lines with component conference-security contain a UTC timestamp,
 a stable event, verified direct peer IP and a fixed reason code.

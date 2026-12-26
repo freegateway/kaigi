@@ -4112,7 +4112,8 @@ class RoomClient {
                 p = document.createElement('p');
                 p.id = this.peer_id + '__name';
                 p.className = html.userName;
-                this.setPeerNameWithPresenter(p, isPresenter, this.peer_name + ' (me)');
+                this.setPeerNameWithPresenter(p, isPresenter, this.peer_name);
+                p.appendChild(this.createSelfNameLabel());
 
                 ri = this.createElement(this.peer_id + '__recIndicator', 'span', 'rec-indicator');
                 ri.innerHTML = '🔴 ';
@@ -4202,15 +4203,7 @@ class RoomClient {
                 d.appendChild(i);
                 d.appendChild(p);
 
-                const hideVideoMenu = () => {
-                    if (vb && !vb.classList.contains('hidden')) {
-                        hide(vb);
-                        setCamerasBorderNone();
-                    }
-                };
-
                 d.appendChild(vb);
-                if (!this.isMobileDevice) d.addEventListener('mouseleave', hideVideoMenu);
                 vb.addEventListener('click', (e) => e.stopPropagation());
 
                 this.videoMediaContainer.appendChild(d);
@@ -4418,6 +4411,7 @@ class RoomClient {
 
             const video = this.getId(producer_id);
             this.removeVideoProducer(video, event);
+            this.scheduleParticipantViewRestore();
         }
 
         if (type === mediaType.audio) {
@@ -5028,7 +5022,7 @@ class RoomClient {
                 BUTTONS.consumerVideo.sendMessageButton &&
                     eVc.appendChild(this.createDropdownItem(sm, 'Private Message', eVc));
 
-                BUTTONS.consumerVideo.sendFileButton && eVc.appendChild(this.createDropdownItem(sf, 'Send File', eVc));
+                BUTTONS.settings.fileSharing && BUTTONS.consumerVideo.sendFileButton && eVc.appendChild(this.createDropdownItem(sf, 'Send File', eVc));
                 BUTTONS.consumerVideo.sendVideoButton &&
                     eVc.appendChild(this.createDropdownItem(sv, 'Send Video/Audio', eVc));
                 BUTTONS.consumerVideo.banButton && eVc.appendChild(this.createDropdownItem(ban, 'Ban', eVc, 'red'));
@@ -5364,7 +5358,8 @@ class RoomClient {
         p = document.createElement('p');
         p.id = peer_id + '__name';
         p.className = html.userName;
-        this.setPeerNameWithPresenter(p, peer_presenter, peer_name + (remotePeer ? '' : ' (me) '));
+        this.setPeerNameWithPresenter(p, peer_presenter, peer_name);
+        if (!remotePeer) p.appendChild(this.createSelfNameLabel());
 
         if (!remotePeer) {
             ri = this.createElement(peer_id + '__recIndicator', 'span', 'rec-indicator');
@@ -5400,7 +5395,7 @@ class RoomClient {
             BUTTONS.videoOff.hideFromGridButton && eVc.appendChild(this.createDropdownItem(hg, 'Hide from grid', eVc));
             BUTTONS.videoOff.sendMessageButton && eVc.appendChild(this.createDropdownItem(sm, 'Private Message', eVc));
 
-            BUTTONS.videoOff.sendFileButton && eVc.appendChild(this.createDropdownItem(sf, 'Send File', eVc));
+            BUTTONS.settings.fileSharing && BUTTONS.videoOff.sendFileButton && eVc.appendChild(this.createDropdownItem(sf, 'Send File', eVc));
             BUTTONS.videoOff.sendVideoButton && eVc.appendChild(this.createDropdownItem(sv, 'Send Video/Audio', eVc));
             BUTTONS.videoOff.banButton && eVc.appendChild(this.createDropdownItem(ban, 'Ban', eVc, 'red'));
             BUTTONS.videoOff.ejectButton && eVc.appendChild(this.createDropdownItem(ko, 'Kick Out', eVc, 'red'));
@@ -5422,15 +5417,7 @@ class RoomClient {
         d.appendChild(h);
         d.appendChild(pm);
 
-        const hideVideoMenu = () => {
-            if (vb && !vb.classList.contains('hidden')) {
-                hide(vb);
-                setCamerasBorderNone();
-            }
-        };
-
         d.appendChild(vb);
-        if (!this.isMobileDevice) d.addEventListener('mouseleave', hideVideoMenu);
         vb.addEventListener('click', (e) => e.stopPropagation());
 
         this.videoMediaContainer.appendChild(d);
@@ -6754,6 +6741,10 @@ class RoomClient {
     handleFullScreenEvents() {
         document.addEventListener('fullscreenchange', (e) => {
             const fullscreenElement = document.fullscreenElement;
+            document.querySelectorAll('.navbar-dropdown-content').forEach(menu => {
+                menu.classList.remove('show');
+                if (menu.parentNode !== document.body) document.body.appendChild(menu);
+            });
             if (!fullscreenElement) {
                 const fullScreenIcon = this.getId('fullScreenIcon');
                 fullScreenIcon.className = html.fullScreenOff;
@@ -6781,7 +6772,8 @@ class RoomClient {
         if (this.isDocumentOnFullScreen) return;
         const element = elem ? elem : document.documentElement;
         const fullScreen = this.isFullScreen();
-        fullScreen ? this.goOutFullscreen(element) : this.goInFullscreen(element);
+        const operation = fullScreen ? this.goOutFullscreen() : this.goInFullscreen(element);
+        Promise.resolve(operation).catch(() => this.userLog('warning', 'Full screen mode not supported by this browser on this device', 'top-end'));
         if (elem) this.isVideoOnFullScreen = !fullScreen;
     }
 
@@ -6804,11 +6796,11 @@ class RoomClient {
         else this.userLog('warning', 'Full screen mode not supported by this browser on this device', 'top-end');
     }
 
-    goOutFullscreen(element) {
-        if (element.exitFullscreen) return element.exitFullscreen();
-        else if (element.mozCancelFullScreen) return element.mozCancelFullScreen();
-        else if (element.webkitExitFullscreen) return element.webkitExitFullscreen();
-        else if (element.msExitFullscreen) return element.msExitFullscreen();
+    goOutFullscreen() {
+        if (document.exitFullscreen) return document.exitFullscreen();
+        else if (document.mozCancelFullScreen) return document.mozCancelFullScreen();
+        else if (document.webkitExitFullscreen) return document.webkitExitFullscreen();
+        else if (document.msExitFullscreen) return document.msExitFullscreen();
     }
 
     handleFS(elemId, fsId) {
@@ -6980,7 +6972,9 @@ class RoomClient {
         if (this.isVideoPinned && this.pinnedVideoPlayerId) {
             const pinnedButton = this.getId(`${this.pinnedVideoPlayerId}__pin`);
             if (!pinnedButton) return false;
-            pinnedButton.click();
+            const wasApplying = this.isApplyingParticipantViewMode;
+            this.isApplyingParticipantViewMode = true;
+            try { pinnedButton.click(); } finally { this.isApplyingParticipantViewMode = wasApplying; }
             if (this.isVideoPinned) return false;
         }
 
@@ -6995,14 +6989,15 @@ class RoomClient {
     }
 
     scheduleParticipantViewRestore() {
-        if (this.isVideoPinned) return;
+        if (this.isVideoPinned || (typeof isHideALLVideosActive !== 'undefined' && isHideALLVideosActive)) return;
         const mode = localStorageSettings?.participant_view;
         if (!mode?.startsWith('speaker-') && mode !== 'livestream') return;
 
         clearTimeout(this.participantViewRestoreTimer);
         this.participantViewRestoreTimer = setTimeout(() => {
             this.participantViewRestoreTimer = null;
-            if (!this.isVideoPinned && typeof setParticipantViewMode === 'function') {
+            if (!this.isVideoPinned && !(typeof isHideALLVideosActive !== 'undefined' && isHideALLVideosActive) &&
+                localStorageSettings?.participant_view === mode && typeof setParticipantViewMode === 'function') {
                 setParticipantViewMode(mode, false, false);
             }
         }, 250);
@@ -7088,59 +7083,62 @@ class RoomClient {
     // ####################################################
 
     handleZV(elemId, divId, peerId) {
-        let videoPlayer = this.getId(elemId);
-        let videoWrap = this.getId(divId);
-        let videoPeerId = peerId;
-        let zoom = 1;
-
-        const ZOOM_IN_FACTOR = 1.1;
-        const ZOOM_OUT_FACTOR = 0.9;
-        const MAX_ZOOM = 15;
-        const MIN_ZOOM = 1;
-
-        const isHorizontalWheel = (event) => event.deltaY === 0 || Math.abs(event.deltaX) > Math.abs(event.deltaY);
-
-        if (this.isZoomCenterMode) {
-            if (videoPlayer) {
-                videoPlayer.addEventListener('wheel', (e) => {
-                    if (isHorizontalWheel(e)) return;
-                    e.preventDefault();
-                    e.deltaY < 0 ? (zoom *= 1.2) : (zoom /= 1.2);
-                    if (zoom < 1) zoom = 1;
-                    videoPlayer.style.scale = zoom;
-                });
-            }
-        } else {
-            if (videoPlayer && videoWrap) {
-                videoPlayer.addEventListener('wheel', (e) => {
-                    if (isHorizontalWheel(e)) return;
-                    e.preventDefault();
-                    if (isVideoPrivacyActive) return;
-                    const rect = videoWrap.getBoundingClientRect();
-                    const cursorX = e.clientX - rect.left;
-                    const cursorY = e.clientY - rect.top;
-                    const zoomDirection = e.deltaY > 0 ? 'zoom-out' : 'zoom-in';
-                    const scaleFactor = zoomDirection === 'zoom-out' ? ZOOM_OUT_FACTOR : ZOOM_IN_FACTOR;
-                    zoom *= scaleFactor;
-                    zoom = Math.max(MIN_ZOOM, Math.min(MAX_ZOOM, zoom));
-                    videoPlayer.style.transformOrigin = `${cursorX}px ${cursorY}px`;
-                    videoPlayer.style.transform = `scale(${zoom})`;
-                    videoPlayer.style.cursor = zoom === 1 ? 'pointer' : zoomDirection;
-                });
-
-                videoWrap.addEventListener('mouseleave', () => {
-                    videoPlayer.style.cursor = 'pointer';
-                    if (videoPeerId === this.peer_id) {
-                        zoom = 1;
-                        videoPlayer.style.transform = '';
-                        videoPlayer.style.transformOrigin = 'center';
-                    }
-                });
-                videoPlayer.addEventListener('mouseleave', () => {
-                    videoPlayer.style.cursor = 'pointer';
-                });
-            }
-        }
+        const video = this.getId(elemId), wrap = this.getId(divId);
+        if (!video || !wrap) return;
+        let zoom = 1, panX = 0, panY = 0, drag = null, dragged = false;
+        const allowed = () => !video.classList.contains('videoCircle') && !isVideoPrivacyActive;
+        const render = () => {
+            const bound = (zoom - 1) / 2;
+            panX = Math.max(-bound, Math.min(bound, panX));
+            panY = Math.max(-bound, Math.min(bound, panY));
+            video.style.transformOrigin = 'center';
+            video.style.scale = zoom === 1 ? '' : String(zoom);
+            video.style.translate = zoom === 1 ? '' : `${panX * 100}% ${panY * 100}%`;
+            video.style.cursor = zoom === 1 ? 'pointer' : 'grab';
+        };
+        const reset = () => { zoom = 1; panX = panY = 0; drag = null; dragged = false; render(); };
+        video.addEventListener('zoomreset', reset);
+        video.addEventListener('wheel', event => {
+            if (event.deltaY === 0 || Math.abs(event.deltaX) > Math.abs(event.deltaY) || !allowed()) return;
+            const width = video.offsetWidth, height = video.offsetHeight;
+            if (!width || !height) return;
+            event.preventDefault();
+            const previous = zoom;
+            const factor = this.isZoomCenterMode ? 1.2 : 1.1;
+            zoom = Math.max(1, Math.min(15, previous * (event.deltaY < 0 ? factor : 1 / factor)));
+            const rect = wrap.getBoundingClientRect();
+            const x = this.isZoomCenterMode ? 0 : (event.clientX - rect.left) / width - 0.5;
+            const y = this.isZoomCenterMode ? 0 : (event.clientY - rect.top) / height - 0.5;
+            const ratio = zoom / previous;
+            panX = x * (1 - ratio) + panX * ratio;
+            panY = y * (1 - ratio) + panY * ratio;
+            render();
+        }, { passive: false });
+        video.addEventListener('pointerdown', event => {
+            dragged = false;
+            if (!allowed() || zoom === 1 || video.controls || event.pointerType !== 'mouse' || event.button !== 0) return;
+            drag = { id: event.pointerId, x: event.clientX, y: event.clientY };
+            try { video.setPointerCapture(event.pointerId); } catch { drag = null; }
+        });
+        video.addEventListener('pointermove', event => {
+            if (!drag || drag.id !== event.pointerId || !allowed() || !video.offsetWidth || !video.offsetHeight) return;
+            const dx = event.clientX - drag.x, dy = event.clientY - drag.y;
+            if (!dragged && Math.hypot(dx, dy) < 4) return;
+            dragged = true;
+            panX += dx / video.offsetWidth; panY += dy / video.offsetHeight;
+            drag.x = event.clientX; drag.y = event.clientY;
+            render(); video.style.cursor = 'grabbing';
+        });
+        const stopDrag = () => { drag = null; render(); };
+        video.addEventListener('lostpointercapture', stopDrag);
+        video.addEventListener('pointercancel', stopDrag);
+        video.addEventListener('click', event => {
+            if (dragged) { event.preventDefault(); event.stopImmediatePropagation(); }
+            dragged = false;
+        }, true);
+        wrap.addEventListener('mouseleave', () => {
+            if (!drag && !this.isZoomCenterMode && peerId === this.peer_id) reset();
+        });
     }
 
     // ####################################################
@@ -7243,6 +7241,9 @@ class RoomClient {
             document.querySelectorAll('.navbar-dropdown-content.show').forEach((el) => {
                 if (el !== dropdownContent) el.classList.remove('show');
             });
+            const fs = document.fullscreenElement || document.webkitFullscreenElement;
+            const host = fs?.contains(dropdownDiv) ? fs : document.body;
+            if (dropdownContent.parentNode !== host) host.appendChild(dropdownContent);
             dropdownContent.classList.add('show');
             positionDropdown();
         };
@@ -7251,12 +7252,21 @@ class RoomClient {
             if (closeTimer) clearTimeout(closeTimer);
             closeTimer = setTimeout(() => {
                 dropdownContent.classList.remove('show');
+                const tile = dropdownDiv.closest('.Camera');
+                if (tile && !tile.matches(':hover') && !tile.contains(document.activeElement)) {
+                    const bar = dropdownDiv.closest('.videoMenuBar');
+                    if (bar) hide(bar);
+                }
                 closeTimer = null;
             }, 200);
         };
 
         // Desktop: open on hover
         dropdownDiv.addEventListener('mouseenter', () => showDropdown());
+        dropdownBtn.addEventListener('focus', () => showDropdown());
+        dropdownBtn.addEventListener('keydown', event => {
+            if (event.key === 'Escape') dropdownContent.classList.remove('show');
+        });
 
         // Close with delay when mouse leaves both the button and the dropdown content
         dropdownDiv.addEventListener('mouseleave', (e) => {
@@ -7301,7 +7311,7 @@ class RoomClient {
             videoPlayer.addEventListener(eventType, async () => {
                 hideVideoMenuBar(videoBarId);
                 setCamerasBorderNone();
-                if (videoBar.classList.contains('hidden')) {
+                if (this.isDesktopDevice || videoBar.classList.contains('hidden')) {
                     show(videoBar);
                     animateCSS(videoBar, 'fadeInDown');
                     if (participantsCount > 1) {
@@ -7314,7 +7324,9 @@ class RoomClient {
             });
 
             if (this.isDesktopDevice) {
-                videoPlayer.addEventListener('mouseleave', () => {
+                const tile = videoPlayer.closest('.Camera') || videoPlayer.parentElement;
+                tile.addEventListener('mouseleave', event => {
+                    if (event.relatedTarget?.closest?.('.navbar-dropdown-content')) return;
                     setCamerasBorderNone();
                     hideVideoMenuBar('ALL');
                 });
@@ -7548,6 +7560,7 @@ class RoomClient {
         if (privacy) {
             videoPlayer.classList.remove('videoDefault');
             videoPlayer.classList.add('videoCircle');
+            videoPlayer.dispatchEvent(new Event('zoomreset'));
             videoPlayer.style.objectFit = 'cover';
         } else {
             videoPlayer.classList.remove('videoCircle');
@@ -7625,7 +7638,8 @@ class RoomClient {
         return !plist.classList.contains('hidden');
     }
 
-    async toggleChat(fromParticipants = false) {
+    async toggleChat(fromParticipants = false, playOpenSound = true) {
+        this.autoUnpinnedPanel = null;
         if (!fromParticipants && !BUTTONS.main.chatButton) return;
         const chatRoom = this.getId('chatRoom');
         // a pinned chat slides away while the video grid glides back; it is hidden when done
@@ -7643,7 +7657,7 @@ class RoomClient {
                 BUTTONS.chat.chatMaxButton && show(chatMaxButton);
             }
             this.chatCenter();
-            this.sound('open');
+            if (playOpenSound) this.sound('open');
             this.showPeerAboutAndMessages(this.chatPeerId, this.chatPeerName, this.chatPeerAvatar);
         }
         isParticipantsListOpen = !isParticipantsListOpen;
@@ -7667,7 +7681,7 @@ class RoomClient {
 
         if (this.isChatPinned) this.chatUnpin(slideOut);
 
-        if (!this.isMobileDevice && this.isChatOpen && this.canBePinned() && isChatPinEnabled) {
+        if (!this.isMobileDevice && this.isChatOpen && this.canChatBePinned() && isChatPinEnabled) {
             this.toggleChatPin();
         }
 
@@ -7770,6 +7784,7 @@ class RoomClient {
     }
 
     toggleChatPin() {
+        this.autoUnpinnedPanel = null;
         if (transcription.isPin()) {
             return userLog('info', 'Please unpin the transcription that appears to be currently pinned', 'top-end');
         }
@@ -7826,6 +7841,41 @@ class RoomClient {
 
     canBePinned() {
         return window.innerWidth >= 1024;
+    }
+
+    canChatBePinned() {
+        return window.innerWidth >= 1200;
+    }
+
+    fitPinnedPanelsToWindow() {
+        if (this.isMobileDevice) return;
+        const panels = [
+            ['chat', this.isChatOpen, this.isChatPinned, this.canChatBePinned(),
+                () => { this.chatUnpin(); this.chatMaximize(); }, () => this.chatPin()],
+            ['poll', this.isPollOpen, this.isPollPinned, this.canBePinned(),
+                () => { this.pollUnpin(); this.pollMaximize(); }, () => this.pollPin()],
+            ['editor', this.isEditorOpen, this.isEditorPinned, this.canBePinned(),
+                () => this.editorUnpin(), () => this.editorPin()],
+        ];
+        for (const [name, open, pinned, canPin, unpin] of panels) {
+            if (open && pinned && !canPin) {
+                this.autoUnpinnedPanel = name;
+                unpin();
+                return;
+            }
+        }
+        const panel = panels.find(([name]) => name === this.autoUnpinnedPanel);
+        if (!panel) return;
+        if (!panel[1]) { this.autoUnpinnedPanel = null; return; }
+        if (panel[3] && !this.isChatPinned && !this.isPollPinned && !this.isEditorPinned && !this.isBreakoutPinned) {
+            this.autoUnpinnedPanel = null;
+            if (panel[0] === 'chat') {
+                this.isChatMaximized = false;
+                hide(chatMinButton);
+                BUTTONS.chat.chatMaxButton && show(chatMaxButton);
+            }
+            panel[5]();
+        }
     }
 
     chatPin() {
@@ -8292,11 +8342,11 @@ class RoomClient {
                 this.chatPeerName = data.peer_name;
                 this.chatPeerAvatar = data.peer_avatar || '';
             }
-            await this.toggleChat();
+            await this.toggleChat(false, false);
         }
 
         this.setMsgAvatar('right', data.peer_name, data.peer_avatar);
-        this.appendMessage(
+        const message = this.appendMessage(
             'right',
             this.rightMsgAvatar,
             data.peer_name,
@@ -8312,7 +8362,7 @@ class RoomClient {
         }
 
         if (this.speechInMessages) {
-            this.speechMessage(true, data.peer_name, data.peer_msg);
+            this.speechMessage(true, data.peer_name, data.peer_msg, message?.id || '');
         } else {
             this.sound('message');
         }
@@ -8419,7 +8469,7 @@ class RoomClient {
         const messageData = myMessage ? 'text-end' : 'text-start';
         const safeFromName = this.sanitizeHtml(getFromName);
         const timeAndName = myMessage
-            ? `<span class="message-data-time">${time}, ${safeFromName} ( me ) </span>`
+            ? `<span class="message-data-time">${time}, ${safeFromName}${this.createSelfNameLabel().outerHTML} </span>`
             : `<span class="message-data-time">${time}, ${safeFromName} </span>`;
 
         const formatMessage = this.formatMsg(getMsg);
@@ -8427,6 +8477,7 @@ class RoomClient {
             ? `<button
                     id="msg-speech-${chatMessagesId}"
                     class="mr5"
+                    aria-label="Read aloud"
                     onclick="rc.speechElementText('message-${chatMessagesId}')">
                     ${icons.speech}
                 </button>`
@@ -8534,13 +8585,14 @@ class RoomClient {
         if (!this.isMobileDevice) {
             this.setTippy('msg-delete-' + chatMessagesId, 'Delete', 'top');
             this.setTippy('msg-copy-' + chatMessagesId, 'Copy', 'top');
-            this.setTippy('msg-speech-' + chatMessagesId, 'Speech', 'top');
+            this.setTippy('msg-speech-' + chatMessagesId, 'Read aloud', 'top');
             this.setTippy('msg-react-' + chatMessagesId, 'React', 'top');
         }
 
         chatMessagesId++;
         // Update empty chat notice after adding a message
         updateChatEmptyNotice();
+        return message;
     }
 
     toggleReactionPicker(msgListId) {
@@ -8952,8 +9004,9 @@ class RoomClient {
 
     isValidHttpURL(input) {
         try {
-            new URL(input);
-            return true;
+            if (typeof input !== 'string' || !/^https?:\/\//i.test(input) || /\s/u.test(input)) return false;
+            const url = new URL(input);
+            return !!url.hostname && ['http:', 'https:'].includes(url.protocol);
         } catch (_) {
             return false;
         }
@@ -9069,32 +9122,70 @@ class RoomClient {
         });
     }
 
-    speechMessage(newMsg = true, from, msg) {
-        this.speechText((newMsg ? 'New' : '') + ' message from:' + from + '. The message is:' + msg);
+    speechMessage(newMsg = true, from, msg, elemId = '') {
+        this.speechText((newMsg ? 'New' : '') + ' message from:' + from + '. The message is:' + msg, elemId);
     }
 
     speechElementText(elemId) {
         const element = this.getId(elemId);
-        if (element) this.speechText(element.innerText);
+        if ([...(this.speechMessageIds?.values() || [])].includes(elemId)) return this.stopSpeaking();
+        if (element) this.speechText(element.innerText, elemId);
     }
 
-    speechText(msg) {
+    speechText(msg, elemId = '') {
         if (this.speechDisposed || !msg) return;
+        if (this.speechCancelling) {
+            this.syncSpeechMicrophone();
+            if (this.speechCancelling) return;
+        }
         const speech = new SpeechSynthesisUtterance(msg);
         speech.rate = 0.9;
         this.speechUtterances ??= new Set();
         this.speechUtterances.add(speech);
+        this.speechMessageIds ??= new Map();
+        this.speechMessageIds.set(speech, elemId);
         speech.onend = speech.onerror = () => {
-            this.speechUtterances.delete(speech);
+            // Stale callbacks from a cancelled utterance must not change a new queue.
+            if (!this.speechUtterances.delete(speech)) return;
+            this.speechMessageIds.delete(speech);
             this.syncSpeechMicrophone();
+            this.updateSpeechControls();
         };
         this.syncSpeechMicrophone();
+        this.updateSpeechControls();
         try {
             window.speechSynthesis.speak(speech);
         } catch (error) {
             speech.onerror();
             console.warn('Local read-aloud unavailable');
         }
+    }
+
+    stopSpeaking() {
+        if (this.speechDisposed || (!this.speechUtterances?.size && !this.speechCancelling)) return;
+        // Hold the microphone silent while cancellation is in progress, even if
+        // cancel() fires synchronous end callbacks, fails, or reports speech pending.
+        this.speechCancelling = true;
+        try { window.speechSynthesis.cancel(); } catch {}
+        this.syncSpeechMicrophone();
+        this.updateSpeechControls();
+    }
+
+    updateSpeechControls() {
+        const active = !!(this.speechUtterances?.size || this.speechCancelling);
+        this.getId?.('chatStopSpeakingButton')?.classList.toggle('hidden', !active);
+        if (typeof document === 'undefined') return;
+        const reading = new Set(this.speechMessageIds?.values() || []);
+        document.querySelectorAll('button[id^="msg-speech-"]').forEach(button => {
+            const isReading = reading.has(button.id.replace('msg-speech-', 'message-'));
+            const label = isReading ? 'Stop read-aloud' : 'Read aloud';
+            const translated = window.i18n?.t(label, 'tooltips') || label;
+            button.classList.toggle('is-reading', isReading);
+            button.innerHTML = isReading ? '<i class="fas fa-circle-stop" aria-hidden="true"></i>' : icons.speech;
+            button.setAttribute('aria-label', translated);
+            button.title = translated;
+            if (button._tippy) button._tippy.setContent(translated);
+        });
     }
 
     // Keep the user's microphone state separate from temporary local TTS silence.
@@ -9104,10 +9195,16 @@ class RoomClient {
         const previous = this.speechMicrophoneTracks.get(track);
         const wanted = enabled ?? previous ?? track.enabled;
         this.speechMicrophoneTracks.set(track, wanted);
-        track.enabled = !this.speechDisposed && !this.speechUtterances?.size && wanted;
+        track.enabled = !this.speechDisposed && !this.speechCancelling && !this.speechUtterances?.size && wanted;
     }
 
     syncSpeechMicrophone() {
+        const synthesis = typeof window !== 'undefined' ? window.speechSynthesis : null;
+        if (this.speechCancelling && !synthesis?.speaking && !synthesis?.pending) {
+            this.speechCancelling = false;
+            this.speechUtterances?.clear();
+            this.speechMessageIds?.clear();
+        }
         const producer = this.producers?.get(this.producerLabel?.get(mediaType.audio));
         if (producer?.track) {
             const wanted = producer.paused ? false : this.speechMicrophoneTracks?.get(producer.track);
@@ -9115,9 +9212,9 @@ class RoomClient {
         }
         for (const [track, wanted] of this.speechMicrophoneTracks || []) {
             if (track.readyState === 'ended') this.speechMicrophoneTracks.delete(track);
-            else track.enabled = !this.speechDisposed && !this.speechUtterances?.size && wanted;
+            else track.enabled = !this.speechDisposed && !this.speechCancelling && !this.speechUtterances?.size && wanted;
         }
-        if (!this.speechUtterances?.size) {
+        if (!this.speechUtterances?.size && !this.speechCancelling) {
             clearInterval(this.speechWatchdog);
             this.speechWatchdog = null;
         } else if (!this.speechWatchdog) {
@@ -9125,20 +9222,27 @@ class RoomClient {
                 const synthesis = window.speechSynthesis;
                 // Recover missing end/error callbacks after cancellation or a drained queue.
                 // A stalled browser that still reports speech stays safely silenced.
-                if (!synthesis.speaking && !synthesis.pending) this.speechUtterances.clear();
+                if (!synthesis.speaking && !synthesis.pending) {
+                    this.speechUtterances.clear();
+                    this.speechMessageIds?.clear();
+                }
                 this.syncSpeechMicrophone();
+                this.updateSpeechControls();
             }, 1000);
         }
     }
 
     disposeSpeech() {
         this.speechDisposed = true;
+        this.speechCancelling = false;
         this.speechUtterances?.clear();
+        this.speechMessageIds?.clear();
         clearInterval(this.speechWatchdog);
         this.speechWatchdog = null;
         try { window.speechSynthesis?.cancel(); } catch {}
         this.syncSpeechMicrophone();
         this.speechMicrophoneTracks?.clear();
+        this.updateSpeechControls();
     }
 
     chatToggleBg() {
@@ -9237,6 +9341,7 @@ class RoomClient {
     // ##############################################
 
     togglePoll() {
+        this.autoUnpinnedPanel = null;
         pollRoom.classList.toggle('show');
         if (!this.isPollOpen) {
             this.isPollMaximized = false;
@@ -9260,6 +9365,7 @@ class RoomClient {
     }
 
     togglePollPin() {
+        this.autoUnpinnedPanel = null;
         if (transcription.isPin()) {
             return userLog('info', 'Please unpin the transcription that appears to be currently pinned', 'top-end');
         }
@@ -9883,6 +9989,7 @@ class RoomClient {
     // ####################################################
 
     toggleEditor() {
+        this.autoUnpinnedPanel = null;
         editorRoom.classList.toggle('show');
         if (!this.isEditorOpen) {
             this.editorCenter();
@@ -9929,6 +10036,7 @@ class RoomClient {
     }
 
     toggleEditorPin() {
+        this.autoUnpinnedPanel = null;
         if (transcription.isPin()) {
             return userLog('info', 'Please unpin the transcription that appears to be currently pinned', 'top-end');
         }
@@ -11087,6 +11195,7 @@ class RoomClient {
     }
 
     handleDD(uid, peer_id, itsMe = false) {
+        if (!BUTTONS.settings.fileSharing) return;
         let videoPlayer = this.getId(uid);
         if (videoPlayer) {
             videoPlayer.addEventListener('dragover', function (e) {
@@ -11332,6 +11441,7 @@ class RoomClient {
     }
 
     async selectFileToShare(peer_id, broadcast = false, peer_name = 'all') {
+        if (!BUTTONS.settings.fileSharing) return;
         this.sound('open');
 
         const file = await this.openFilePickerModal({
@@ -11346,6 +11456,7 @@ class RoomClient {
     }
 
     sendFileInformations(file, peer_id, broadcast = false, peer_name = 'all') {
+        if (!BUTTONS.settings.fileSharing) return;
         if (this.isFileReaderRunning()) {
             return this.userLog('warning', 'File transfer in progress. Please wait until it completes', 'top-end');
         }
@@ -11433,6 +11544,7 @@ class RoomClient {
     }
 
     sendFileData(peer_id, broadcast) {
+        if (!BUTTONS.settings.fileSharing) return;
         console.log('Send file ', {
             name: this.fileToSend.name,
             size: this.bytesToSize(this.fileToSend.size),
@@ -11576,6 +11688,7 @@ class RoomClient {
                     text: this.incomingFileInfo.fileName + ' size ' + this.bytesToSize(this.incomingFileInfo.fileSize),
                     imageUrl: e.target.result,
                     imageAlt: 'Shared image',
+                    customClass: { popup: 'received-image-preview' },
                     showCancelButton: true,
                     confirmButtonText: `Save`,
                     cancelButtonText: 'Cancel',
@@ -12037,6 +12150,7 @@ class RoomClient {
             if (this.isVideoPinned && this.pinnedVideoPlayerId == '__videoShare') {
                 this.removeVideoPinMediaContainer();
                 console.log('Remove pin container due the Video player close');
+                this.scheduleParticipantViewRestore();
             }
             handleAspectRatio();
             console.log('[closeVideo] Video-element-count', this.videoMediaContainer.childElementCount);
@@ -12242,12 +12356,10 @@ class RoomClient {
                 notifySwitch(`${icons.recording} Only host recording ${status}`);
                 break;
             case 'showChat':
-                active
-                    ? notifySwitch(`${icons.chat} Chat will be shown, when you receive a message`)
-                    : notifySwitch(`${icons.chat} Chat not will be shown, when you receive a message`);
+                notifySwitch(`${icons.chat} Auto-open chat ${status}`);
                 break;
             case 'speechMessages':
-                notifySwitch(`${icons.speech} Speech incoming messages ${status}`);
+                notifySwitch(`${icons.speech} Read incoming messages aloud ${status}`);
                 break;
             case 'transcriptShowOnMsg':
                 active
@@ -13451,10 +13563,23 @@ class RoomClient {
         return badge;
     }
 
+    createSelfNameLabel() {
+        const label = document.createElement('span');
+        label.className = 'username-self';
+        const text = document.createTextNode(window.i18n?.t('(You)', 'labels') || '(You)');
+        text.__i18nSrc = '(You)';
+        label.append(' ', text);
+        return label;
+    }
+
     setPeerNameWithPresenter(nameEl, is_presenter, displayName) {
         nameEl.textContent = '';
         if (is_presenter) nameEl.appendChild(this.createPresenterNameBadge());
-        nameEl.appendChild(document.createTextNode(displayName));
+        const name = document.createElement('span');
+        name.className = 'username-text';
+        name.textContent = displayName;
+        name.setAttribute('data-i18n-skip', '');
+        nameEl.appendChild(name);
     }
 
     updatePeerPresenterBadge(peer_id, is_presenter) {
@@ -13497,12 +13622,19 @@ class RoomClient {
     // HANDLE VIDEO
     // ###################################################
 
-    toggleFocusMode(videoContainerId, btnHa = null) {
+    toggleFocusMode(videoContainerId, btnHa = null, restore = true) {
         if (isHideMeActive) {
             this.userLog('warning', 'To use this feature, please toggle Hide self view before', 'top-end', 6000);
             return;
         }
         const videoContainer = this.getId(videoContainerId);
+        if (!videoContainer) return;
+        if (!isHideALLVideosActive && this.isVideoPinned) {
+            const wasApplying = this.isApplyingParticipantViewMode;
+            this.isApplyingParticipantViewMode = true;
+            try { this.getId(this.pinnedVideoPlayerId + '__pin')?.click(); }
+            finally { this.isApplyingParticipantViewMode = wasApplying; }
+        }
         isHideALLVideosActive = !isHideALLVideosActive;
         if (btnHa) btnHa.style.color = isHideALLVideosActive ? 'lime' : 'white';
         if (isHideALLVideosActive) {
@@ -13524,6 +13656,7 @@ class RoomClient {
             typeof applyParticipantGridVisibility === 'function'
                 ? applyParticipantGridVisibility()
                 : resizeVideoMedia();
+            if (restore) this.scheduleParticipantViewRestore();
         }
         if (this.isFollowMeActive && isPresenter && !this.isApplyingDominantSpeaker) {
             const videoEl = videoContainer ? videoContainer.querySelector('video[name]') : null;
@@ -13534,13 +13667,13 @@ class RoomClient {
         }
     }
 
-    clearVideoFocusMode() {
+    clearVideoFocusMode(restore = true) {
         if (!isHideALLVideosActive) return;
         const focused = this.videoMediaContainer.querySelector('[focus-mode]');
         if (!focused) return;
 
         const focusButtonId = focused.id.replace(/__video$/, '__hideALL');
-        this.toggleFocusMode(focused.id, this.getId(focusButtonId));
+        this.toggleFocusMode(focused.id, this.getId(focusButtonId), restore);
 
         if (this._dominantSpeakerState?.timeout) clearTimeout(this._dominantSpeakerState.timeout);
         if (this._dominantSpeakerState) {
@@ -13778,7 +13911,7 @@ class RoomClient {
     handleEmojiSound(cmd) {
         const path = '../sounds/emoji/';
         const ext = '.mp3';
-        const force = true; // force sound play even if sound effects are disabled
+        const force = false; // respect the participant's sound preference
 
         switch (cmd.shortcodes) {
             case ':+1:':

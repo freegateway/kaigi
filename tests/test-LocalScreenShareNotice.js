@@ -36,8 +36,11 @@ describe('screen preview configuration', () => {
         // original media implementation; capture/production logic must not drift.
         original = original.replace('if (BUTTONS.producerVideo.pinVideoButton) this.appendPinButton(vb, pn);',
             'if (BUTTONS.producerVideo.pinVideoButton && !this.isMobileDevice) vb.appendChild(pn);');
+        original = original.replace("                d.appendChild(vb);", "                const hideVideoMenu = () => {\n                    if (vb && !vb.classList.contains('hidden')) {\n                        hide(vb);\n                        setCamerasBorderNone();\n                    }\n                };\n\n                d.appendChild(vb);\n                if (!this.isMobileDevice) d.addEventListener('mouseleave', hideVideoMenu);");
         original = original.replace("                d.appendChild(vb);\n                if (!this.isMobileDevice) d.addEventListener('mouseleave', hideVideoMenu);",
             "                if (this.isMobileDevice) {\n                    vb.classList.add('mobile-floating');\n                    document.body.appendChild(vb);\n                } else {\n                    vb.classList.remove('mobile-floating');\n                    d.appendChild(vb);\n                    d.addEventListener('mouseleave', hideVideoMenu);\n                }");
+        original = original.replace("this.setPeerNameWithPresenter(p, isPresenter, this.peer_name);\n                p.appendChild(this.createSelfNameLabel());",
+            "this.setPeerNameWithPresenter(p, isPresenter, this.peer_name + ' (me)');");
         original = original.replace(/            case mediaType.audioTab:[\s\S]*?(?=            default:)/, '');
         assert.equal(require('node:crypto').createHash('sha256').update(original).digest('hex'),
             '56dd839f51946ca289887a34727362572567ea8cf991c7702307304e4fc16cf3');

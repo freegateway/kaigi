@@ -1,5 +1,9 @@
 {
     "tooltips": {
+        "Open chat on new messages": "नया संदेश आते ही चैट दिखाएँ",
+        "Read incoming messages aloud": "आने वाले संदेश पढ़कर सुनाएँ",
+        "Read aloud": "Read aloud",
+        "Stop read-aloud": "Stop read-aloud",
         "🔊 Volume": "🔊 वॉल्यूम",
         "Accept": "स्वीकार करें",
         "Add option": "विकल्प जोड़ें",
@@ -203,6 +207,8 @@
         "Toggle the active speaker highlight": "सक्रिय वक्ता हाइलाइट चालू/बंद करें"
     },
     "buttons": {
+        "Toggle transparency": "पारदर्शिता टॉगल करें",
+        "Stop read-aloud": "Stop read-aloud",
         "Hide password": "Hide password",
         "Help": "Help",
         "Abort": "रद्द करें",
@@ -480,6 +486,9 @@
         "Play shared media": "Play shared media"
     },
     "labels": {
+        "Auto-open chat": "चैट अपने आप खोलें",
+        "Read aloud": "पढ़कर सुनाएँ",
+        "(You)": "(आप)",
         "Enter meeting name": "Enter meeting name",
         "Invalid credentials. Please try again.": "Invalid credentials. Please try again.",
         "Too many login attempts. Please try again later.": "Too many login attempts. Please try again later.",
@@ -1355,6 +1364,7 @@
         "Your account is not enabled for Kaigi. Contact your administrator to request access.": "Your account is not enabled for Kaigi. Contact your administrator to request access."
     },
     "toasts": {
+        "File sharing is disabled": "File sharing is disabled",
         "⚪ Wake Lock released": "⚪ Wake Lock हटाया गया",
         "🔴 Failed to request Wake Lock:": "🔴 Wake Lock का अनुरोध विफल:",
         "🟢 Wake Lock is active": "🟢 Wake Lock सक्रिय है",

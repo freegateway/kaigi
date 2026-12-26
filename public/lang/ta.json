@@ -1,5 +1,9 @@
 {
     "tooltips": {
+        "Open chat on new messages": "புதிய செய்தி வந்தால் அரட்டையைக் காட்டு",
+        "Read incoming messages aloud": "வரும் செய்திகளை ஒலியாக வாசி",
+        "Read aloud": "Read aloud",
+        "Stop read-aloud": "Stop read-aloud",
         "🔊 Volume": "🔊 ஒலியளவு",
         "Accept": "ஏற்று",
         "Add option": "விருப்பம் சேர்",
@@ -203,6 +207,8 @@
         "Toggle the active speaker highlight": "செயலில் உள்ள பேச்சாளர் சிறப்பம்சத்தை இயக்கு/முடக்கு"
     },
     "buttons": {
+        "Toggle transparency": "வெளிப்படைத்தன்மையை மாற்று",
+        "Stop read-aloud": "Stop read-aloud",
         "Hide password": "Hide password",
         "Help": "Help",
         "Abort": "கைவிடு",
@@ -480,6 +486,9 @@
         "Play shared media": "Play shared media"
     },
     "labels": {
+        "Auto-open chat": "அரட்டையைத் தானாகத் திற",
+        "Read aloud": "சத்தமாக வாசி",
+        "(You)": "(நீங்கள்)",
         "Enter meeting name": "Enter meeting name",
         "Invalid credentials. Please try again.": "Invalid credentials. Please try again.",
         "Too many login attempts. Please try again later.": "Too many login attempts. Please try again later.",
@@ -1355,6 +1364,7 @@
         "Your account is not enabled for Kaigi. Contact your administrator to request access.": "Your account is not enabled for Kaigi. Contact your administrator to request access."
     },
     "toasts": {
+        "File sharing is disabled": "File sharing is disabled",
         "⚪ Wake Lock released": "⚪ Wake Lock விடுவிக்கப்பட்டது",
         "🔴 Failed to request Wake Lock:": "🔴 Wake Lock கோருதல் தோல்வியடைந்தது:",
         "🟢 Wake Lock is active": "🟢 Wake Lock செயலில் உள்ளது",

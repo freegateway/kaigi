@@ -1,5 +1,9 @@
 {
     "tooltips": {
+        "Open chat on new messages": "Afficher le chat à l'arrivée d'un nouveau message",
+        "Read incoming messages aloud": "Lire à voix haute les messages entrants",
+        "Read aloud": "Read aloud",
+        "Stop read-aloud": "Stop read-aloud",
         "🔊 Volume": "🔊Volumes",
         "Accept": "Accepter",
         "Add option": "Ajouter une option",
@@ -203,6 +207,8 @@
         "Toggle the active speaker highlight": "Activer/désactiver la mise en évidence de l’intervenant actif"
     },
     "buttons": {
+        "Toggle transparency": "Activer/désactiver la transparence",
+        "Stop read-aloud": "Stop read-aloud",
         "Hide password": "Masquer le mot de passe",
         "Help": "Help",
         "Abort": "Abandonner",
@@ -480,6 +486,9 @@
         "Play shared media": "Lire le média partagé"
     },
     "labels": {
+        "Auto-open chat": "Ouvrir le chat automatiquement",
+        "Read aloud": "Lire à voix haute",
+        "(You)": "(Vous)",
         "Enter meeting name": "Entrez le nom de la réunion",
         "Invalid credentials. Please try again.": "Identifiants invalides. Veuillez réessayer.",
         "Too many login attempts. Please try again later.": "Trop de tentatives de connexion. Veuillez réessayer plus tard.",
@@ -1355,6 +1364,7 @@
         "Your account is not enabled for Kaigi. Contact your administrator to request access.": "Votre compte n’est pas autorisé à utiliser Kaigi. Contactez votre administrateur pour demander l’accès."
     },
     "toasts": {
+        "File sharing is disabled": "File sharing is disabled",
         "⚪ Wake Lock released": "⚪ Verrou d’éveil désactivé",
         "🔴 Failed to request Wake Lock:": "🔴 Impossible d'activer le verrou d’éveil:",
         "🟢 Wake Lock is active": "🟢 Le verrou d’éveil est actif",

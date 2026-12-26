@@ -101,6 +101,7 @@ describe('video wheel direction', () => {
                 const client = Object.assign(Object.create(context.proto), { getId: id => dom.window.document.getElementById(id), isZoomCenterMode: centered, peer_id: 'local' });
                 client.handleZV('video', 'wrap', 'local');
                 const video = client.getId('video');
+                Object.defineProperties(video, { offsetWidth: {value: 320}, offsetHeight: {value: 180} });
                 const wheel = (deltaX, deltaY) => {
                     const event = new dom.window.WheelEvent('wheel', { deltaX, deltaY, cancelable: true });
                     video.dispatchEvent(event);
@@ -112,21 +113,24 @@ describe('video wheel direction', () => {
                     assert.equal(video.style.transform, '');
                 }
                 assert.equal(wheel(0, -10).defaultPrevented, true);
-                assert.equal(centered ? Number(video.style.scale) : Number(video.style.transform.match(/scale\(([^)]+)\)/)[1]), centered ? 1.2 : 1.1);
+                assert.equal(Number(video.style.scale), centered ? 1.2 : 1.1);
+                assert.equal(video.style.transform, '', 'zoom preserves CSS mirroring');
                 const before = video.getAttribute('style');
                 assert.equal(wheel(50, 1).defaultPrevented, false);
                 assert.equal(video.getAttribute('style'), before);
                 wheel(0, 10);
-                assert.equal(centered ? Number(video.style.scale) : Number(video.style.transform.match(/scale\(([^)]+)\)/)[1]), 1);
+                assert.equal(video.style.scale, '');
+                context.isVideoPrivacyActive = true;
+                assert.equal(wheel(0, -10).defaultPrevented, false);
+                assert.equal(video.style.scale, '');
+                context.isVideoPrivacyActive = false;
                 if (!centered) {
-                    context.isVideoPrivacyActive = true;
-                    wheel(0, -10);
-                    assert.equal(video.style.transform, 'scale(1)');
-                    context.isVideoPrivacyActive = false;
                     wheel(0, -10);
                     client.getId('wrap').dispatchEvent(new dom.window.Event('mouseleave'));
-                    assert.equal(video.style.transform, '');
+                    assert.equal(video.style.scale, '');
                 }
+                video.classList.add('videoCircle');
+                assert.equal(wheel(0, -10).defaultPrevented, false);
             } finally { dom.window.close(); }
         });
     }

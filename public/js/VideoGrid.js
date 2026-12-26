@@ -248,7 +248,7 @@ const CUSTOM_BREAKPOINT = 680;
 // ####################################################
 
 function resizeChatRoom() {
-    if (!rc || rc.isMobileDevice || !rc.isChatOpen || rc.isChatPinned) return;
+    if (!rc || rc.isMobileDevice || !rc.isChatOpen || rc.isChatPinned || rc.autoUnpinnedPanel === 'chat') return;
 
     const windowWidth = window.innerWidth;
     const windowHeight = window.innerHeight;
@@ -290,6 +290,7 @@ window.addEventListener(
             if (resizeTimeout) cancelAnimationFrame(resizeTimeout);
             resizeTimeout = requestAnimationFrame(function () {
                 resizeVideoMedia();
+                rc?.fitPinnedPanelsToWindow?.();
                 resizeChatRoom();
                 resizeTranscriptionRoom();
             });

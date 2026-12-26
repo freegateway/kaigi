@@ -89,11 +89,7 @@ function sendEmailAlert(event, data) {
 function sendEmailNotifications(event, data, notifications) {
     if (!EMAIL_NOTIFY || !EMAIL_HOST || !EMAIL_PORT || !EMAIL_USERNAME || !EMAIL_PASSWORD) return;
 
-    log.debug('sendEmailNotifications', {
-        event: event,
-        data: data,
-        notifications: notifications,
-    });
+    log.debug('sendEmailNotifications', { event });
 
     let subject = false;
     let body = false;
@@ -110,11 +106,12 @@ function sendEmailNotifications(event, data, notifications) {
 
     const emailSendTo = notifications?.mode?.email;
 
-    if (subject && body && isValidEmail(emailSendTo)) {
+    if (!subject || !body) return false;
+    if (typeof emailSendTo === 'string' && isValidEmail(emailSendTo)) {
         sendEmail(subject, body, emailSendTo);
         return true;
     }
-    log.error('sendEmailNotifications: Invalid email', { email: emailTo });
+    log.error('sendEmailNotifications: Invalid email');
     return false;
 }
 

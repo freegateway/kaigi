@@ -1,5 +1,9 @@
 {
     "tooltips": {
+        "Open chat on new messages": "Hiện trò chuyện khi có tin nhắn mới",
+        "Read incoming messages aloud": "Đọc các tin nhắn đến",
+        "Read aloud": "Read aloud",
+        "Stop read-aloud": "Stop read-aloud",
         "🔊 Volume": "🔊 Âm lượng",
         "Accept": "Chấp nhận",
         "Add option": "Thêm tùy chọn",
@@ -203,6 +207,8 @@
         "Toggle the active speaker highlight": "Bật/tắt làm nổi bật người đang nói"
     },
     "buttons": {
+        "Toggle transparency": "Bật/tắt độ trong suốt",
+        "Stop read-aloud": "Stop read-aloud",
         "Hide password": "Hide password",
         "Help": "Help",
         "Abort": "Hủy bỏ",
@@ -480,6 +486,9 @@
         "Play shared media": "Play shared media"
     },
     "labels": {
+        "Auto-open chat": "Tự động mở trò chuyện",
+        "Read aloud": "Đọc to",
+        "(You)": "(Bạn)",
         "Enter meeting name": "Enter meeting name",
         "Invalid credentials. Please try again.": "Invalid credentials. Please try again.",
         "Too many login attempts. Please try again later.": "Too many login attempts. Please try again later.",
@@ -1355,6 +1364,7 @@
         "Your account is not enabled for Kaigi. Contact your administrator to request access.": "Your account is not enabled for Kaigi. Contact your administrator to request access."
     },
     "toasts": {
+        "File sharing is disabled": "File sharing is disabled",
         "⚪ Wake Lock released": "⚪ Wake Lock đã được tắt",
         "🔴 Failed to request Wake Lock:": "🔴 Không thể yêu cầu Wake Lock:",
         "🟢 Wake Lock is active": "🟢 Wake Lock đang hoạt động",

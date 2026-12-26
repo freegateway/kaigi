@@ -106,6 +106,31 @@ describe('local read-aloud microphone privacy', () => {
         assert.equal(producer.track.enabled, true);
         assert.equal(clock.countTimers(), 0);
     });
+    it('cancels current and queued speech, ignores stale callbacks, and preserves a manual mute', async () => {
+        client.speechText('private', 'message-1');
+        client.speechText('queued', 'message-2');
+        await client.pauseProducer(context.audioType);
+        client.stopSpeaking();
+        assert.equal(producer.track.enabled, false);
+        assert.equal(client.speechUtterances.size, 0);
+        await client.resumeProducer(context.audioType);
+        client.speechText('new');
+        utterances[0].onend(); utterances[1].onerror();
+        assert.equal(producer.track.enabled, false);
+        utterances[2].onend();
+        assert.equal(producer.track.enabled, true);
+    });
+    it('keeps speech guarded if cancel fails or end callbacks arrive before the engine drains', () => {
+        client.speechText('private');
+        synthesis.cancel = () => { utterances[0].onend(); throw Error('cancel failed'); };
+        client.stopSpeaking();
+        assert.equal(producer.track.enabled, false);
+        clock.tick(1000);
+        assert.equal(producer.track.enabled, false);
+        synthesis.speaking = false;
+        clock.tick(1000);
+        assert.equal(producer.track.enabled, true);
+    });
     it('recovers synchronous synthesis failure and cancels on teardown without reopening the mic', () => {
         synthesis.speak = () => { throw Error('unavailable'); };
         client.speechText('private'); assert.equal(producer.track.enabled, true);

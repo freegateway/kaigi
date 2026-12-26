@@ -207,3 +207,6 @@ HTTP_KEEPALIVE_TIMEOUT=5
 SOCKET_AUTH_TIMEOUT=30
 # Chat typing shares activity, never draft text. Disabled unless explicitly enabled.
 ENABLE_CHAT_TYPING=false
+
+# File transfers between admitted participants; enforced on the server.
+ENABLE_FILE_SHARING=true

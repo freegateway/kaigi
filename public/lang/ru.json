@@ -1,5 +1,9 @@
 {
     "tooltips": {
+        "Open chat on new messages": "Показывать чат при новых сообщениях",
+        "Read incoming messages aloud": "Озвучивать входящие сообщения",
+        "Read aloud": "Read aloud",
+        "Stop read-aloud": "Stop read-aloud",
         "🔊 Volume": "🔊 Громкость",
         "Accept": "Принять",
         "Add option": "Добавить вариант",
@@ -203,6 +207,8 @@
         "Toggle the active speaker highlight": "Включить/выключить выделение говорящего"
     },
     "buttons": {
+        "Toggle transparency": "Переключить прозрачность",
+        "Stop read-aloud": "Stop read-aloud",
         "Hide password": "Hide password",
         "Help": "Help",
         "Abort": "Прервать",
@@ -480,6 +486,9 @@
         "Play shared media": "Play shared media"
     },
     "labels": {
+        "Auto-open chat": "Открывать чат автоматически",
+        "Read aloud": "Читать вслух",
+        "(You)": "(Вы)",
         "Enter meeting name": "Enter meeting name",
         "Invalid credentials. Please try again.": "Invalid credentials. Please try again.",
         "Too many login attempts. Please try again later.": "Too many login attempts. Please try again later.",
@@ -1355,6 +1364,7 @@
         "Your account is not enabled for Kaigi. Contact your administrator to request access.": "Your account is not enabled for Kaigi. Contact your administrator to request access."
     },
     "toasts": {
+        "File sharing is disabled": "File sharing is disabled",
         "⚪ Wake Lock released": "⚪ Wake Lock отключен",
         "🔴 Failed to request Wake Lock:": "🔴 Не удалось запросить Wake Lock:",
         "🟢 Wake Lock is active": "🟢 Wake Lock активен",

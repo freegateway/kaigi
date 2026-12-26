@@ -1,5 +1,9 @@
 {
     "tooltips": {
+        "Open chat on new messages": "Показувати чат при надходженні нового повідомлення",
+        "Read incoming messages aloud": "Озвучення вхідних повідомлень",
+        "Read aloud": "Read aloud",
+        "Stop read-aloud": "Stop read-aloud",
         "🔊 Volume": "🔊 Гучність",
         "Accept": "Прийняти",
         "Add option": "Додати варіант",
@@ -203,6 +207,8 @@
         "Toggle the active speaker highlight": "Увімкнути/вимкнути виділення мовця"
     },
     "buttons": {
+        "Toggle transparency": "Перемкнути прозорість",
+        "Stop read-aloud": "Stop read-aloud",
         "Hide password": "Hide password",
         "Help": "Help",
         "Abort": "Перервати",
@@ -480,6 +486,9 @@
         "Play shared media": "Play shared media"
     },
     "labels": {
+        "Auto-open chat": "Автоматично відкривати чат",
+        "Read aloud": "Читати вголос",
+        "(You)": "(Ви)",
         "Enter meeting name": "Enter meeting name",
         "Invalid credentials. Please try again.": "Invalid credentials. Please try again.",
         "Too many login attempts. Please try again later.": "Too many login attempts. Please try again later.",
@@ -1355,6 +1364,7 @@
         "Your account is not enabled for Kaigi. Contact your administrator to request access.": "Your account is not enabled for Kaigi. Contact your administrator to request access."
     },
     "toasts": {
+        "File sharing is disabled": "File sharing is disabled",
         "⚪ Wake Lock released": "⚪ Wake Lock вимкнено",
         "🔴 Failed to request Wake Lock:": "🔴 Не вдалося надіслати запит на блокування пробудження:",
         "🟢 Wake Lock is active": "🟢 Wake Lock активний",

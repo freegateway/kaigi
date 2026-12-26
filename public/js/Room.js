@@ -465,7 +465,6 @@ let mediaErrors = { audio: null, video: null }; // last getUserMedia error name 
 let isRetryingMedia = false;
 let isVideoPrivacyActive = false;
 let isRecording = false;
-let isAudioVideoAllowed = false;
 let isParticipantsListOpen = false;
 let isBreakoutPanelOpen = false;
 let breakoutRooms = [];
@@ -653,8 +652,8 @@ async function initClient() {
         setTippy('chatCleanTextButton', 'Clean', 'top');
         setTippy('chatPasteButton', 'Paste', 'top');
         setTippy('chatSendButton', 'Send', 'top');
-        setTippy('showChatOnMsg', 'Show chat on new message comes', 'bottom');
-        setTippy('speechIncomingMsg', 'Speech the incoming messages', 'bottom');
+        setTippy('showChatOnMsg', 'Open chat on new messages', 'bottom');
+        setTippy('speechIncomingMsg', 'Read incoming messages aloud', 'bottom');
         setTippy('chatSpeechStartButton', 'Start speech recognition', 'top');
         setTippy('chatSpeechStopButton', 'Stop speech recognition', 'top');
         setTippy('chatEmojiButton', 'Emoji', 'top');
@@ -1121,9 +1120,6 @@ function setupInitButtons() {
         if (isMediaUnavailable('audio')) return showMediaUnavailable('audio');
         handleAudio();
     };
-    initAudioVideoButton.onclick = async (e) => {
-        await handleAudioVideo(e);
-    };
     initStartScreenButton.onclick = async () => {
         await toggleScreenSharing();
     };
@@ -1382,17 +1378,8 @@ async function retryVideoAccess(isPreJoin) {
     return true;
 }
 
-/**
- * Re-evaluate the pre-join "audio & video" and refresh buttons after a device became available
- */
 function refreshInitAudioVideoButtons() {
-    isAudioVideoAllowed = isAudioAllowed && isVideoAllowed;
-    if (isEnumerateAudioDevices && isEnumerateVideoDevices) {
-        show(initAudioVideoButton);
-        initAudioVideoButton.className = 'fas fa-eye' + (isAudioVideoAllowed ? '' : '-slash');
-        setColor(initAudioVideoButton, isAudioVideoAllowed ? 'white' : 'red');
-    }
-    if (!isMobileDevice) show(initVideoAudioRefreshButton);
+    if (!isMobileDevice && (isEnumerateAudioDevices || isEnumerateVideoDevices)) show(initVideoAudioRefreshButton);
 }
 
 // ####################################################
@@ -1695,17 +1682,11 @@ function isValidDuration(duration) {
 // INIT CONFIG
 // ####################################################
 
-async function checkInitConfig() {
-    const localStorageInitConfig = lS.getLocalStorageInitConfig();
-    console.log('04.5 ----> Get init config', localStorageInitConfig);
-    if (localStorageInitConfig) {
-        if (isAudioVideoAllowed && !localStorageInitConfig.audioVideo) {
-            await handleAudioVideo();
-        } else {
-            if (isAudioAllowed && !localStorageInitConfig.audio) handleAudio();
-            if (isVideoAllowed && !localStorageInitConfig.video) handleVideo();
-        }
-    }
+function checkInitConfig() {
+    const saved = lS.getLocalStorageInitConfig();
+    // Never apply the obsolete combined preference or enable an unavailable device.
+    if (isAudioAllowed && saved?.audio === false) handleAudio();
+    if (isVideoAllowed && saved?.video === false) handleVideo();
 }
 
 // ####################################################
@@ -1829,9 +1810,11 @@ async function whoAreYou() {
             });
         }
     } catch (error) {
+        BUTTONS.settings.fileSharing = false;
         console.error('04 ----> AXIOS GET CONFIG ERROR', error.message);
     }
 
+    checkInitConfig();
     applyNoiseSuppressionDefault();
     const reconnectMedia = RoomClient.consumeReconnectMediaState();
     if (reconnectMedia) {
@@ -1874,7 +1857,6 @@ async function whoAreYou() {
         elemDisplay('initVideo', false);
         elemDisplay('initVideoLoader', false);
         elemDisplay('initVideoButton', false);
-        elemDisplay('initAudioVideoButton', false);
         elemDisplay('initVideoAudioRefreshButton', false);
         elemDisplay('initVideoSelect', false);
         initVideoContainerShow(false);
@@ -1882,7 +1864,6 @@ async function whoAreYou() {
     if (!BUTTONS.main.startAudioButton) {
         isAudioAllowed = false;
         elemDisplay('initAudioButton', false);
-        elemDisplay('initAudioVideoButton', false);
         elemDisplay('initVideoAudioRefreshButton', false);
         elemDisplay('initMicrophoneSelect', false);
         elemDisplay('initSpeakerSelect', false);
@@ -2153,37 +2134,6 @@ function handleVideo() {
         : hide(initVirtualBackgroundButton);
 }
 
-async function handleAudioVideo() {
-    isAudioVideoAllowed = isAudioVideoAllowed ? false : true;
-    isAudioAllowed = isAudioVideoAllowed;
-    isVideoAllowed = isAudioVideoAllowed;
-    lS.setInitConfig(lS.MEDIA_TYPE.audio, isAudioVideoAllowed);
-    lS.setInitConfig(lS.MEDIA_TYPE.video, isAudioVideoAllowed);
-    lS.setInitConfig(lS.MEDIA_TYPE.audioVideo, isAudioVideoAllowed);
-    initAudioButton.className = 'fas fa-microphone' + (isAudioVideoAllowed ? '' : '-slash');
-    initVideoButton.className = 'fas fa-video' + (isAudioVideoAllowed ? '' : '-slash');
-    initAudioVideoButton.className = 'fas fa-eye' + (isAudioVideoAllowed ? '' : '-slash');
-    if (!isAudioVideoAllowed) {
-        hide(initAudioButton);
-        hide(initVideoButton);
-        hide(initVideoAudioRefreshButton);
-    }
-    if (isAudioAllowed && isVideoAllowed && !isMobileDevice) show(initVideoAudioRefreshButton);
-    setColor(initAudioVideoButton, isAudioVideoAllowed ? 'white' : 'red');
-    setColor(initAudioButton, isAudioAllowed ? 'white' : 'red');
-    setColor(initVideoButton, isVideoAllowed ? 'white' : 'red');
-    setColor(startAudioButton, isAudioAllowed ? 'white' : 'red');
-    setColor(startVideoButton, isVideoAllowed ? 'white' : 'red');
-    await checkInitVideo(isVideoAllowed);
-    checkInitAudio(isAudioAllowed);
-
-    hideInitImageGrids();
-
-    isVideoAllowed && isVirtualBackgroundAvailable()
-        ? show(initVirtualBackgroundButton)
-        : hide(initVirtualBackgroundButton);
-}
-
 async function checkInitVideo(isVideoAllowed) {
     if (joinRoomWithScreen) return;
     if (isVideoAllowed && BUTTONS.main.startVideoButton) {
@@ -2314,12 +2264,12 @@ function checkMedia() {
     if (audio) {
         audio = audio.toLowerCase();
         let queryPeerAudio = audio === '1' || audio === 'true';
-        if (queryPeerAudio != null) isAudioAllowed = queryPeerAudio;
+        if (queryPeerAudio != null) isAudioAllowed = isAudioAllowed && queryPeerAudio;
     }
     if (video) {
         video = video.toLowerCase();
         let queryPeerVideo = video === '1' || video === 'true';
-        if (queryPeerVideo != null) isVideoAllowed = queryPeerVideo;
+        if (queryPeerVideo != null) isVideoAllowed = isVideoAllowed && queryPeerVideo;
     }
     // elemDisplay('tabVideoDevicesBtn', isVideoAllowed);
     // elemDisplay('tabAudioDevicesBtn', isAudioAllowed);
@@ -2504,12 +2454,12 @@ function roomIsReady() {
     BUTTONS.main.raiseHandButton && show(raiseHandButton);
     BUTTONS.main.emojiRoomButton && show(emojiRoomButton);
     show(getId('shareMediaExtraButton'));
-    show(fileShareExtraButton);
+    BUTTONS.settings.fileSharing ? show(fileShareExtraButton) : hide(fileShareExtraButton);
     !BUTTONS.chat.chatSaveButton && hide(chatSaveButton);
     BUTTONS.chat.chatEmojiButton && show(chatEmojiButton);
     show(chatShowParticipantsListBtn);
     BUTTONS.chat.chatMarkdownButton && show(chatMarkdownButton);
-    show(fileShareChatButton);
+    BUTTONS.settings.fileSharing ? show(fileShareChatButton) : hide(fileShareChatButton);
 
     !BUTTONS.poll.pollSaveButton && hide(pollSaveButton);
 
@@ -3028,13 +2978,10 @@ function elementNotFound(element) {
 function startSessionTimer() {
     sessionTime.style.display = 'inline';
     let callStartTime = Date.now();
-    let callElapsedSecondsTime = 0;
     setInterval(function printTime() {
-        callElapsedSecondsTime++;
-        let callElapsedTime = Date.now() - callStartTime;
-        sessionTime.innerText = getTimeToString(callElapsedTime);
-        const myCurrentSessionTime = document.querySelector('.current-session-time.notranslate');
-        if (myCurrentSessionTime) myCurrentSessionTime.innerText = secondsToHms(callElapsedSecondsTime);
+        const callElapsedTime = getTimeToString(Date.now() - callStartTime);
+        sessionTime.innerText = callElapsedTime;
+        document.querySelectorAll('.current-session-time.notranslate').forEach(el => { el.innerText = callElapsedTime; });
     }, 1000);
 }
 
@@ -3049,17 +2996,6 @@ function getTimeToString(time) {
     let formattedMM = mm.toString().padStart(2, '0');
     let formattedSS = ss.toString().padStart(2, '0');
     return `${formattedHH}:${formattedMM}:${formattedSS}`;
-}
-
-function secondsToHms(d) {
-    d = Number(d);
-    const h = Math.floor(d / 3600);
-    const m = Math.floor((d % 3600) / 60);
-    const s = Math.floor((d % 3600) % 60);
-    const hDisplay = h > 0 ? h + 'h' : '';
-    const mDisplay = m > 0 ? m + 'm' : '';
-    const sDisplay = s > 0 ? s + 's' : '';
-    return hDisplay + ' ' + mDisplay + ' ' + sDisplay;
 }
 
 // ####################################################
@@ -3430,6 +3366,7 @@ function handleButtons() {
     chatTogglePin.onclick = () => {
         rc.toggleChatPin();
     };
+    getId('chatStopSpeakingButton').onclick = () => rc.stopSpeaking();
     chatMaxButton.onclick = () => {
         rc.chatMaximize();
     };
@@ -3795,7 +3732,6 @@ function setButtonsInit() {
     if (!isMobileDevice) {
         setTippy('initAudioButton', 'Toggle the audio', 'top');
         setTippy('initVideoButton', 'Toggle the video', 'top');
-        setTippy('initAudioVideoButton', 'Toggle the audio & video', 'top');
         setTippy('initStartScreenButton', 'Toggle screen sharing', 'top');
         setTippy('initStopScreenButton', 'Toggle screen sharing', 'top');
         setTippy('initVideoMirrorButton', 'Toggle video mirror', 'top');
@@ -3805,9 +3741,7 @@ function setButtonsInit() {
     }
     if (!isAudioAllowed && !isMediaUnavailable('audio')) hide(initAudioButton);
     if (!isVideoAllowed && !isMediaUnavailable('video')) hide(initVideoButton);
-    if (!isAudioAllowed || !isVideoAllowed) hide(initAudioVideoButton);
     if ((!isAudioAllowed && !isVideoAllowed) || isMobileDevice) hide(initVideoAudioRefreshButton);
-    isAudioVideoAllowed = isAudioAllowed && isVideoAllowed;
 }
 
 function handleSelectsInit() {
@@ -3891,7 +3825,6 @@ async function changeCamera(deviceId) {
                 '04.5 ----> Success attached init cam video stream',
                 initStream.getVideoTracks()[0].getSettings()
             );
-            checkInitConfig();
             camera = detectCameraFacingMode(camStream);
             handleCameraMirror(initVideo);
             elemDisplay('initVideoLoader', false);
@@ -3904,13 +3837,11 @@ async function changeCamera(deviceId) {
             isVideoAllowed = false;
             isEnumerateVideoDevices = false;
             isInitVideoLoaded = true;
-            isAudioVideoAllowed = false;
             if (initStream) stopTracks(initStream);
             initStream = null;
             initVideo.srcObject = null;
             initVideoSelect.disabled = true;
             hide(initVideoSelect);
-            hide(initAudioVideoButton);
             elemDisplay('initVideo', false);
             elemDisplay('initVideoLoader', false);
             initVideoOffShow();
@@ -4084,7 +4015,6 @@ async function toggleScreenSharing() {
                 hide(initStartScreenButton);
                 disable(initVideoSelect, true);
                 disable(initVideoButton, true);
-                disable(initAudioVideoButton, true);
                 disable(initVideoAudioRefreshButton, true);
                 disable(initVirtualBackgroundButton, true);
             })
@@ -4103,7 +4033,6 @@ async function restoreInitCameraAfterScreen() {
     hide(initStopScreenButton);
     BUTTONS.main.startScreenButton && show(initStartScreenButton);
     disable(initVideoButton, false);
-    disable(initAudioVideoButton, false);
     disable(initVideoAudioRefreshButton, false);
     disable(initVirtualBackgroundButton, false);
     // checkInitVideo preserves the user's off choice and controls camera selection.
@@ -4195,8 +4124,8 @@ function setParticipantViewMode(requestedMode, persist = true, notify = true) {
     const pinPosition = mode === 'livestream' ? 'speaker-1:1' : mode;
     const isSpeakerView = pinPosition.startsWith('speaker-');
 
+    rc.clearVideoFocusMode(false);
     if (isSpeakerView) {
-        rc.clearVideoFocusMode();
         pinVideoPosition.value = pinPosition;
         localStorageSettings.pin_grid = pinVideoPosition.selectedIndex;
         rc.autoPinVideoForLayout();
@@ -4456,6 +4385,7 @@ function handleSelects() {
         isButtonsBarOver = isKeepButtonsVisible = e.currentTarget.checked;
         localStorageSettings.keep_buttons_visible = isButtonsBarOver;
         lS.setSettings(localStorageSettings);
+        if (isButtonsBarOver) { bottomButtons.style.display = 'flex'; isButtonsVisible = true; toggleClassElements('username', 'flex'); }
         syncButtonsBarReserve();
         const status = isButtonsBarOver ? 'enabled' : 'disabled';
         userLog(isButtonsBarOver ? 'success' : 'info', `Buttons always visible ${status}`, 'top-end', 1800);
@@ -4885,8 +4815,8 @@ function handleKeyboardShortcuts() {
                     snapshotRoomButton.click();
                     break;
                 case 'f':
-                    if (notPresenter && !BUTTONS.settings.fileSharing) {
-                        userLog('warning', 'The presenter has disabled your ability to share files', 'top-end');
+                    if (!BUTTONS.settings.fileSharing) {
+                        userLog('warning', 'File sharing is disabled', 'top-end');
                         break;
                     }
                     fileShareButton.click();
@@ -4910,6 +4840,67 @@ function setKeyboardShortcuts(enabled) {
 // HTML INPUTS
 // ####################################################
 
+const chatInputEmoji = {
+    '<3': '❤️',
+    '</3': '💔',
+    ':D': '😀',
+    ':)': '😃',
+    ';)': '😉',
+    ':(': '😒',
+    ':p': '😛',
+    ';p': '😜',
+    ":'(": '😢',
+    ':+1:': '👍',
+    ':*': '😘',
+    ':O': '😲',
+    ':|': '😐',
+    ':*(': '😭',
+    XD: '😆',
+    ':B': '😎',
+    ':P': '😜',
+    '<(': '👎',
+    '>:(': '😡',
+    ':S': '😟',
+    ':X': '🤐',
+    ';(': '😥',
+    ':T': '😖',
+    ':@': '😠',
+    ':$': '🤑',
+    ':&': '🤗',
+    ':#': '🤔',
+    ':!': '😵',
+    ':W': '😷',
+    ':%': '🤒',
+    ':*!': '🤩',
+    ':G': '😬',
+    ':R': '😋',
+    ':M': '🤮',
+    ':L': '🥴',
+    ':C': '🥺',
+    ':F': '🥳',
+    ':Z': '🤢',
+    ':^': '🤓',
+    ':K': '🤫',
+    ':D!': '🤯',
+    ':H': '🧐',
+    ':U': '🤥',
+    ':V': '🤪',
+    ':N': '🥶',
+    ':J': '🥴',
+};
+function replaceEmojiShortcuts(text) {
+    const pattern = new RegExp(Object.keys(chatInputEmoji)
+        .sort((a, b) => b.length - a.length)
+        .map(key => key.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('|'), 'gu');
+    return text.replace(pattern, (match, offset) => {
+        // Letter/currency-like shortcuts in words, URLs, prices and identifiers are plain text.
+        if (/^[:;]?[a-z$#%&@]/i.test(match) &&
+            (/[\p{L}\p{N}]/u.test(text.charAt(offset - 1)) ||
+             /[\p{L}\p{N}]/u.test(text.charAt(offset + match.length)))) return match;
+        return chatInputEmoji[match] ?? match;
+    });
+}
+
 function handleInputs() {
     chatMessage.onkeydown = (e) => {
         if (e.key === 'Enter' && (isMobileDevice || !e.shiftKey)) {
@@ -4920,63 +4911,7 @@ function handleInputs() {
     chatMessage.oninput = function () {
         rc.emitChatTyping();
         if (isChatPasteTxt) return;
-        const chatInputEmoji = {
-            '<3': '❤️',
-            '</3': '💔',
-            ':D': '😀',
-            ':)': '😃',
-            ';)': '😉',
-            ':(': '😒',
-            ':p': '😛',
-            ';p': '😜',
-            ":'(": '😢',
-            ':+1:': '👍',
-            ':*': '😘',
-            ':O': '😲',
-            ':|': '😐',
-            ':*(': '😭',
-            XD: '😆',
-            ':B': '😎',
-            ':P': '😜',
-            '<(': '👎',
-            '>:(': '😡',
-            ':S': '😟',
-            ':X': '🤐',
-            ';(': '😥',
-            ':T': '😖',
-            ':@': '😠',
-            ':$': '🤑',
-            ':&': '🤗',
-            ':#': '🤔',
-            ':!': '😵',
-            ':W': '😷',
-            ':%': '🤒',
-            ':*!': '🤩',
-            ':G': '😬',
-            ':R': '😋',
-            ':M': '🤮',
-            ':L': '🥴',
-            ':C': '🥺',
-            ':F': '🥳',
-            ':Z': '🤢',
-            ':^': '🤓',
-            ':K': '🤫',
-            ':D!': '🤯',
-            ':H': '🧐',
-            ':U': '🤥',
-            ':V': '🤪',
-            ':N': '🥶',
-            ':J': '🥴',
-        };
-        // Create a regular expression pattern for all keys in chatInputEmoji
-        const regexPattern = new RegExp(
-            Object.keys(chatInputEmoji)
-                .map((key) => key.replace(/([()[{*+.$^\\|?])/g, '\\$1'))
-                .join('|'),
-            'gim'
-        );
-        // Replace matching patterns with corresponding emojis
-        this.value = this.value.replace(regexPattern, (match) => chatInputEmoji[match]);
+        this.value = replaceEmojiShortcuts(this.value);
         rc.checkLineBreaks();
         updateChatCharCount();
     };
@@ -6911,6 +6846,7 @@ function toggleWhiteboard() {
     whiteboardCenter();
     whiteboard.classList.toggle('show');
     wbIsOpen = !wbIsOpen;
+    if (!wbIsOpen) rc?.scheduleParticipantViewRestore?.();
     rc?.socket?.emit('whiteboardPanelState', { open: wbIsOpen });
 }
 
@@ -8827,7 +8763,7 @@ function getParticipantsList(peers) {
 
                 menuItems += renderParticipantMenuGroup('Share');
 
-                if (BUTTONS.participantsList.sendFileButton) {
+                if (BUTTONS.settings.fileSharing && BUTTONS.participantsList.sendFileButton) {
                     menuItems += renderParticipantMenuItem(
                         renderParticipantActionButton({
                             buttonClass: 'btn-sm ml5',
@@ -8930,7 +8866,7 @@ function getParticipantsList(peers) {
                 if (!isBroadcastingEnabled) {
                     menuItems += renderParticipantMenuGroup('Share');
 
-                    if (BUTTONS.participantsList.sendFileButton) {
+                    if (BUTTONS.settings.fileSharing && BUTTONS.participantsList.sendFileButton) {
                         menuItems += renderParticipantMenuItem(
                             renderParticipantActionButton({
                                 buttonClass: 'btn-sm ml5',

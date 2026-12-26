@@ -18,7 +18,8 @@
                 "paragraphs": [
                     "The meeting toolbar contains your microphone, camera, screen-sharing, hand, chat, participants, settings and leave buttons when available. Hover over an icon on a computer to read its action. Available features depend on your browser, device and the site’s settings.",
                     "The small arrows beside the microphone and camera open device menus. The arrow beside settings opens extra actions, including recording, polls, the editor, whiteboard and sharing. Open the settings button itself for the settings panel; search its section list to find a setting, or open that list with its menu button on a narrow screen.",
-                    "Panel close buttons hide the panel; they do not undo work already shared. Where offered, pin a panel beside the videos, maximize it, or restore its size. Chat, polls and the editor can dock on a computer when the window is wide enough; zooming in may remove that space."
+                    "Panel close buttons hide the panel; they do not undo work already shared. Where offered, pin a panel beside the videos, maximize it, or restore its size. Chat, polls and the editor can dock on a computer when the window is wide enough; zooming in may remove that space.",
+                    "On a computer, scroll over a video to zoom; drag the zoomed image to reposition it. This changes only your view."
                 ]
             },
             {
@@ -88,7 +89,8 @@
                     "Open “[[CHAT_LABEL]]”. Select everyone or an individual conversation before typing and check the recipient before sending. Use Send; on desktop, Enter sends and Shift+Enter adds a line. The unread badge helps you find new messages. Closing chat does not retract a sent message.",
                     "The composer offers emoji, Markdown formatting, paste, clear draft and file actions when available. Watch the character counter near the limit. Clearing the draft changes only unsent text. If typing indicators are enabled on this site, other participants may see that you are composing.",
                     "Message actions offer copying, read-aloud and local deletion where available. Save messages downloads your available chat history; Clean messages clears your local history and is not a recall from recipients. Save anything you need before clearing or leaving.",
-                    "Emoji and reaction pickers support arrow-key navigation, Enter or Space to choose, and Escape to close and return focus. On desktop, clicking the chat emoji button can keep its picker open while choosing several emoji; click again or outside it to close."
+                    "Emoji and reaction pickers support arrow-key navigation, Enter or Space to choose, and Escape to close and return focus. On desktop, clicking the chat emoji button can keep its picker open while choosing several emoji; click again or outside it to close.",
+                    "Select Stop read-aloud to stop current and queued speech. Your microphone returns to its selected state after speech has stopped."
                 ]
             },
             {
@@ -96,7 +98,8 @@
                 "title": "Send and receive files",
                 "paragraphs": [
                     "Use File sharing in the extra menu or settings to send to the meeting, or Send File beside a participant for an individual. Choose a file with Browse files or drag it into the file picker, check the recipient and file, then send. Empty files cannot be sent.",
-                    "The progress panel shows the transfer. Abort stops sending or your reception; hiding the receive panel does not save the file or stop the transfer. After receipt, choose Save in the file dialog to keep a copy on your device, or Cancel to decline saving. Sending a file transfers a copy; it is different from playing media for participants."
+                    "The progress panel shows the transfer. Abort stops sending or your reception; hiding the receive panel does not save the file or stop the transfer. After receipt, choose Save in the file dialog to keep a copy on your device, or Cancel to decline saving. Sending a file transfers a copy; it is different from playing media for participants.",
+                    "File sharing is available only when the administrator enables it for this instance."
                 ]
             },
             {
@@ -219,7 +222,8 @@
                 "paragraphs": [
                     "会議のツールバーには、利用可能なマイク・カメラ・画面共有・挙手・チャット・参加者・設定・退出のボタンが表示されます。パソコンでは、アイコンにポインターを重ねると動作の説明を確認できます。利用できる機能は、ブラウザー・機器・サイトの設定によって異なります。",
                     "マイクとカメラの横の小さい矢印で機器のメニューを開けます。設定の横の矢印には、録画・投票・エディター・ホワイトボード・共有などの追加操作があります。設定ボタン自体を選ぶと設定パネルが開きます。項目一覧の検索で設定を探せます。画面の幅が狭い場合は、メニューボタンで項目一覧を開いてください。",
-                    "パネルの閉じるボタンは表示を隠すだけで、共有済みの内容を取り消しません。対応するパネルでは、映像の横への固定・最大化・元の大きさへの復元ができます。パソコンでは幅に余裕があるとチャット・投票・エディターを横に固定できますが、拡大表示ではその余裕がなくなる場合があります。"
+                    "パネルの閉じるボタンは表示を隠すだけで、共有済みの内容を取り消しません。対応するパネルでは、映像の横への固定・最大化・元の大きさへの復元ができます。パソコンでは幅に余裕があるとチャット・投票・エディターを横に固定できますが、拡大表示ではその余裕がなくなる場合があります。",
+                    "パソコンでは映像上でスクロールして拡大し、ドラッグして表示位置を移動できます。自分の表示だけが変わります。"
                 ]
             },
             {
@@ -289,7 +293,8 @@
                     "「[[CHAT_LABEL]]」を開き、入力前に全員宛てか個別の会話かを選び、送信前にも宛先を確認してください。送信ボタンを使います。パソコンではEnterで送信し、Shift+Enterで改行できます。未読の表示で新しいメッセージを確認できます。チャットを閉じても送信済みの内容は取り消されません。",
                     "入力欄には、利用可能な絵文字・Markdown書式・貼り付け・下書き消去・ファイルの操作があります。文字数の上限に近づいたらカウンターを確認してください。下書きの消去は未送信の文だけに適用されます。サイトで入力中の表示が有効な場合、入力していることがほかの参加者に見える場合があります。",
                     "メッセージの操作には、利用可能なコピー・読み上げ・自分の画面での削除があります。メッセージの保存で手元の履歴をダウンロードできます。メッセージの消去は自分の履歴を消す操作で、相手の受信済みメッセージを取り消しません。必要な内容は消去や退出の前に保存してください。",
-                    "絵文字やリアクションの選択画面では、矢印キーで移動し、EnterまたはSpaceで選べます。Escapeで閉じると元のボタンにフォーカスが戻ります。パソコンではチャットの絵文字ボタンをクリックすると、続けて選ぶ間も開いたままにできます。もう一度ボタンをクリックするか、外側をクリックすると閉じます。"
+                    "絵文字やリアクションの選択画面では、矢印キーで移動し、EnterまたはSpaceで選べます。Escapeで閉じると元のボタンにフォーカスが戻ります。パソコンではチャットの絵文字ボタンをクリックすると、続けて選ぶ間も開いたままにできます。もう一度ボタンをクリックするか、外側をクリックすると閉じます。",
+                    "読み上げを停止すると、現在の読み上げと待機中の読み上げが止まります。読み上げが停止した後、マイクは選択した状態に戻ります。"
                 ]
             },
             {
@@ -297,7 +302,8 @@
                 "title": "ファイルの送受信",
                 "paragraphs": [
                     "会議全体への送信は追加メニューや設定のファイル共有から、個別の送信は参加者のファイル送信から行います。ファイル選択画面で参照するか、そこへドラッグし、宛先とファイルを確認して送信してください。空のファイルは送信できません。",
-                    "進行状況のパネルで転送を確認できます。中止は送信や自分の受信を止めます。受信パネルを隠しても、ファイルの保存や転送の停止は行われません。受信後の画面で保存を選ぶと端末にコピーを残せます。保存しない場合はキャンセルします。ファイル送信はコピーを渡す操作で、参加者に音声や映像を再生する操作とは異なります。"
+                    "進行状況のパネルで転送を確認できます。中止は送信や自分の受信を止めます。受信パネルを隠しても、ファイルの保存や転送の停止は行われません。受信後の画面で保存を選ぶと端末にコピーを残せます。保存しない場合はキャンセルします。ファイル送信はコピーを渡す操作で、参加者に音声や映像を再生する操作とは異なります。",
+                    "ファイル共有は管理者がこのインスタンスで有効にした場合に限り利用できます。"
                 ]
             },
             {
@@ -420,7 +426,8 @@
                 "paragraphs": [
                     "La barre de réunion présente les boutons disponibles : microphone, caméra, partage d’écran, main levée, clavardage, participants, paramètres et sortie. Sur ordinateur, survolez une icône pour lire son action. Les fonctions disponibles dépendent du navigateur, de l’appareil et des paramètres du site.",
                     "Les petites flèches à côté du microphone et de la caméra ouvrent les menus d’appareils. Celle à côté des paramètres ouvre les actions supplémentaires, dont l’enregistrement, les sondages, l’éditeur, le tableau blanc et le partage. Le bouton des paramètres lui-même ouvre le panneau; cherchez dans sa liste de sections ou ouvrez cette liste avec son bouton de menu sur un écran étroit.",
-                    "Fermer un panneau le masque sans annuler le contenu déjà partagé. Selon le panneau, vous pouvez l’épingler à côté des vidéos, l’agrandir ou rétablir sa taille. Sur ordinateur, le clavardage, les sondages et l’éditeur peuvent se placer à côté des vidéos si la fenêtre est assez large; un zoom accru peut enlever cet espace."
+                    "Fermer un panneau le masque sans annuler le contenu déjà partagé. Selon le panneau, vous pouvez l’épingler à côté des vidéos, l’agrandir ou rétablir sa taille. Sur ordinateur, le clavardage, les sondages et l’éditeur peuvent se placer à côté des vidéos si la fenêtre est assez large; un zoom accru peut enlever cet espace.",
+                    "Sur ordinateur, faites défiler sur la vidéo pour zoomer, puis faites glisser l’image agrandie pour la déplacer. Seul votre affichage change."
                 ]
             },
             {
@@ -490,7 +497,8 @@
                     "Ouvrez « [[CHAT_LABEL]] ». Choisissez tout le monde ou une conversation individuelle avant de saisir le texte et vérifiez le destinataire avant l’envoi. Utilisez Envoyer; sur ordinateur, Entrée envoie et Maj+Entrée ajoute une ligne. Le badge signale les nouveaux messages. Fermer le panneau ne retire pas un message envoyé.",
                     "La zone de saisie offre, selon les options, émojis, mise en forme Markdown, collage, effacement du brouillon et fichiers. Surveillez le compteur près de la limite. Effacer le brouillon modifie seulement le texte non envoyé. Si les indicateurs de saisie sont activés sur ce site, les autres peuvent voir que vous rédigez.",
                     "Les actions de message offrent la copie, la lecture à voix haute et la suppression locale lorsqu’elles sont disponibles. Enregistrer les messages télécharge l’historique à votre disposition; Nettoyer les messages efface votre historique local sans rappeler les messages chez les destinataires. Sauvegardez le nécessaire avant d’effacer ou de partir.",
-                    "Les sélecteurs d’émojis et de réactions acceptent les flèches, Entrée ou Espace pour choisir, et Échap pour fermer et ramener le focus. Sur ordinateur, cliquer sur le bouton d’émojis du clavardage peut garder le sélecteur ouvert pour plusieurs choix; cliquez de nouveau ou à l’extérieur pour le fermer."
+                    "Les sélecteurs d’émojis et de réactions acceptent les flèches, Entrée ou Espace pour choisir, et Échap pour fermer et ramener le focus. Sur ordinateur, cliquer sur le bouton d’émojis du clavardage peut garder le sélecteur ouvert pour plusieurs choix; cliquez de nouveau ou à l’extérieur pour le fermer.",
+                    "Sélectionnez Arrêter la lecture à voix haute pour arrêter la lecture en cours et en attente. Le microphone retrouve son état choisi lorsque la lecture a cessé."
                 ]
             },
             {
@@ -498,7 +506,8 @@
                 "title": "Envoyer et recevoir des fichiers",
                 "paragraphs": [
                     "Utilisez Partage de fichiers dans le menu supplémentaire ou les paramètres pour la réunion, ou Envoyer un fichier auprès d’une personne pour un envoi individuel. Parcourez les fichiers ou glissez-en un dans le sélecteur, vérifiez le destinataire et le fichier, puis envoyez. Un fichier vide ne peut pas être envoyé.",
-                    "Le panneau de progression montre le transfert. Abandonner arrête l’envoi ou votre réception; masquer le panneau de réception ne sauvegarde pas le fichier et n’arrête pas le transfert. Après réception, choisissez Enregistrer pour garder une copie sur l’appareil ou Annuler pour ne pas la sauvegarder. Envoyer un fichier transfère une copie; ce n’est pas une lecture multimédia pour les participants."
+                    "Le panneau de progression montre le transfert. Abandonner arrête l’envoi ou votre réception; masquer le panneau de réception ne sauvegarde pas le fichier et n’arrête pas le transfert. Après réception, choisissez Enregistrer pour garder une copie sur l’appareil ou Annuler pour ne pas la sauvegarder. Envoyer un fichier transfère une copie; ce n’est pas une lecture multimédia pour les participants.",
+                    "Le partage de fichiers est disponible uniquement si l’administrateur l’active pour cette instance."
                 ]
             },
             {

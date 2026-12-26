@@ -30,6 +30,11 @@ const sourceCodeUrl = process.env.KAIGI_SOURCE_URL || 'https://github.com/freega
 const { loadConfigFile: loadFreeBSDConfig } = require('./ConfigFile');
 const { paths: runtimePaths, values: freeBSDConfig } = require('./PathPolicy').loadInstanceConfiguration();
 const configDirectory = runtimePaths.configDirectory;
+// The instance's explicit file-transfer restriction takes precedence over
+// inherited UI environment defaults; reject typos instead of enabling sharing.
+const fileSharingValue = freeBSDConfig.ENABLE_FILE_SHARING ?? process.env.ENABLE_FILE_SHARING ?? 'true';
+if (!['true', 'false'].includes(fileSharingValue)) throw new Error('ENABLE_FILE_SHARING must be true or false');
+const fileSharingEnabled = fileSharingValue === 'true';
 
 for (const name of ['KAIGI_INSTANCE', 'KAIGI_CONFIG_DIR', 'KAIGI_STATE_DIR']) {
     if (Object.hasOwn(freeBSDConfig, name)) throw new Error(`${name} is a service environment setting, not a kaigi.conf setting`);
@@ -1242,7 +1247,7 @@ module.exports = {
             // Settings panel buttons and options
             settings: {
                 activeRooms: false,
-                fileSharing: process.env.ENABLE_FILE_SHARING !== 'false',
+                fileSharing: fileSharingEnabled,
                 lockRoomButton: false,
                 unlockRoomButton: false,
                 broadcastingButton: false,

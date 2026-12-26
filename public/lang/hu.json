@@ -1,5 +1,9 @@
 {
     "tooltips": {
+        "Open chat on new messages": "Csevegés megjelenítése új üzenet érkezésekor",
+        "Read incoming messages aloud": "Bejövő üzenetek felolvasása",
+        "Read aloud": "Read aloud",
+        "Stop read-aloud": "Stop read-aloud",
         "🔊 Volume": "🔊 Hangerő",
         "Accept": "Elfogad",
         "Add option": "Lehetőség hozzáadása",
@@ -203,6 +207,8 @@
         "Toggle the active speaker highlight": "Az aktív beszélő kiemelésének be-/kikapcsolása"
     },
     "buttons": {
+        "Toggle transparency": "Átlátszóság be/ki",
+        "Stop read-aloud": "Stop read-aloud",
         "Hide password": "Hide password",
         "Help": "Help",
         "Abort": "Megszakítás",
@@ -480,6 +486,9 @@
         "Play shared media": "Play shared media"
     },
     "labels": {
+        "Auto-open chat": "Csevegés automatikus megnyitása",
+        "Read aloud": "Felolvasás",
+        "(You)": "(Te)",
         "Enter meeting name": "Enter meeting name",
         "Invalid credentials. Please try again.": "Invalid credentials. Please try again.",
         "Too many login attempts. Please try again later.": "Too many login attempts. Please try again later.",
@@ -1355,6 +1364,7 @@
         "Your account is not enabled for Kaigi. Contact your administrator to request access.": "Your account is not enabled for Kaigi. Contact your administrator to request access."
     },
     "toasts": {
+        "File sharing is disabled": "File sharing is disabled",
         "⚪ Wake Lock released": "⚪ Ébren tartás feloldva",
         "🔴 Failed to request Wake Lock:": "🔴 Nem sikerült bekapcsolni az ébren tartást:",
         "🟢 Wake Lock is active": "🟢 Az ébren tartás aktív",
