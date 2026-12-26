@@ -13,7 +13,7 @@ const deviceSource =
     roomSource.slice(start, end) +
     roomSource.slice(
         roomSource.indexOf('function selectOptionByValueExist('),
-        roomSource.indexOf('function refreshLsDevices()')
+        roomSource.indexOf('function refreshLsDevices(')
     );
 
 function domError(name) {
@@ -105,6 +105,29 @@ describe('busy or broken default media devices', () => {
         assert.equal(context.videoSelect.options.length, 2);
         assert.equal(context.initVideoSelect.options.length, 2);
         assert.equal(context.videoSelect.value, 'cam-2');
+    });
+
+    it('tries the saved input first and retains the working fallback', async () => {
+        setup({ devices: cameras, getUserMediaImpl: async (constraints) => {
+            if (constraints.video?.deviceId?.exact === 'cam-2') return createStream('cam-2');
+            throw domError('NotReadableError');
+        } });
+        context.lS.getLocalStorageDevices = () => ({ video: { select: 'cam-default' } });
+        await context.initEnumerateVideoDevices();
+        assert.equal(getUserMedia.firstCall.args[0].video.deviceId.exact, 'cam-default');
+        assert.equal(context.videoSelect.value, 'cam-2');
+        assert.equal(getUserMedia.callCount, 3);
+    });
+
+    it('stops fallback attempts if a later device reports permission denial', async () => {
+        setup({ devices: cameras, getUserMediaImpl: async (constraints) => {
+            if (constraints.video === true) throw domError('NotReadableError');
+            throw domError('NotAllowedError');
+        } });
+        await context.initEnumerateVideoDevices();
+        assert.equal(getUserMedia.callCount, 2);
+        assert.equal(context.mediaErrors.video, 'NotAllowedError');
+        assert.equal(context.isVideoAllowed, false);
     });
 
     it('keeps video disallowed when no camera can be opened', async () => {

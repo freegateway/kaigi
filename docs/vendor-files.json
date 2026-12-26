@@ -11631,11 +11631,11 @@
     },
     {
       "path": "vendor/dompurify/dist/purify.min.js",
-      "sha256": "a13be6d8a4a810f42894a3112b219d642e403146100afee22d923a0ae9476d64"
+      "sha256": "4393b00a2550753ce7ea2b54034f88d9a0759242af9d28c4315823ee52aaf4f9"
     },
     {
       "path": "vendor/dompurify/dist/purify.min.js.map",
-      "sha256": "362c0c88d459093c5d46d0de7633da82dbb6c710bce43d9657e946aaaede285a"
+      "sha256": "7ab117522d64ee57f98986430c36048ce6682366642ac615561883990727aefe"
     },
     {
       "path": "vendor/emoji-mart/LICENSE",

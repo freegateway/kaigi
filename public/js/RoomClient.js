@@ -326,6 +326,10 @@ class RoomClient {
         this.chatMessageSpamCount = 0;
         this.chatMessageSpamCountToBan = 10;
         this.chatPeerId = 'all';
+        this.chatDraftPeerId = 'all';
+        this.chatDrafts = new Map();
+        this.chatDraftGeneration = 0;
+        this.chatDraftsDisposed = false;
         this.chatPeerName = 'all';
         this.chatTypingIndicator = BUTTONS.chat?.chatTyping === true;
         this.chatTypingEmitInterval = 2000;
@@ -1801,6 +1805,7 @@ class RoomClient {
 
     handleRemoveMe = (data) => {
         console.log('SocketOn Remove me:', data);
+        this.forgetChatDraft(data.peer_id);
         this.clearSpeakingPeer(data.peer_id);
         this.removeVideoOff(data.peer_id);
         this.lobbyRemoveMe(data.peer_id);
@@ -2629,12 +2634,19 @@ class RoomClient {
     async startLocalMedia() {
         console.log('08 ----> START LOCAL MEDIA...');
         const audioProducerExist = this.producerExist(mediaType.audio);
-        // produce() handles its own errors and returns the producer only on success,
-        // so a busy/unavailable device is detected by its return value
+        // A capture error must not prevent the other device from starting.
+        const startDevice = async (type, deviceId) => {
+            try {
+                return !!(await this.produce(type, deviceId));
+            } catch (error) {
+                console.warn('Failed to start local device', type, error);
+                return false;
+            }
+        };
         if (this.isAudioAllowed) {
             let audioStarted = audioProducerExist;
             if (!audioProducerExist) {
-                audioStarted = !!(await this.produce(mediaType.audio, microphoneSelect.value));
+                audioStarted = await startDevice(mediaType.audio, microphoneSelect.value);
                 console.log(audioStarted ? '09 ----> START AUDIO MEDIA' : '09 ----> START AUDIO MEDIA FAILED');
             }
             if (!audioStarted) {
@@ -2645,7 +2657,7 @@ class RoomClient {
             }
         } else {
             if (isEnumerateAudioDevices && !audioProducerExist && !this.shouldReleaseMicOnMute()) {
-                const audioStarted = !!(await this.produce(mediaType.audio, microphoneSelect.value));
+                const audioStarted = await startDevice(mediaType.audio, microphoneSelect.value);
                 if (audioStarted) {
                     console.log('09 ----> START AUDIO MEDIA');
                     await this.sleep(300);
@@ -2661,7 +2673,7 @@ class RoomClient {
 
         let videoStarted = false;
         if (this.isVideoAllowed && !this._moderator.video_start_hidden) {
-            videoStarted = !!(await this.produce(mediaType.video, videoSelect.value));
+            videoStarted = await startDevice(mediaType.video, videoSelect.value);
             console.log(videoStarted ? '10 ----> START VIDEO MEDIA' : '10 ----> START VIDEO MEDIA FAILED');
         }
         if (!videoStarted) {
@@ -5543,6 +5555,7 @@ class RoomClient {
     // ####################################################
 
     exit(offline = false) {
+        this.disposeChatDrafts();
         this.disposeSpeech();
         this.clearSpeakingTiles();
 		this.isMySettingsOpen = false;
@@ -7927,7 +7940,45 @@ class RoomClient {
         toggleChatEmoji();
     }
 
+    switchChatDraft(peerId) {
+        if (this.chatDraftsDisposed || peerId === this.chatDraftPeerId) return;
+        ++this.chatDraftGeneration;
+        this.chatDrafts.set(this.chatDraftPeerId, { text: chatMessage.value, isPasted: isChatPasteTxt });
+        const draft = this.chatDrafts.get(peerId);
+        this.chatDrafts.delete(peerId);
+        this.chatDraftPeerId = peerId;
+        chatMessage.value = draft?.text || '';
+        isChatPasteTxt = draft?.isPasted || false;
+        chatMessage.setAttribute('rows', '1');
+        this.checkLineBreaks();
+        updateChatCharCount();
+    }
+
+    forgetChatDraft(peerId) {
+        this.chatDrafts?.delete(peerId);
+        delete this.unreadMessageCounts?.[peerId];
+        if (this.chatDraftPeerId === peerId) {
+            ++this.chatDraftGeneration;
+            this.cleanMessage();
+            // Restore the public draft (never the departed peer's text).
+            if (this.getId('all')) this.showPeerAboutAndMessages('all', 'all');
+            this.chatDrafts?.delete(peerId);
+        }
+    }
+
+    disposeChatDrafts() {
+        this.chatDraftsDisposed = true;
+        ++this.chatDraftGeneration;
+        this.chatDrafts?.clear();
+        if (typeof chatMessage !== 'undefined' && chatMessage) {
+            chatMessage.value = '';
+            isChatPasteTxt = false;
+        }
+    }
+
     cleanMessage() {
+        ++this.chatDraftGeneration;
+        isChatPasteTxt = false;
         this.stopChatTyping();
         chatMessage.value = '';
         chatMessage.setAttribute('rows', '1');
@@ -7939,9 +7990,11 @@ class RoomClient {
     }
 
     pasteMessage() {
+        const generation = this.chatDraftGeneration;
         navigator.clipboard
             .readText()
             .then((text) => {
+                if (this.chatDraftsDisposed || generation !== this.chatDraftGeneration) return;
                 chatMessage.value += text;
                 isChatPasteTxt = true;
                 this.checkLineBreaks();
@@ -7952,6 +8005,7 @@ class RoomClient {
     }
 
     sendMessage() {
+        if (this.chatDraftsDisposed || this.chatDraftPeerId !== this.chatPeerId) return;
         if (!this.thereAreParticipants() && !isChatGPTOn && !isDeepSeekOn && !(false && false)) {
             this.cleanMessage();
             isChatPasteTxt = false;
@@ -8057,7 +8111,6 @@ class RoomClient {
                     console.log('Receive message:', message);
                     this.setMsgAvatar('right', 'ChatGPT');
                     this.appendMessage('right', image.chatgpt, 'ChatGPT', this.peer_id, message, 'ChatGPT', 'ChatGPT');
-                    this.cleanMessage();
                     this.speechInMessages
                         ? this.speechMessage(true, 'ChatGPT', message)
                         : this.sound('message');
@@ -8120,7 +8173,6 @@ class RoomClient {
                         'DeepSeek',
                         'DeepSeek'
                     );
-                    this.cleanMessage();
                     this.speechInMessages
                         ? this.speechMessage(true, 'DeepSeek', message)
                         : this.sound('message');
@@ -8138,7 +8190,7 @@ class RoomClient {
             const participantsListItems = participantsList.getElementsByTagName('li');
             for (let i = 0; i < participantsListItems.length; i++) {
                 const li = participantsListItems[i];
-                if (li.classList.contains('active')) {
+                if (li.classList.contains('active') && li.getAttribute('data-to-id') === this.chatDraftPeerId) {
                     data.to_peer_id = li.getAttribute('data-to-id');
                     data.to_peer_name = li.getAttribute('data-to-name');
 
@@ -8216,10 +8268,11 @@ class RoomClient {
             return this.userLog('info', 'No participants in the room except you', 'top-end');
         }
         // Open chat and switch to the private conversation with this peer
+        if (this.isChatOpen) return this.showPeerAboutAndMessages(to_peer_id, to_peer_name);
         this.chatPeerId = to_peer_id;
         this.chatPeerName = to_peer_name;
         this.chatPeerAvatar = '';
-        !this.isChatOpen ? this.toggleChat() : this.showPeerAboutAndMessages(to_peer_id, to_peer_name);
+        this.toggleChat();
     }
 
     async showMessage(data, toggleChat = true) {
@@ -8286,6 +8339,13 @@ class RoomClient {
                     // unread-count badge handled by updateUnreadCountBadge
                 }
             }
+        }
+    }
+
+    refreshUnreadParticipants() {
+        for (const [peerId, count] of Object.entries(this.unreadMessageCounts)) {
+            this.updateUnreadCountBadge(peerId);
+            this.getId(peerId)?.classList.toggle('pulsate', count > 0);
         }
     }
 
@@ -8447,6 +8507,7 @@ class RoomClient {
                 break;
             default:
                 chatPrivateMessages.insertAdjacentHTML('beforeend', newMessageHTML);
+                this.filterPrivateMessage(chatPrivateMessages.lastElementChild, this.chatPeerId);
                 break;
         }
 
@@ -8861,10 +8922,6 @@ class RoomClient {
         }
         // Markdown can inject remote images even when the message is not an image URL.
         if (isChatMarkdownOn) return this.sanitizeHtml(message);
-        if (isChatPasteTxt && this.getLineBreaks(message) > 1) {
-            isChatPasteTxt = false;
-            return this.getPre(message);
-        }
         if (this.getLineBreaks(message) > 1) return this.getPre(message);
         console.log('FormatMsg', message);
         return message;
@@ -14393,6 +14450,15 @@ class RoomClient {
     // SHOW PEER ABOUT AND MESSAGES
     // ####################################################
 
+    filterPrivateMessage(item, peerId) {
+        if (!item) return;
+        const from = item.getAttribute('data-from-id');
+        const to = item.getAttribute('data-to-id');
+        const visible = !['all', 'ChatGPT', 'DeepSeek'].includes(peerId) &&
+            ((from === peerId && to === this.peer_id) || (to === peerId && from === this.peer_id));
+        item.style.display = visible ? '' : 'none';
+    }
+
     showPeerAboutAndMessages(peer_id, peer_name, peer_avatar = false, event = null) {
         // Early moderator guards: refuse to switch (and to mutate any state) when the
         // requested chat is currently blocked by the moderator.
@@ -14409,9 +14475,11 @@ class RoomClient {
             return userLog('warning', 'The moderator does not allow you to chat privately', 'top-end', 6000);
         }
 
+        if (!this.getId(peer_id) || this.chatDraftsDisposed) return;
         this.hidePeerMessages();
 
         this.stopChatTyping();
+        this.switchChatDraft(peer_id);
 
         this.chatPeerId = peer_id;
         this.chatPeerName = peer_name;
@@ -14518,11 +14586,7 @@ class RoomClient {
                 chatPrivateMessages.style.display = 'block';
                 for (let i = 0; i < messagePrivateListItems.length; i++) {
                     const li = messagePrivateListItems[i];
-                    const itemFromId = li.getAttribute('data-from-id');
-                    const itemToId = li.getAttribute('data-to-id');
-                    const shouldDisplay =
-                        (itemFromId && itemFromId.includes(peer_id)) || (itemToId && itemToId.includes(peer_id));
-                    li.style.display = shouldDisplay ? '' : 'none';
+                    this.filterPrivateMessage(li, peer_id);
                 }
                 break;
         }

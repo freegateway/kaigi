@@ -96,6 +96,21 @@ describe('iOS microphone release', () => {
         await client.resumeProducer(context.types.audio);
         assert.equal(producer.track.enabled, true);
     });
+    it('continues camera startup after a microphone capture rejection', async () => {
+        const { client, context } = f;
+        context.isEnumerateAudioDevices = context.isEnumerateVideoDevices = true;
+        context.startAudioButton = {}; context.startVideoButton = {}; context.updateMediaUnavailableUI = () => {};
+        context.microphoneSelect = { value: 'mic' }; context.videoSelect = { value: 'camera' };
+        client.isAudioAllowed = client.isVideoAllowed = true;
+        const attempts = [];
+        client.produce = async (type, id) => {
+            attempts.push([type, id]);
+            if (type === context.types.audio) throw new Error('microphone busy');
+            return {};
+        };
+        await client.startLocalMedia();
+        assert.deepEqual(attempts, [[context.types.audio, 'mic'], [context.types.video, 'camera']]);
+    });
     it('does not acquire a microphone when joining muted on iOS', async () => {
         const { client, context } = f;
         context.isEnumerateAudioDevices = true; context.isEnumerateVideoDevices = true;

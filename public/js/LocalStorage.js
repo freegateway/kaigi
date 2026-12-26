@@ -126,6 +126,8 @@ class LocalStorage {
     }
 
     setLocalStorageDevices(type, index, select) {
+        const saved = this.getLocalStorageDevices();
+        if (saved) this.LOCAL_STORAGE_DEVICES = { ...this.LOCAL_STORAGE_DEVICES, ...saved };
         switch (type) {
             case this.MEDIA_TYPE.audio:
                 this.LOCAL_STORAGE_DEVICES.audio.count = this.DEVICES_COUNT.audio;

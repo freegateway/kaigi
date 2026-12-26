@@ -1369,3 +1369,30 @@ and Node 26/native mediasoup packaging remain unchanged.
 Sources:
 https://github.com/miroslavpejic85/mirotalksfu/commit/9b3ee8d28e7f32b7267352efd1ff4eb4959731bd
 https://github.com/miroslavpejic85/mirotalksfu/commit/89af72893ded9f53b821b2ef9bf3080e65ad1990
+
+## 2026-12-27 — F57 targeted hardening and media startup (0.8.31)
+
+Adopt Nodemailer 10.6.10 (06abb3b5, ec10cc6e) and DOMPurify 3.5.2
+(90134690, including the matching local browser distribution). Retain jsdom
+31.0.1, the existing sanitization allowlists and SMTP notification policy.
+
+Adapt c7b561a5 and 3a944b93: keep unsent drafts and paste state separately in
+memory, discard stale asynchronous clipboard results, filter each private
+message against exact participant IDs immediately, and restore unread badges
+after participant-list rebuilding. Clear drafts on departure/exit; no
+persistent history, delayed delivery, translation or presenter behavior.
+
+Adapt e0502c8a, 937fd364, 8d594980 and 535e2d4f: try saved inputs before
+fallbacks, retain the working input selected by enumeration, allow a
+camera-off join after preview failure, and continue camera startup after
+a microphone failure. Permission denial stops fallback requests. Preserve
+capture generation checks, screen ownership, iOS release and speech privacy.
+
+Align the separately packaged native mediasoup with 3.40.0 (e785a101) and
+rebuild the local browser IIFE from mediasoup-client 3.29.2 with the locked
+esbuild (1f9d05e0, 06abb3b5, 1c331f78 and the subsequent SDK point releases).
+Node 26 can require the SDK's ESM entry point. No prebuilt worker is fetched;
+the FreeBSD port continues to supply the Node API and its native worker.
+Keep the retained listenInfos/announcedAddress and modern SCTP configuration.
+No unrelated dependency refresh, camera relay, recording-server, cloud,
+broadcast or UI/sound/watch feature is adopted.

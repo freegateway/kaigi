@@ -62,6 +62,20 @@ describe('pre-meeting capture ownership', () => {
     beforeEach(() => { f = fixture(); });
     afterEach(() => f.close());
 
+    it('permits camera-off joining after a current preview failure', async () => {
+        f.context.isEnumerateVideoDevices = true;
+        f.context.isAudioVideoAllowed = true;
+        f.context.initAudioVideoButton = f.document.createElement('button');
+        f.context.updateMediaUnavailableUI = () => {};
+        const changing = f.context.changeCamera('camera');
+        f.cameraRequests[0].reject(Object.assign(new Error('busy'), { name: 'NotReadableError' }));
+        await changing;
+        assert.equal(f.context.isVideoAllowed, false);
+        assert.equal(f.context.isInitVideoLoaded, true);
+        assert.equal(f.context.initVideoSelect.disabled, true);
+        assert.equal(f.context.initStream, null);
+    });
+
     it('keeps screen capture when a slow camera result arrives later', async () => {
         const camera = f.stream(), screen = f.stream();
         const changing = f.context.changeCamera('camera');

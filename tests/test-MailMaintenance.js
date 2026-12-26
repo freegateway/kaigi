@@ -93,6 +93,24 @@ describe('retained SMTP mail maintenance', () => {
             assert.deepEqual(result.accepted, ['first@example.test', 'second@example.test']);
         } finally { transport.close(); }
     });
+    it('rejects ambiguous Unicode whitespace, angle addresses and bare newlines', async () => {
+        const transport = nodemailer.createTransport(options());
+        try {
+            for (const to of ['user@outside.test\u00a0@company.test',
+                'A <first@example.test> <second@example.test>', 'first@example.test\nsecond@example.test']) {
+                await assert.rejects(transport.sendMail({ from: 'fixture@example.test', to,
+                    subject: 'fixture', text: 'test' }), error => error.code === 'EENVELOPE');
+            }
+            assert.equal(messages.length, 0);
+            const valid = await transport.sendMail({ from: 'fixture@example.test',
+                to: '山田 <user@例え.test>', subject: 'fixture', text: 'test' });
+            assert.deepEqual(valid.envelope.to, ['user@xn--r8jz45g.test']);
+            const mixed = await transport.sendMail({ from: 'fixture@example.test',
+                to: 'bad@outside.test @company.test, Valid <good@example.test>', subject: 'fixture', text: 'test' });
+            assert.deepEqual(mixed.envelope.to, ['good@example.test']);
+            assert.match(messages.at(-1), /^To: Valid <good@example.test>/m);
+        } finally { transport.close(); }
+    });
     it('uses the normalized mailbox consistently for local-part whitespace', async () => {
         const transport = nodemailer.createTransport(options());
         try {

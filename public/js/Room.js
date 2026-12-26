@@ -860,62 +860,60 @@ async function refreshMyAudioVideoDevices() {
 
 async function refreshMyVideoDevices() {
     if (!isVideoAllowed) return;
-    const selects = [initVideoSelect, videoSelect].filter(Boolean);
-    const previous = selects.map((el) => el.value);
-    await initEnumerateVideoDevices();
-    // Restore by deviceId: indexes shift when devices are added/removed (e.g. OBS virtual camera)
-    selects.forEach((el, i) => restoreSelectValue(el, previous[i]));
+    await initEnumerateVideoDevices(videoSelect?.value);
 }
 
 async function refreshMyAudioDevices() {
     if (!isAudioAllowed) return;
     const selects = [initMicrophoneSelect, initSpeakerSelect, microphoneSelect, speakerSelect].filter(Boolean);
     const previous = selects.map((el) => el.value);
-    await initEnumerateAudioDevices();
+    await initEnumerateAudioDevices(microphoneSelect?.value);
     // Restore by deviceId: indexes shift when devices are added/removed (e.g. OBS virtual mic)
-    selects.forEach((el, i) => restoreSelectValue(el, previous[i]));
+    // Restore only the output selection; enumeration chose the working microphone.
+    selects.forEach((el, i) => {
+        if (el === initSpeakerSelect || el === speakerSelect) restoreSelectValue(el, previous[i]);
+    });
 }
 
 function restoreSelectValue(selectElement, value) {
     if (!value || !selectOptionByValueExist(selectElement, value)) selectElement.selectedIndex = 0;
 }
 
-async function getUserMediaWithFallback(type) {
-    try {
-        const stream = await navigator.mediaDevices.getUserMedia({ [type]: true });
-        mediaErrors[type] = null;
-        return stream;
-    } catch (err) {
-        mediaErrors[type] = err?.name || 'Error';
-        if (['NotAllowedError', 'PermissionDeniedError', 'SecurityError'].includes(err.name)) {
-            console.warn(`Permission denied for ${type}`, err);
+async function getUserMediaWithFallback(type, preferredDeviceId) {
+    const savedDeviceId = preferredDeviceId || (lS.getLocalStorageDevices?.() || lS.LOCAL_STORAGE_DEVICES)?.[type]?.select;
+    const denied = (err) => ['NotAllowedError', 'PermissionDeniedError', 'SecurityError'].includes(err?.name);
+    const attempt = async (deviceId) => {
+        try {
+            const stream = await navigator.mediaDevices.getUserMedia({
+                [type]: deviceId ? { deviceId: { exact: deviceId } } : true,
+            });
+            mediaErrors[type] = null;
+            return stream;
+        } catch (err) {
+            mediaErrors[type] = err?.name || 'Error';
+            if (denied(err)) throw err;
             return null;
         }
-        // Default device busy or broken (e.g. held by OBS or another app): try the other devices
-        console.warn(`Default ${type} device not usable [${err.name}], trying other devices`, err);
+    };
+    try {
+        if (savedDeviceId) {
+            const saved = await attempt(savedDeviceId);
+            if (saved) return saved;
+        }
+        const defaultStream = await attempt();
+        if (defaultStream) return defaultStream;
         const kind = type === 'audio' ? 'audioinput' : 'videoinput';
-        let devices = [];
-        try {
-            devices = (await navigator.mediaDevices.enumerateDevices()).filter(
-                (d) => d.kind === kind && d.deviceId && !['default', 'communications'].includes(d.deviceId)
-            );
-        } catch (enumErr) {
-            console.warn('enumerateDevices failed', enumErr);
-        }
+        const devices = await navigator.mediaDevices.enumerateDevices();
         for (const device of devices) {
-            try {
-                const stream = await navigator.mediaDevices.getUserMedia({
-                    [type]: { deviceId: { exact: device.deviceId } },
-                });
-                console.log(`Using fallback ${type} device`, device.label);
-                mediaErrors[type] = null;
-                return stream;
-            } catch (deviceErr) {
-                console.warn(`${type} device not usable [${deviceErr.name}]`, device.label);
-            }
+            if (device.kind !== kind || !device.deviceId || device.deviceId === savedDeviceId ||
+                ['default', 'communications'].includes(device.deviceId)) continue;
+            const stream = await attempt(device.deviceId);
+            if (stream) return stream;
         }
-        return null;
+    } catch (err) {
+        console.warn(`Unable to acquire ${type} device [${err?.name}]`);
     }
+    return null;
 }
 
 /**
@@ -983,11 +981,12 @@ function selectStreamDevice(stream, selects) {
     selects.filter(Boolean).forEach((el) => selectOptionByValueExist(el, deviceId));
 }
 
-async function initEnumerateVideoDevices() {
+async function initEnumerateVideoDevices(preferredDeviceId) {
     // allow the video
-    const stream = await getUserMediaWithFallback('video');
+    const stream = await getUserMediaWithFallback('video', preferredDeviceId);
     if (!stream) {
         isVideoAllowed = false;
+        isEnumerateVideoDevices = false;
         return;
     }
     await enumerateVideoDevices(stream);
@@ -1023,11 +1022,12 @@ async function enumerateVideoDevices(stream) {
         });
 }
 
-async function initEnumerateAudioDevices() {
+async function initEnumerateAudioDevices(preferredDeviceId) {
     // allow the audio
-    const stream = await getUserMediaWithFallback('audio');
+    const stream = await getUserMediaWithFallback('audio', preferredDeviceId);
     if (!stream) {
         isAudioAllowed = false;
+        isEnumerateAudioDevices = false;
         return;
     }
     await enumerateAudioDevices(stream);
@@ -1362,6 +1362,7 @@ async function retryVideoAccess(isPreJoin) {
         updateInitVideoOff();
         try {
             await checkInitVideo(true);
+            if (!isEnumerateVideoDevices) return false;
         } catch (err) {
             // The camera was granted but cannot be started: go back to the unavailable state
             console.error('Init camera retry failed', err);
@@ -2190,6 +2191,7 @@ async function checkInitVideo(isVideoAllowed) {
             initVideoOffShow(false);
             initVideoContainerShow();
             await changeCamera(initVideoSelect.value);
+            if (!initStream) return;
         }
         sound('joined');
     } else {
@@ -3811,72 +3813,31 @@ function setButtonsInit() {
 function handleSelectsInit() {
     // devices init options
     initVideoSelect.onchange = async () => {
+        const request = initVideoRequest + 1;
         await changeCamera(initVideoSelect.value);
+        if (request !== initVideoRequest || !isVideoAllowed || joinRoomWithScreen) return;
         videoSelect.selectedIndex = initVideoSelect.selectedIndex;
-        refreshLsDevices();
+        refreshLsDevices('video');
     };
     initMicrophoneSelect.onchange = () => {
         microphoneSelect.selectedIndex = initMicrophoneSelect.selectedIndex;
-        refreshLsDevices();
+        refreshLsDevices('audio');
     };
     initSpeakerSelect.onchange = () => {
         speakerSelect.selectedIndex = initSpeakerSelect.selectedIndex;
-        refreshLsDevices();
+        refreshLsDevices('speaker');
     };
 }
 
 async function setSelectsInit() {
-    if (localStorageDevices) {
-        console.log('04.0 ----> Get Local Storage Devices before', localStorageDevices);
-        //
-        const initMicrophoneExist = selectOptionByValueExist(initMicrophoneSelect, localStorageDevices.audio.select);
-        const initSpeakerExist = selectOptionByValueExist(initSpeakerSelect, localStorageDevices.speaker.select);
-        const initVideoExist = selectOptionByValueExist(initVideoSelect, localStorageDevices.video.select);
-        //
-        const microphoneExist = selectOptionByValueExist(microphoneSelect, localStorageDevices.audio.select);
-        const speakerExist = selectOptionByValueExist(speakerSelect, localStorageDevices.speaker.select);
-        const videoExist = selectOptionByValueExist(videoSelect, localStorageDevices.video.select);
-
-        console.log('Check for audio changes', {
-            previous: localStorageDevices.audio.select,
-            current: microphoneSelect.value,
-        });
-
-        if (!initMicrophoneExist || !microphoneExist) {
-            console.log('04.1 ----> Audio devices seems changed, use default index 0');
-            initMicrophoneSelect.selectedIndex = 0;
-            microphoneSelect.selectedIndex = 0;
-            refreshLsDevices();
-        }
-
-        console.log('Check for speaker changes', {
-            previous: localStorageDevices.speaker.select,
-            current: speakerSelect.value,
-        });
-
-        if (!initSpeakerExist || !speakerExist) {
-            console.log('04.2 ----> Speaker devices seems changed, use default index 0');
-            initSpeakerSelect.selectedIndex = 0;
-            speakerSelect.selectedIndex = 0;
-            refreshLsDevices();
-        }
-
-        console.log('Check for video changes', {
-            previous: localStorageDevices.video.select,
-            current: videoSelect.value,
-        });
-
-        if (!initVideoExist || !videoExist) {
-            console.log('04.3 ----> Video devices seems changed, use default index 0');
-            initVideoSelect.selectedIndex = 0;
-            videoSelect.selectedIndex = 0;
-            refreshLsDevices();
-        }
-
-        //
-        console.log('04.4 ----> Get Local Storage Devices after', lS.getLocalStorageDevices());
+    // Input enumeration already tried the saved device and selected the actual working capture.
+    // Keep a temporarily busy saved input as the preference until the user changes it.
+    const savedSpeaker = localStorageDevices?.speaker?.select;
+    if (savedSpeaker) {
+        selectOptionByValueExist(initSpeakerSelect, savedSpeaker);
+        selectOptionByValueExist(speakerSelect, savedSpeaker);
     }
-    if (initVideoSelect.value) await changeCamera(initVideoSelect.value);
+    if (initVideoSelect.value && isVideoAllowed) await changeCamera(initVideoSelect.value);
 }
 
 function selectOptionByValueExist(selectElement, value) {
@@ -3891,10 +3852,10 @@ function selectOptionByValueExist(selectElement, value) {
     return foundValue;
 }
 
-function refreshLsDevices() {
-    lS.setLocalStorageDevices(lS.MEDIA_TYPE.video, videoSelect.selectedIndex, videoSelect.value);
-    lS.setLocalStorageDevices(lS.MEDIA_TYPE.audio, microphoneSelect.selectedIndex, microphoneSelect.value);
-    lS.setLocalStorageDevices(lS.MEDIA_TYPE.speaker, speakerSelect.selectedIndex, speakerSelect.value);
+function refreshLsDevices(kind) {
+    const selects = { video: videoSelect, audio: microphoneSelect, speaker: speakerSelect };
+    const select = selects[kind];
+    lS.setLocalStorageDevices(lS.MEDIA_TYPE[kind], select.selectedIndex, select.value);
 }
 
 async function changeCamera(deviceId) {
@@ -3940,9 +3901,20 @@ async function changeCamera(deviceId) {
             if (request !== initVideoRequest || joinRoomWithScreen || !isVideoAllowed) return;
             console.error('[Error] changeCamera', error);
             mediaErrors.video = error?.name || 'Error';
-            handleMediaError('video/audio', error, '/');
-            isInitVideoLoaded = false;
+            isVideoAllowed = false;
+            isEnumerateVideoDevices = false;
+            isInitVideoLoaded = true;
+            isAudioVideoAllowed = false;
+            if (initStream) stopTracks(initStream);
+            initStream = null;
+            initVideo.srcObject = null;
+            initVideoSelect.disabled = true;
+            hide(initVideoSelect);
+            hide(initAudioVideoButton);
+            elemDisplay('initVideo', false);
             elemDisplay('initVideoLoader', false);
+            initVideoOffShow();
+            updateMediaUnavailableUI();
         });
 
     if (request === initVideoRequest && !joinRoomWithScreen && isVideoAllowed) {
@@ -4330,7 +4302,7 @@ function handleSelects() {
         if (e && e.isTrusted) videoQuality.selectedIndex = 0;
         // If video is currently OFF, just update selection for the next start.
         if (video) rc.closeThenProduce(RoomClient.mediaType.video, videoSelect.value);
-        refreshLsDevices();
+        refreshLsDevices('video');
     };
     videoQuality.onchange = () => {
         rc.closeThenProduce(RoomClient.mediaType.video, videoSelect.value);
@@ -4356,11 +4328,11 @@ function handleSelects() {
     microphoneSelect.onchange = () => {
         // If audio is currently OFF, just update selection for the next start.
         if (audio) rc.closeThenProduce(RoomClient.mediaType.audio, microphoneSelect.value);
-        refreshLsDevices();
+        refreshLsDevices('audio');
     };
     speakerSelect.onchange = () => {
         rc.changeAudioDestination();
-        refreshLsDevices();
+        refreshLsDevices('speaker');
     };
     speakerVolume.oninput = () => {
         setSpeakerVolume(speakerVolume.value);
@@ -8411,6 +8383,7 @@ async function getRoomParticipants() {
     handleParticipantDropdownPortal(dropdowns);
     handleDropdownHover(dropdowns);
     rc.refreshSpeakingParticipants();
+    rc.refreshUnreadParticipants();
     refreshParticipantsCount(participantsCount, false);
     setParticipantsTippy(peers);
     updateChatConversationsCount();
