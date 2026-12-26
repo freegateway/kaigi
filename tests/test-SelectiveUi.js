@@ -35,6 +35,7 @@ describe('selective Kaigi UI integration', () => {
             assert.equal(f.document.querySelectorAll('#chatShowParticipantsListBtn').length, 1);
             assert(f.document.getElementById('chatShowParticipantsListBtn').closest('.chat-option-buttons'));
             f.context.chatMessage = f.document.getElementById('chatMessage');
+            f.context.isChatPasteTxt = false;
             f.context.getId = f.client.getId; f.client.chatMessageLength = 100;
             vm.runInContext(fn(room, 'updateChatCharCount'), f.context);
             for (const [length, expected] of [[0, ''], [79, ''], [80, '80 / 100'], [100, '100 / 100']]) {

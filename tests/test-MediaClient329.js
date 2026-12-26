@@ -26,7 +26,7 @@ for (const [name, client] of [
     ['Node', sdk],
     ['browser bundle', context.mediasoupClient],
 ]) {
-    describe(`mediasoup-client 3.27.0 ${name}`, () => {
+    describe(`mediasoup-client 3.29.2 ${name}`, () => {
         it('clears all event listeners when called without an event name', () => {
             const emitter = new client.enhancedEvents.EnhancedEventEmitter();
             emitter.on('a', () => {});
@@ -36,6 +36,7 @@ for (const [name, client] of [
             assert.equal(emitter.listenerCount('b'), 0);
         });
         it('negotiates modern SCTP data channels, restarts ICE and tears down media cleanly', async () => {
+            assert.equal(client.version, '3.29.2');
             const f = client.testFakeParameters;
             const device = new client.Device({ handlerFactory: client.FakeHandler.createFactory(f) });
             await device.load({ routerRtpCapabilities: f.generateRouterRtpCapabilities() });
@@ -53,6 +54,11 @@ for (const [name, client] of [
                 send.on('produce', (_data, done) => done({ id: 'video-producer' }));
                 send.on('producedata', (_data, done) => done({ id: 'chat-producer' }));
                 const video = await send.produce({ track: new FakeMediaStreamTrack({ kind: 'video' }) });
+                const replacement = new FakeMediaStreamTrack({ kind: 'video' });
+                await video.replaceTrack({ track: replacement });
+                assert.equal(video.track, replacement);
+                const media = await recv.consume(f.generateConsumerRemoteParameters({ codecMimeType: 'video/VP8' }));
+                assert.equal(media.closed, false);
                 const data = await send.produceData({ label: 'chat', ordered: true });
                 const consumed = await recv.consumeData({ ...f.generateDataConsumerRemoteParameters(), label: 'chat' });
                 assert.equal(data.closed, false);
@@ -60,8 +66,12 @@ for (const [name, client] of [
                 assert.equal(data.sctpStreamParameters.ordered, true);
                 await send.restartIce({ iceParameters: f.generateTransportRemoteParameters().iceParameters });
                 const track = video.track;
+                let observerClosed = 0;
+                video.observer.on('close', () => observerClosed++);
                 send.close();
                 recv.close();
+                assert.equal(observerClosed, 1);
+                assert.equal(media.closed, true);
                 assert.equal(video.closed, true);
                 assert.equal(data.closed, true);
                 assert.equal(consumed.closed, true);
