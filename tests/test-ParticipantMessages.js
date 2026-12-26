@@ -11,11 +11,12 @@ const section = (start, end) => source.slice(source.indexOf(start), source.index
 
 describe('participant message boundaries over real Socket.IO frames', function () {
     this.timeout(5000);
-    let io, server, clients, rooms, logs, sockets;
+    let io, server, clients, rooms, logs, sockets, fileSharingAllowed;
     beforeEach(async () => {
         server = http.createServer();
         io = new Server(server, { transports: ['websocket'] });
         logs = [];
+        fileSharingAllowed = true;
         clients = [];
         sockets = new Map();
         rooms = new Map();
@@ -63,6 +64,7 @@ describe('participant message boundaries over real Socket.IO frames', function (
             });
             register(socket, {
                 getRoom: () => room,
+                fileSharingAllowed: () => fileSharingAllowed,
                 getPeer: () => room.getPeer(socket.id),
                 securityEvent,
                 checkXSS: (data) => { if (socket.handshake.auth.failSanitizer) throw Error('private payload'); return data; },
@@ -79,6 +81,37 @@ describe('participant message boundaries over real Socket.IO frames', function (
             socket.on('disconnect', () => room.peers.delete(socket.id));
         });
         await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve));
+    });
+    it('rejects direct and broadcast file packets with file sharing disabled, without role exceptions', async () => {
+        const a = await connect('sender'), b = await connect('recipient');
+        rooms.get('meeting').getPeer(sockets.get('sender').id).peer_presenter = true;
+        fileSharingAllowed = false;
+        a.send('fileInfo', { fileName: 'secret.txt', peer_id: sockets.get('recipient').id, peer_presenter: true });
+        a.send('fileInfo', { fileName: 'secret.txt', broadcast: true });
+        a.send('file', { fileData: 'private data' });
+        await a.barrier(); await b.barrier();
+        assert.equal(b.events.length, 0);
+        assert.equal(logs.filter(args => args[2] === 'file_sharing_disabled').length, 3);
+        a.send('editorChange', { ops: [{ insert: 'still works' }] });
+        await a.barrier(); await b.barrier();
+        assert.equal(b.events[0][0], 'editorChange');
+    });
+    it('revokes an ongoing transfer and requires a new announcement if enabled again', async () => {
+        const a = await connect('sender'), b = await connect('recipient');
+        a.send('fileInfo', { fileName: 'a.txt', broadcast: true });
+        await a.barrier(); await b.barrier();
+        fileSharingAllowed = false;
+        a.send('file', { fileData: 'denied' });
+        await a.barrier(); await b.barrier();
+        assert.deepEqual(b.events.map(e => e[0]), ['fileInfo', 'fileAbort']);
+        fileSharingAllowed = true;
+        a.send('file', { fileData: 'stale' });
+        await a.barrier(); await b.barrier();
+        assert.equal(b.events.length, 2);
+        a.send('fileInfo', { fileName: 'b.txt', broadcast: true });
+        a.send('file', { fileData: 'new' });
+        await a.barrier(); await b.barrier();
+        assert.deepEqual(b.events.map(e => e[0]), ['fileInfo','fileAbort','fileInfo','file']);
     });
     it('drops file announcements on sanitizer failure without relaying or killing the connection', async () => {
         const sender = await connect('sender', { failSanitizer: true });

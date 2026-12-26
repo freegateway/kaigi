@@ -5,14 +5,12 @@ class LocalStorage {
         this.MEDIA_TYPE = {
             audio: 'audio',
             video: 'video',
-            audioVideo: 'audioVideo',
             speaker: 'speaker',
         };
 
         this.INIT_CONFIG = {
             audio: true,
             video: true,
-            audioVideo: true,
         };
 
         this.SFU_SETTINGS = {
@@ -109,15 +107,16 @@ class LocalStorage {
     }
 
     setInitConfig(type, status) {
+        const saved = this.getLocalStorageInitConfig();
+        for (const key of ['audio', 'video']) {
+            if (typeof saved?.[key] === 'boolean') this.INIT_CONFIG[key] = saved[key];
+        }
         switch (type) {
             case this.MEDIA_TYPE.audio:
                 this.INIT_CONFIG.audio = status;
                 break;
             case this.MEDIA_TYPE.video:
                 this.INIT_CONFIG.video = status;
-                break;
-            case this.MEDIA_TYPE.audioVideo:
-                this.INIT_CONFIG.audioVideo = status;
                 break;
             default:
                 break;

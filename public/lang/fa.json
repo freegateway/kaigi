@@ -1,5 +1,9 @@
 {
     "tooltips": {
+        "Open chat on new messages": "باز کردن چت هنگام دریافت پیام جدید",
+        "Read incoming messages aloud": "خواندن پیام‌های دریافتی",
+        "Read aloud": "Read aloud",
+        "Stop read-aloud": "Stop read-aloud",
         "🔊 Volume": "🔊 حجم",
         "Accept": "پذیرفتن",
         "Add option": "افزودن گزینه",
@@ -203,6 +207,8 @@
         "Toggle the active speaker highlight": "روشن/خاموش کردن برجسته‌سازی گوینده فعال"
     },
     "buttons": {
+        "Toggle transparency": "تغییر شفافیت",
+        "Stop read-aloud": "Stop read-aloud",
         "Hide password": "Hide password",
         "Help": "Help",
         "Abort": "سقط",
@@ -480,6 +486,9 @@
         "Play shared media": "Play shared media"
     },
     "labels": {
+        "Auto-open chat": "باز شدن خودکار چت",
+        "Read aloud": "خواندن با صدای بلند",
+        "(You)": "(شما)",
         "Enter meeting name": "Enter meeting name",
         "Invalid credentials. Please try again.": "Invalid credentials. Please try again.",
         "Too many login attempts. Please try again later.": "Too many login attempts. Please try again later.",
@@ -1355,6 +1364,7 @@
         "Your account is not enabled for Kaigi. Contact your administrator to request access.": "Your account is not enabled for Kaigi. Contact your administrator to request access."
     },
     "toasts": {
+        "File sharing is disabled": "File sharing is disabled",
         "⚪ Wake Lock released": "⚪ Wake Lock آزاد شد",
         "🔴 Failed to request Wake Lock:": "🔴 درخواست Wake Lock ناموفق بود:",
         "🟢 Wake Lock is active": "🟢 Wake Lock فعال است",

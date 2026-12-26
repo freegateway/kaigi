@@ -1,5 +1,9 @@
 {
     "tooltips": {
+        "Open chat on new messages": "收到新消息时显示聊天",
+        "Read incoming messages aloud": "朗读收到的消息",
+        "Read aloud": "Read aloud",
+        "Stop read-aloud": "Stop read-aloud",
         "🔊 Volume": "🔊 音量",
         "Accept": "接受",
         "Add option": "添加选项",
@@ -203,6 +207,8 @@
         "Toggle the active speaker highlight": "开启/关闭当前发言人高亮"
     },
     "buttons": {
+        "Toggle transparency": "切换透明效果",
+        "Stop read-aloud": "Stop read-aloud",
         "Hide password": "Hide password",
         "Help": "Help",
         "Abort": "中止",
@@ -480,6 +486,9 @@
         "Play shared media": "Play shared media"
     },
     "labels": {
+        "Auto-open chat": "自动打开聊天",
+        "Read aloud": "朗读",
+        "(You)": "(您)",
         "Enter meeting name": "Enter meeting name",
         "Invalid credentials. Please try again.": "Invalid credentials. Please try again.",
         "Too many login attempts. Please try again later.": "Too many login attempts. Please try again later.",
@@ -1355,6 +1364,7 @@
         "Your account is not enabled for Kaigi. Contact your administrator to request access.": "Your account is not enabled for Kaigi. Contact your administrator to request access."
     },
     "toasts": {
+        "File sharing is disabled": "File sharing is disabled",
         "⚪ Wake Lock released": "⚪ Wake Lock 已释放",
         "🔴 Failed to request Wake Lock:": "🔴 请求 Wake Lock 失败:",
         "🟢 Wake Lock is active": "🟢 Wake Lock 已启用",

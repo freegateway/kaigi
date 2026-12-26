@@ -154,6 +154,7 @@
     padding: 5px;
     margin: 5px;
     width: auto;
+    max-width: calc(100% - 20px);
     height: 25px;
     border-radius: 10px;
     background: rgba(0, 0, 0, 0.4);
@@ -1550,3 +1551,6 @@ button.camera-off-name:focus-visible {
 .share-media-maximized #__pinUnpin {
     display: none;
 }
+
+.username-text { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.username-self { flex-shrink: 0; white-space: nowrap; }

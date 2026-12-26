@@ -4,7 +4,7 @@ const { randomUUID } = require('node:crypto');
 const rooms = new WeakMap();
 
 // Called behind the production session/admission packet middleware.
-module.exports = function participantMessages(socket, { getRoom, getPeer, securityEvent, checkXSS, isValidFileName }) {
+module.exports = function participantMessages(socket, { getRoom, getPeer, securityEvent, checkXSS, isValidFileName, fileSharingAllowed = () => true }) {
     const reject = (reason) => securityEvent('socket_event_rejected', socket, reason);
     const context = () => {
         const room = getRoom(socket),
@@ -19,9 +19,16 @@ module.exports = function participantMessages(socket, { getRoom, getPeer, securi
         peer_name: peer.peer_name,
         peer_avatar: peer.peer_avatar || false,
     });
+    const allowFiles = (ctx) => {
+        if (fileSharingAllowed() === true) return true;
+        for (const id of ctx.state.files.get(socket.id) || []) ctx.room.sendTo(id, 'fileAbort', identity(ctx.peer));
+        ctx.state.files.delete(socket.id);
+        reject('file_sharing_disabled');
+        return false;
+    };
     socket.on('fileInfo', (raw) => {
         const ctx = context();
-        if (!ctx || !object(raw)) return;
+        if (!ctx || !allowFiles(ctx) || !object(raw)) return;
         let data;
         try {
             data = checkXSS(raw);
@@ -40,7 +47,7 @@ module.exports = function participantMessages(socket, { getRoom, getPeer, securi
     });
     socket.on('file', (raw) => {
         const ctx = context();
-        if (!ctx || !object(raw)) return;
+        if (!ctx || !allowFiles(ctx) || !object(raw)) return;
         if (
             !Buffer.isBuffer(raw.fileData) &&
             !(raw.fileData instanceof ArrayBuffer) &&

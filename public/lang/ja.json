@@ -1,5 +1,9 @@
 {
     "tooltips": {
+        "Open chat on new messages": "新着メッセージ時にチャットを開く",
+        "Read incoming messages aloud": "受信メッセージを読み上げる",
+        "Read aloud": "読み上げ",
+        "Stop read-aloud": "読み上げを停止",
         "🔊 Volume": "🔊 音量",
         "Accept": "承認",
         "Add option": "選択肢を追加",
@@ -203,6 +207,8 @@
         "Toggle the active speaker highlight": "発言者のハイライトのオン/オフ"
     },
     "buttons": {
+        "Toggle transparency": "透明度を切り替える",
+        "Stop read-aloud": "読み上げを停止",
         "Hide password": "パスワードを隠す",
         "Help": "ヘルプ",
         "Abort": "中止",
@@ -480,6 +486,9 @@
         "Play shared media": "共有メディアを再生"
     },
     "labels": {
+        "Auto-open chat": "チャットを自動で開く",
+        "Read aloud": "読み上げ",
+        "(You)": "（自分）",
         "Enter meeting name": "会議名を入力",
         "Invalid credentials. Please try again.": "認証情報が無効です。もう一度お試しください。",
         "Too many login attempts. Please try again later.": "ログイン試行回数が多すぎます。しばらくしてからもう一度お試しください。",
@@ -1355,6 +1364,7 @@
         "Your account is not enabled for Kaigi. Contact your administrator to request access.": "このアカウントではKaigiを利用できません。利用を希望する場合は、管理者にお問い合わせください。"
     },
     "toasts": {
+        "File sharing is disabled": "ファイル共有は無効です",
         "⚪ Wake Lock released": "⚪ Wake Lock を解除しました",
         "🔴 Failed to request Wake Lock:": "🔴 Wake Lock の要求に失敗しました:",
         "🟢 Wake Lock is active": "🟢 Wake Lock は有効です",

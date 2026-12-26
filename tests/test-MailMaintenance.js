@@ -36,6 +36,24 @@ describe('retained SMTP mail maintenance', () => {
     function options() { return { host: '127.0.0.1', port: server.address().port, secure: false,
         auth: { user: 'fixture', pass: 'fixture-secret' }, connectionTimeout: 1000, socketTimeout: 1000 }; }
 
+    it('refuses an invalid or missing notification recipient without SMTP or sensitive error logging', () => {
+        let sent = 0; const logs = [];
+        const wrapper = proxyquire('../app/src/lib/nodemailer', {
+            nodemailer: { createTransport: () => ({ sendMail() { sent++; } }) },
+            '../config': { integrations: { email: { notify: true, host: 'localhost', port: 25,
+                username: 'fixture', password: 'fixture-secret', from: 'fixture@example.test' } },
+                ui: { brand: { app: { name: 'Fixture' } } }, server: { hostUrl: 'https://example.test/', listen: {port: 3000} } },
+            '../Logger': class { debug(...args) { logs.push(args); } info() {} error(...args) { logs.push(args); } },
+        });
+        for (const email of [undefined, null, 42, 'private-invalid', 'user@example.test @else.test']) {
+            assert.equal(wrapper.sendEmailNotifications('join', { room_id: 'fixture', peer_name: 'fixture' }, {mode:{email}}), false);
+        }
+        assert.equal(sent, 0);
+        assert(!JSON.stringify(logs).includes('private-invalid'));
+        assert(!JSON.stringify(logs).includes('fixture-secret'));
+        assert.equal(wrapper.sendEmailNotifications('unknown', {}, {mode:{email:'recipient@example.test'}}), false);
+        assert.equal(sent, 0);
+    });
     it('sends existing notification fields with Japanese and Canadian French content through SMTP', async () => {
         let sent;
         const done = new Promise((resolve, reject) => {

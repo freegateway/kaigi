@@ -1,5 +1,9 @@
 {
     "tooltips": {
+        "Open chat on new messages": "Onyesha gumzo ujumbe mpya ukiingia",
+        "Read incoming messages aloud": "Tamka ujumbe unaoingia",
+        "Read aloud": "Read aloud",
+        "Stop read-aloud": "Stop read-aloud",
         "🔊 Volume": "🔊 Sauti",
         "Accept": "Kubali",
         "Add option": "Ongeza chaguo",
@@ -203,6 +207,8 @@
         "Toggle the active speaker highlight": "Washa/zima kuangazia mzungumzaji anayezungumza"
     },
     "buttons": {
+        "Toggle transparency": "Geuza uwazi",
+        "Stop read-aloud": "Stop read-aloud",
         "Hide password": "Hide password",
         "Help": "Help",
         "Abort": "Ghairi",
@@ -480,6 +486,9 @@
         "Play shared media": "Play shared media"
     },
     "labels": {
+        "Auto-open chat": "Fungua gumzo kiotomatiki",
+        "Read aloud": "Soma kwa sauti",
+        "(You)": "(Wewe)",
         "Enter meeting name": "Enter meeting name",
         "Invalid credentials. Please try again.": "Invalid credentials. Please try again.",
         "Too many login attempts. Please try again later.": "Too many login attempts. Please try again later.",
@@ -1355,6 +1364,7 @@
         "Your account is not enabled for Kaigi. Contact your administrator to request access.": "Your account is not enabled for Kaigi. Contact your administrator to request access."
     },
     "toasts": {
+        "File sharing is disabled": "File sharing is disabled",
         "⚪ Wake Lock released": "⚪ Wake Lock imetolewa",
         "🔴 Failed to request Wake Lock:": "🔴 Imeshindwa kuomba Wake Lock:",
         "🟢 Wake Lock is active": "🟢 Wake Lock inatumika",

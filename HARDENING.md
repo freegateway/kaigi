@@ -208,6 +208,15 @@ and the server rejects Whisper requests without processing audio or contacting
 a backend. Environment settings cannot enable these features. Local annotation,
 chat, and whiteboard exports remain available.
 
+## Participant file transfers
+
+ENABLE_FILE_SHARING defaults to true. Setting it to false in the instance
+configuration disables file announcements and binary file chunks server-side
+for every participant, without a presenter exception. An explicit setting in
+kaigi.conf takes precedence over an inherited environment value. The browser hides its
+file transfer controls; the server does not rely on their visibility. This is
+not a restriction on local exports or screen sharing.
+
 ## LDAP authentication alongside local users
 
 LDAP is optional and disabled by default. A username present in the users file is

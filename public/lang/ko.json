@@ -1,5 +1,9 @@
 {
     "tooltips": {
+        "Open chat on new messages": "새 메시지가 오면 채팅 표시",
+        "Read incoming messages aloud": "수신 메시지 읽어주기",
+        "Read aloud": "Read aloud",
+        "Stop read-aloud": "Stop read-aloud",
         "🔊 Volume": "🔊 볼륨",
         "Accept": "수락",
         "Add option": "옵션 추가",
@@ -203,6 +207,8 @@
         "Toggle the active speaker highlight": "현재 발언자 강조 켜기/끄기"
     },
     "buttons": {
+        "Toggle transparency": "투명도 전환",
+        "Stop read-aloud": "Stop read-aloud",
         "Hide password": "Hide password",
         "Help": "Help",
         "Abort": "중단",
@@ -480,6 +486,9 @@
         "Play shared media": "Play shared media"
     },
     "labels": {
+        "Auto-open chat": "채팅 자동 열기",
+        "Read aloud": "소리 내어 읽기",
+        "(You)": "(나)",
         "Enter meeting name": "Enter meeting name",
         "Invalid credentials. Please try again.": "Invalid credentials. Please try again.",
         "Too many login attempts. Please try again later.": "Too many login attempts. Please try again later.",
@@ -1355,6 +1364,7 @@
         "Your account is not enabled for Kaigi. Contact your administrator to request access.": "Your account is not enabled for Kaigi. Contact your administrator to request access."
     },
     "toasts": {
+        "File sharing is disabled": "File sharing is disabled",
         "⚪ Wake Lock released": "⚪ Wake Lock 해제됨",
         "🔴 Failed to request Wake Lock:": "🔴 Wake Lock 요청 실패:",
         "🟢 Wake Lock is active": "🟢 Wake Lock 활성화됨",

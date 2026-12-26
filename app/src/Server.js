@@ -3971,7 +3971,10 @@ function startServer() {
             cb(room.toJson());
         });
 
-        require('./ParticipantMessages')(socket, { getRoom, getPeer, securityEvent, checkXSS, isValidFileName });
+        require('./ParticipantMessages')(socket, {
+            getRoom, getPeer, securityEvent, checkXSS, isValidFileName,
+            fileSharingAllowed: () => config.ui?.buttons?.settings?.fileSharing !== false,
+        });
 
         socket.on('shareVideoAction', (dataObject) => {
             if (!roomExists(socket)) return;
