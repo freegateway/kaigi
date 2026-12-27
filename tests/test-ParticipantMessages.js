@@ -11,12 +11,13 @@ const section = (start, end) => source.slice(source.indexOf(start), source.index
 
 describe('participant message boundaries over real Socket.IO frames', function () {
     this.timeout(5000);
-    let io, server, clients, rooms, logs, sockets, fileSharingAllowed;
+    let io, server, clients, rooms, logs, sockets, fileSharingAllowed, features;
     beforeEach(async () => {
         server = http.createServer();
         io = new Server(server, { transports: ['websocket'] });
         logs = [];
         fileSharingAllowed = true;
+        features = require('../app/src/FeaturePolicy').loadFeaturePolicy({});
         clients = [];
         sockets = new Map();
         rooms = new Map();
@@ -57,6 +58,7 @@ describe('participant message boundaries over real Socket.IO frames', function (
             vm.runInNewContext(section('        socket.use((packet, next) => {', "        socket.on('clientError'"), {
                 socket,
                 roomList: rooms,
+                FeaturePolicy: require('../app/src/FeaturePolicy'), features,
                 securityEvent,
                 requireAuthSession: (id) => {
                     if (id === 'revoked') throw Error('expired');
@@ -74,8 +76,13 @@ describe('participant message boundaries over real Socket.IO frames', function (
             vm.runInNewContext(section("        socket.on('shareVideoAction',", "        socket.on('whiteboardPanelState'"), {
                 socket, roomExists: () => true, getRoom: () => room, getPeer: () => room.getPeer(socket.id),
                 Validator: require('../app/src/Validator'), checkXSS: value => value,
-                securityEvent, isValidHttpURL: () => true, isPeerPresenter: () => false,
+                securityEvent, FeaturePolicy: require('../app/src/FeaturePolicy'), config: {server: {hostUrl: 'https://meet.example'}}, isPeerPresenter: () => false,
                 log: { debug() {} },
+            });
+            vm.runInNewContext(section("        socket.on('message',", "        socket.on('chatTyping'"), {
+                socket, roomExists: () => true, getRoomAndPeer: () => ({ room, peer: room.getPeer(socket.id) }),
+                Validator: require('../app/src/Validator'), checkXSS: value => value, securityEvent,
+                getIpSocket: () => '127.0.0.1', log: { debug() {}, warn() {} },
             });
             socket.on('getMeetingRecordingPolicy', (_, ack) => ack(true));
             socket.on('disconnect', () => room.peers.delete(socket.id));
@@ -126,7 +133,7 @@ describe('participant message boundaries over real Socket.IO frames', function (
 
     it('binds shared-media sender identity to server state and does not enable playback sync', async () => {
         const sender = await connect('sender'), receiver = await connect('receiver');
-        sender.send('shareVideoAction', { action: 'open', peer_id: 'all', peer_name: 'Forged', peer_uuid: 'Forged', video_url: '/media.mp4' });
+        sender.send('shareVideoAction', { action: 'open', peer_id: 'all', peer_name: 'Forged', peer_uuid: 'Forged', video_url: '/site-assets/media.mp4' });
         await sender.barrier(); await receiver.barrier();
         const delivered = receiver.events.filter(([event]) => event === 'shareVideoAction');
         assert.equal(delivered.length, 1);
@@ -136,6 +143,36 @@ describe('participant message boundaries over real Socket.IO frames', function (
         sender.send('shareVideoAction', { action: 'sync', peer_id: 'all', paused: true, time: 99 });
         await sender.barrier(); await receiver.barrier();
         assert.equal(receiver.events.filter(([event]) => event === 'shareVideoAction').length, 1);
+    });
+
+    it('enforces disabled chat, editor and shared media on real admitted sockets without changing file sharing', async () => {
+        features = require('../app/src/FeaturePolicy').loadFeaturePolicy({ ENABLE_CHAT: 'false', ENABLE_EDITOR: 'false', ENABLE_SHARED_MEDIA: 'false' });
+        const a = await connect('Alice'), b = await connect('Bob');
+        rooms.get('meeting').getPeer(sockets.get('Alice').id).peer_presenter = true;
+        a.send('message', { peer_name: 'Alice', to_peer_id: 'all', peer_msg: 'private' });
+        a.send('message', { peer_name: 'Alice', to_peer_id: sockets.get('Bob').id, peer_msg: 'private' });
+        a.send('editorChange', { ops: [{ insert: 'disabled' }] });
+        a.send('shareVideoAction', { action: 'open', peer_id: 'all', video_url: '/site-assets/test.mp4' });
+        a.send('fileInfo', { fileName: 'allowed.txt', broadcast: true });
+        await a.barrier(); await b.barrier();
+        assert.deepEqual(b.events.map(e => e[0]), ['fileInfo']);
+        assert.equal(rooms.get('meeting').lastShare, undefined);
+        assert.equal(logs.filter(e => e[2] === 'feature_disabled_or_invalid').length, 4);
+    });
+    it('preserves ordered public and private chat during a binary transfer burst over WebSocket', async () => {
+        const a = await connect('Alice'), b = await connect('Bob'), c = await connect('Carol');
+        a.send('fileInfo', { fileName: 'test.bin', peer_id: sockets.get('Bob').id });
+        for (let n = 0; n < 32; n++) {
+            a.send('file', { fileData: 'x'.repeat(16384) });
+            a.send('message', { peer_name: 'Alice', peer_id: 'forged', to_peer_id: sockets.get('Bob').id, peer_msg: String(n) });
+        }
+        a.send('message', { peer_name: 'Alice', to_peer_id: 'all', peer_msg: 'public' });
+        await a.barrier(); await b.barrier(); await c.barrier();
+        const bob = b.events.filter(e => e[0] === 'message').map(e => e[1]);
+        assert.deepEqual(bob.map(m => m.peer_msg), [...Array.from({ length: 32 }, (_, n) => String(n)), 'public']);
+        assert(bob.every(m => m.peer_id === sockets.get('Alice').id));
+        assert.deepEqual(c.events.filter(e => e[0] === 'message').map(e => e[1].peer_msg), ['public']);
+        assert.equal(b.events.filter(e => e[0] === 'file').length, 32);
     });
 
     afterEach(async () => {
@@ -327,7 +364,7 @@ describe('participant message boundaries over real Socket.IO frames', function (
     });
 });
 
-describe('receiving browser DataChannel identity', () => {
+describe('receiving browser participant messages', () => {
     it('snapshot replies never read private editor contents', () => {
         const code = fs.readFileSync(require.resolve('../public/js/RoomClient'), 'utf8');
         const start = code.indexOf("        this.socket.on('editorSnapshotRequest',");
@@ -375,44 +412,5 @@ describe('receiving browser DataChannel identity', () => {
             assert.equal(calls, 1);
         }
     });
-    it('uses producer ownership, not forged payload identity, and rejects missing ownership', async () => {
-        const code = fs.readFileSync(require.resolve('../public/js/RoomClient'), 'utf8');
-        const context = vm.createContext({ window: { location: { origin: 'https://example.test' } }, console });
-        vm.runInContext(code + ';globalThis.Prototype = RoomClient.prototype;', context);
-        let onMessage, shown;
-        const client = Object.create(context.Prototype);
-        Object.assign(client, {
-            chatDataConsumers: new Map(),
-            consumerTransport: {
-                id: 't',
-                consumeData: async () => ({
-                    id: 'c',
-                    on: (event, fn) => {
-                        if (event === 'message') onMessage = fn;
-                    },
-                }),
-            },
-            socket: { request: async () => ({ id: 'c' }) },
-            _moderator: {},
-            showMessage: (message) => {
-                shown = message;
-            },
-        });
-        await client.consumeData('d');
-        assert.equal(onMessage, undefined);
-        await client.consumeData('d', { peer_id: 'real', peer_name: 'Alice', peer_avatar: false });
-        onMessage(
-            JSON.stringify({
-                type: 'chat',
-                peer_id: 'fake',
-                peer_name: 'Bob',
-                peer_avatar: 'https://outside.test/image',
-                to_peer_id: 'all',
-                peer_msg: 'hello',
-            })
-        );
-        assert.equal(shown.peer_name, 'Alice');
-        assert.equal(shown.peer_id, 'real');
-        assert.equal(shown.peer_avatar, false);
-    });
+
 });

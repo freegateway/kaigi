@@ -38,12 +38,12 @@ describe('same-origin shared audio/video playback', () => {
         const { client } = fixture();
         assert.equal(client.getVideoType('/audio/FILE.MP3?download=1#start'), 'audio/mpeg');
         assert.equal(client.getVideoType('/video.webm?x=1'), 'video/webm');
-        assert.equal(client.isVideoTypeSupported('/clip.MP4?x=1'), true);
+        assert.equal(client.isVideoTypeSupported('/site-assets/clip.MP4?x=1'), true);
         for (const url of ['https://elsewhere.example/a.mp4', '//elsewhere.example/a.mp3', 'javascript:x.mp4', '/watch?youtube.com', '/unknown'])
             assert.equal(client.isVideoTypeSupported(url), false, url);
     });
     it('renders MP3 as audio, preserves Safari URLs and suppresses audio fullscreen', async () => {
-        const f = fixture(), url = '/audio/test.MP3?download=1';
+        const f = fixture(), url = '/site-assets/audio/test.MP3?download=1';
         f.client.openVideo({ video_url: url, is_youtube: false });
         const audio = f.document.getElementById('__videoShare');
         assert.equal(audio.tagName, 'AUDIO');
@@ -60,15 +60,15 @@ describe('same-origin shared audio/video playback', () => {
     });
     it('keeps video inline and rejects foreign or unsupported received media without replacing playback', () => {
         const f = fixture();
-        f.client.openVideo({ video_url: '/clip.mp4?x=1', is_youtube: false });
+        f.client.openVideo({ video_url: '/site-assets/clip.mp4?x=1', is_youtube: false });
         const video = f.document.getElementById('__videoShare');
         assert.equal(video.tagName, 'VIDEO');
         assert.equal(video.playsInline, true);
-        assert.equal(video.getAttribute('src'), '/clip.mp4?x=1');
+        assert.equal(video.getAttribute('src'), '/site-assets/clip.mp4?x=1');
         assert(f.document.getElementById('__videoFS'));
         for (const url of ['https://elsewhere.example/a.mp4', '/bad', 'javascript:a.mp4'])
             f.client.openVideo({ video_url: url });
-        f.client.openVideo({ video_url: '/clip.mp4', is_youtube: true });
+        f.client.openVideo({ video_url: '/site-assets/clip.mp4', is_youtube: true });
         assert.equal(f.document.getElementById('__videoShare'), video);
     });
     for (const language of ['en-CA', 'ja', 'fr-CA']) {
@@ -76,7 +76,7 @@ describe('same-origin shared audio/video playback', () => {
             const f = fixture(), catalogue = require(`../public/lang/${language}.json`);
             f.window.i18n = { t: (key, section) => catalogue[section]?.[key] || key };
             f.window.HTMLMediaElement.prototype.play = () => Promise.reject(Object.assign(Error('private-url'), { name: 'NotAllowedError' }));
-            f.client.openVideo({ video_url: '/audio.mp3' });
+            f.client.openVideo({ video_url: '/site-assets/audio.mp3' });
             await tick();
             const button = f.document.querySelector('.shared-media-play');
             assert.equal(button.tagName, 'BUTTON');
@@ -94,9 +94,9 @@ describe('same-origin shared audio/video playback', () => {
         const f = fixture();
         let fail;
         f.window.HTMLMediaElement.prototype.play = () => new Promise((_resolve, reject) => { fail = reject; });
-        f.client.openVideo({ video_url: '/old.mp3' });
+        f.client.openVideo({ video_url: '/site-assets/old.mp3' });
         const rejectOld = fail;
-        f.client.openVideo({ video_url: '/new.mp4' });
+        f.client.openVideo({ video_url: '/site-assets/new.mp4' });
         rejectOld(Object.assign(Error(), { name: 'NotAllowedError' }));
         await tick();
         assert.equal(f.document.querySelector('.shared-media-play'), null);
@@ -108,7 +108,7 @@ describe('same-origin shared audio/video playback', () => {
     it('reports unsupported playback generically without unhandled rejection or exception details', async () => {
         const f = fixture();
         f.window.HTMLMediaElement.prototype.play = () => { throw Error('private-url'); };
-        f.client.openVideo({ video_url: '/clip.mp4' });
+        f.client.openVideo({ video_url: '/site-assets/clip.mp4' });
         await tick();
         assert.equal(f.notices.length, 1);
         assert(!JSON.stringify(f.notices).includes('private-url'));

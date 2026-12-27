@@ -183,7 +183,7 @@ describe('shared-media fullscreen ownership', () => {
     beforeEach(() => { clock = sinon.useFakeTimers(); f = fixture(); });
     afterEach(() => { f.client.closeVideo(); f.dom.window.close(); clock.restore(); });
     const open = () => {
-        f.client.openVideo({ video_url: '/clip.mp4' });
+        f.client.openVideo({ video_url: '/site-assets/clip.mp4' });
         return { tile: f.document.getElementById('__shareVideo'), button: f.document.getElementById('__videoFS') };
     };
     it('uses a reversible whole-tile fallback with controls and keyboard escape', () => {

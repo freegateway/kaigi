@@ -40,6 +40,7 @@ describe('screen share audio volume', () => {
         document = dom.window.document;
         const toggleHidden = (hidden) => (elem) => elem.classList.toggle('hidden', hidden);
         const context = vm.createContext({
+            BUTTONS: { main: { startScreenButton: true } },
             window: dom.window,
             document,
             Event: dom.window.Event,

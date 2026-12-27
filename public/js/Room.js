@@ -1810,7 +1810,13 @@ async function whoAreYou() {
             });
         }
     } catch (error) {
-        BUTTONS.settings.fileSharing = false;
+        for (const key of ['chatButton', 'startScreenButton', 'pollButton', 'whiteboardButton', 'editorButton', 'raiseHandButton', 'emojiRoomButton']) BUTTONS.main[key] = false;
+        BUTTONS.settings.fileSharing = BUTTONS.settings.tabRecording = false;
+        BUTTONS.chat.chatTyping = BUTTONS.chat.reactions = false;
+        BUTTONS.consumerVideo.sendMessageButton = BUTTONS.videoOff.sendMessageButton = false;
+        BUTTONS.consumerVideo.sendVideoButton = BUTTONS.videoOff.sendVideoButton = false;
+        BUTTONS.producerVideo.drawingButton = BUTTONS.consumerVideo.drawingButton = false;
+        BUTTONS.participantsList.sendFileAllButton = BUTTONS.participantsList.sendFileButton = false;
         console.error('04 ----> AXIOS GET CONFIG ERROR', error.message);
     }
 
@@ -2453,7 +2459,8 @@ function roomIsReady() {
     BUTTONS.main.editorButton && show(editorButton);
     BUTTONS.main.raiseHandButton && show(raiseHandButton);
     BUTTONS.main.emojiRoomButton && show(emojiRoomButton);
-    show(getId('shareMediaExtraButton'));
+    BUTTONS.consumerVideo.sendVideoButton ? show(getId('shareMediaExtraButton')) : hide(getId('shareMediaExtraButton'));
+    if (!BUTTONS.consumerVideo.sendVideoButton) hide(tabVideoShareBtn);
     BUTTONS.settings.fileSharing ? show(fileShareExtraButton) : hide(fileShareExtraButton);
     !BUTTONS.chat.chatSaveButton && hide(chatSaveButton);
     BUTTONS.chat.chatEmojiButton && show(chatEmojiButton);
@@ -8089,7 +8096,7 @@ function whiteboardAction(data, emit = true) {
             if (!isPresenter) {
                 elemDisplay('whiteboardTitle', true, 'flex');
                 elemDisplay('whiteboardOptions', true, 'flex');
-                elemDisplay('whiteboardButton', true);
+                elemDisplay('whiteboardButton', BUTTONS.main.whiteboardButton);
                 wbDrawing(true);
                 wbIsLock = false;
             }
@@ -8565,7 +8572,7 @@ function getParticipantsList(peers) {
 
         publicMenuItems += renderParticipantMenuGroup('Share');
 
-        if (BUTTONS.participantsList.sendFileAllButton) {
+        if (BUTTONS.settings.fileSharing && BUTTONS.participantsList.sendFileAllButton) {
             publicMenuItems += renderParticipantMenuItem(
                 renderParticipantActionButton({
                     buttonClass: 'btn-sm ml5',
@@ -8577,7 +8584,7 @@ function getParticipantsList(peers) {
             );
         }
 
-        publicMenuItems += renderParticipantMenuItem(
+        if (BUTTONS.consumerVideo.sendVideoButton) publicMenuItems += renderParticipantMenuItem(
             renderParticipantActionButton({
                 buttonClass: 'btn-sm ml5',
                 buttonId: 'sendVideoToAll',
@@ -8779,7 +8786,7 @@ function getParticipantsList(peers) {
                     );
                 }
 
-                menuItems += renderParticipantMenuItem(
+                if (BUTTONS.consumerVideo.sendVideoButton) menuItems += renderParticipantMenuItem(
                     renderParticipantActionButton({
                         buttonClass: 'btn-sm ml5',
                         buttonId: `${peer_id}___sendVideoTo`,
@@ -8882,7 +8889,7 @@ function getParticipantsList(peers) {
                         );
                     }
 
-                    menuItems += renderParticipantMenuItem(
+                    if (BUTTONS.consumerVideo.sendVideoButton) menuItems += renderParticipantMenuItem(
                         renderParticipantActionButton({
                             buttonClass: 'btn-sm ml5',
                             buttonId: `${peer_id}___sendVideoTo`,

@@ -1003,7 +1003,7 @@
         "Stream key": "Yayın anahtarı",
         "Stream quality": "Yayın kalitesi",
         "Stretch to fill": "Doldurmak için uzat",
-        "Supported: YouTube links, .mp4, .mp3, .webm, .ogg": "Desteklenenler: YouTube bağlantıları, .mp4, .mp3, .webm, .ogg",
+        "Supported: .mp4, .mp3, .webm, .ogg hosted in this site’s /site-assets/ directory.": "Supported: .mp4, .mp3, .webm, .ogg hosted in this site’s /site-assets/ directory.",
         "target extension": "hedef uzantısı",
         "Test Speaker": "Hoparlörü test et",
         "Text": "Metin",

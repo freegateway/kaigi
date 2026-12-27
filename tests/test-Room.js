@@ -103,7 +103,7 @@ describe('test-Room', () => {
                     peer_name: 'Owner',
                     peer_info: { peer_id: 'screen-owner-id' },
                     producers: new Map([
-                        ['screen-producer-id', { id: 'screen-producer-id', appData: { mediaType: 'screenType' } }],
+                        ['screen-producer-id', { id: 'screen-producer-id', kind: 'video', appData: { mediaType: 'screenType' } }],
                     ]),
                 },
             ],
@@ -196,42 +196,6 @@ describe('test-Room', () => {
         consumeError.should.have.property('retryable', false);
     });
 
-    it('removes and reports a data consumer when its data producer closes', async () => {
-        const room = Object.create(Room.prototype);
-        const dataConsumer = Object.assign(new EventEmitter(), {
-            id: 'data-consumer-id',
-            label: 'chat',
-        });
-        let removedConsumerId;
-        let notification;
-        const peer = {
-            peer_name: 'Consumer',
-            createDataConsumer: async () => ({
-                dataConsumer,
-                params: { id: dataConsumer.id },
-            }),
-            removeDataConsumer: (id) => {
-                removedConsumerId = id;
-            },
-            getTransport: () => ({ iceState: 'connected', dtlsState: 'connected' }),
-        };
-
-        room.peers = new Map([['consumer-peer-id', peer]]);
-        room.send = (socketId, action, data) => {
-            notification = { socketId, action, data };
-        };
-
-        await room.consumeData('consumer-peer-id', 'transport-id', 'data-producer-id');
-        dataConsumer.emit('dataproducerclose');
-
-        removedConsumerId.should.equal(dataConsumer.id);
-        notification.should.deepEqual({
-            socketId: 'consumer-peer-id',
-            action: 'dataConsumerClosed',
-            data: { dataConsumer_id: dataConsumer.id },
-        });
-    });
-
     it('does not become ready until its router has been created', async () => {
         const room = Object.create(Room.prototype);
         let resolveRouter;
@@ -273,7 +237,6 @@ describe('test-Room', () => {
             iceParameters: {},
             iceCandidates: [],
             dtlsParameters: {},
-            sctpParameters: {},
             observer: new EventEmitter(),
         });
         const peer = {
@@ -301,6 +264,7 @@ describe('test-Room', () => {
 
         await room.createWebRtcTransport('peer-id');
         transportOptions.enableBwe.should.equal(true);
+        transportOptions.enableSctp.should.equal(false);
         transportOptions.initialAvailableOutgoingBitrate.should.equal(2500000);
         transportOptions.minOutgoingBitrate.should.equal(1000000);
         transportOptions.maxIncomingBitrate.should.equal(3000000);

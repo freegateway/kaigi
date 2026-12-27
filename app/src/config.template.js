@@ -30,11 +30,8 @@ const sourceCodeUrl = process.env.KAIGI_SOURCE_URL || 'https://github.com/freega
 const { loadConfigFile: loadFreeBSDConfig } = require('./ConfigFile');
 const { paths: runtimePaths, values: freeBSDConfig } = require('./PathPolicy').loadInstanceConfiguration();
 const configDirectory = runtimePaths.configDirectory;
-// The instance's explicit file-transfer restriction takes precedence over
-// inherited UI environment defaults; reject typos instead of enabling sharing.
-const fileSharingValue = freeBSDConfig.ENABLE_FILE_SHARING ?? process.env.ENABLE_FILE_SHARING ?? 'true';
-if (!['true', 'false'].includes(fileSharingValue)) throw new Error('ENABLE_FILE_SHARING must be true or false');
-const fileSharingEnabled = fileSharingValue === 'true';
+const { loadFeaturePolicy, defaults: featureDefaults } = require('./FeaturePolicy');
+const features = loadFeaturePolicy(freeBSDConfig, process.env);
 
 for (const name of ['KAIGI_INSTANCE', 'KAIGI_CONFIG_DIR', 'KAIGI_STATE_DIR']) {
     if (Object.hasOwn(freeBSDConfig, name)) throw new Error(`${name} is a service environment setting, not a kaigi.conf setting`);
@@ -123,7 +120,7 @@ const assetAliases = {
 };
 
 for (const [name, value] of Object.entries(freeBSDConfig)) {
-    if (name.startsWith('LDAP_')) continue;
+    if (name.startsWith('LDAP_') || Object.hasOwn(featureDefaults, name)) continue;
     const target = aliases[name] || name;
     const mappedValue = assetAliases[name] ? siteAssetUrl(value) : value;
 
@@ -261,6 +258,7 @@ validateInstanceNetwork();
 // ==============================================
 
 module.exports = {
+    featurePolicy: features,
     webDeployment,
     runtimePaths,
     meetingAccess,
@@ -1225,20 +1223,20 @@ module.exports = {
                 fullScreenButton: process.env.SHOW_FULLSCREEN_BUTTON !== 'false',
                 startAudioButton: process.env.SHOW_AUDIO_BUTTON !== 'false',
                 startVideoButton: process.env.SHOW_VIDEO_BUTTON !== 'false',
-                startScreenButton: process.env.SHOW_SCREEN_BUTTON !== 'false',
+                startScreenButton: features.ENABLE_SCREEN_SHARING,
                 swapCameraButton: process.env.SHOW_SWAP_CAMERA !== 'false',
-                chatButton: process.env.SHOW_CHAT_BUTTON !== 'false',
+                chatButton: features.ENABLE_CHAT,
                 participantsButton: process.env.SHOW_PARTICIPANTS_BUTTON !== 'false',
-                pollButton: process.env.SHOW_POLL_BUTTON !== 'false',
+                pollButton: features.ENABLE_POLLS,
                 speechRecButton: false,
                 breakoutRoomButton: process.env.SHOW_BREAKOUT_ROOM_BUTTON !== 'false',
-                editorButton: process.env.SHOW_EDITOR_BUTTON !== 'false',
-                raiseHandButton: process.env.SHOW_RAISE_HAND !== 'false',
+                editorButton: features.ENABLE_EDITOR,
+                raiseHandButton: features.ENABLE_RAISE_HAND,
                 transcriptionButton: false,
-                whiteboardButton: process.env.SHOW_WHITEBOARD !== 'false',
+                whiteboardButton: features.ENABLE_WHITEBOARD,
                 documentPiPButton: process.env.SHOW_DOCUMENT_PIP !== 'false',
                 snapshotRoomButton: process.env.SHOW_SNAPSHOT !== 'false',
-                emojiRoomButton: process.env.SHOW_EMOJI !== 'false',
+                emojiRoomButton: features.ENABLE_REACTIONS,
                 settingsButton: process.env.SHOW_SETTINGS !== 'false',
                 aboutButton: process.env.SHOW_ABOUT !== 'false',
                 exitButton: process.env.SHOW_EXIT_BUTTON !== 'false',
@@ -1247,7 +1245,7 @@ module.exports = {
             // Settings panel buttons and options
             settings: {
                 activeRooms: false,
-                fileSharing: fileSharingEnabled,
+                fileSharing: features.ENABLE_FILE_SHARING,
                 lockRoomButton: false,
                 unlockRoomButton: false,
                 broadcastingButton: false,
@@ -1260,7 +1258,7 @@ module.exports = {
                 tabNetworkBtn: process.env.SHOW_NETWORK_TAB !== 'false',
                 tabModerator: process.env.SHOW_MODERATOR_TAB !== 'false',
                 tabVideoAIBtn: process.env.SHOW_VIDEOAI_TAB !== 'false',
-                tabRecording: process.env.SHOW_RECORDING_TAB !== 'false',
+                tabRecording: features.ENABLE_RECORDING && process.env.SHOW_RECORDING_TAB !== 'false',
                 host_only_recording: process.env.HOST_ONLY_RECORDING !== 'false',
                 pushToTalk: process.env.ENABLE_PUSH_TO_TALK !== 'false',
                 keyboardShortcuts: process.env.SHOW_KEYBOARD_SHORTCUTS !== 'false',
@@ -1281,7 +1279,7 @@ module.exports = {
                 muteAudioButton: process.env.SHOW_MUTE_AUDIO !== 'false',
                 videoPrivacyButton: process.env.SHOW_PRIVACY_TOGGLE !== 'false',
                 audioVolumeInput: process.env.SHOW_VOLUME_CONTROL !== 'false',
-                drawingButton: process.env.SHOW_DRAWING_BUTTON !== 'false',
+                drawingButton: features.ENABLE_VIDEO_ANNOTATIONS,
             },
 
             // Video controls for consumer (remote users)
@@ -1293,25 +1291,25 @@ module.exports = {
                 snapShotButton: process.env.SHOW_SNAPSHOT_BUTTON !== 'false',
                 focusVideoButton: process.env.SHOW_FOCUS_BUTTON !== 'false',
                 hideFromGridButton: process.env.SHOW_HIDE_FROM_GRID_BUTTON !== 'false',
-                sendMessageButton: process.env.SHOW_SEND_MESSAGE !== 'false',
-                sendFileButton: process.env.SHOW_SEND_FILE !== 'false',
-                sendVideoButton: process.env.SHOW_SEND_VIDEO !== 'false',
+                sendMessageButton: features.ENABLE_CHAT && process.env.SHOW_SEND_MESSAGE !== 'false',
+                sendFileButton: features.ENABLE_FILE_SHARING && process.env.SHOW_SEND_FILE !== 'false',
+                sendVideoButton: features.ENABLE_SHARED_MEDIA,
                 muteVideoButton: process.env.SHOW_MUTE_VIDEO !== 'false',
                 muteAudioButton: process.env.SHOW_MUTE_AUDIO !== 'false',
                 audioVolumeInput: process.env.SHOW_VOLUME_CONTROL !== 'false',
                 banButton: process.env.SHOW_BAN_BUTTON !== 'false',
                 ejectButton: process.env.SHOW_EJECT_BUTTON !== 'false',
                 presenterRoleButton: process.env.SHOW_PRESENTER_ROLE_BUTTON !== 'false',
-                drawingButton: process.env.SHOW_DRAWING_BUTTON !== 'false',
+                drawingButton: features.ENABLE_VIDEO_ANNOTATIONS,
             },
 
             // Controls when video is off
             videoOff: {
                 pinVideoButton: process.env.SHOW_PIN_BUTTON !== 'false',
                 hideFromGridButton: process.env.SHOW_HIDE_FROM_GRID_BUTTON !== 'false',
-                sendMessageButton: process.env.SHOW_SEND_MESSAGE !== 'false',
-                sendFileButton: process.env.SHOW_SEND_FILE !== 'false',
-                sendVideoButton: process.env.SHOW_SEND_VIDEO !== 'false',
+                sendMessageButton: features.ENABLE_CHAT && process.env.SHOW_SEND_MESSAGE !== 'false',
+                sendFileButton: features.ENABLE_FILE_SHARING && process.env.SHOW_SEND_FILE !== 'false',
+                sendVideoButton: features.ENABLE_SHARED_MEDIA,
                 muteAudioButton: process.env.SHOW_MUTE_AUDIO !== 'false',
                 audioVolumeInput: process.env.SHOW_VOLUME_CONTROL !== 'false',
                 banButton: process.env.SHOW_BAN_BUTTON !== 'false',
@@ -1330,10 +1328,11 @@ module.exports = {
                 chatPinButton: process.env.SHOW_CHAT_PIN !== 'false',
                 chatMaxButton: process.env.SHOW_CHAT_MAXIMIZE !== 'false',
                 chatSaveButton: process.env.SHOW_CHAT_SAVE !== 'false',
-                chatEmojiButton: process.env.SHOW_CHAT_EMOJI !== 'false',
+                chatEmojiButton: features.ENABLE_CHAT && process.env.SHOW_CHAT_EMOJI !== 'false',
+                reactions: features.ENABLE_CHAT && features.ENABLE_REACTIONS,
                 chatMarkdownButton: process.env.SHOW_CHAT_MARKDOWN !== 'false',
                 chatSpeechStartButton: false,
-                chatTyping: process.env.ENABLE_CHAT_TYPING === 'true',
+                chatTyping: features.ENABLE_CHAT_TYPING,
                 chatGPT: false,
                 deepSeek: false,
             },
@@ -1348,9 +1347,9 @@ module.exports = {
             // Participants list controls
             participantsList: {
                 saveInfoButton: process.env.SHOW_SAVE_INFO !== 'false',
-                sendFileAllButton: process.env.SHOW_SEND_FILE_ALL !== 'false',
+                sendFileAllButton: features.ENABLE_FILE_SHARING && process.env.SHOW_SEND_FILE_ALL !== 'false',
                 ejectAllButton: process.env.SHOW_EJECT_ALL !== 'false',
-                sendFileButton: process.env.SHOW_SEND_FILE !== 'false',
+                sendFileButton: features.ENABLE_FILE_SHARING && process.env.SHOW_SEND_FILE !== 'false',
                 banButton: process.env.SHOW_BAN_BUTTON !== 'false',
                 ejectButton: process.env.SHOW_EJECT_BUTTON !== 'false',
                 presenterRoleButton: process.env.SHOW_PRESENTER_ROLE_BUTTON !== 'false',
@@ -1520,7 +1519,6 @@ module.exports = {
                 'score', // Network score calculations
                 'simulcast', // Simulcast layers
                 'svc', // Scalable Video Coding
-                'sctp', // SCTP data channels
             ],
         },
         numWorkers: NUM_WORKERS, // Number of mediasoup worker processes to create
@@ -1736,17 +1734,7 @@ module.exports = {
             minimumAvailableOutgoingBitrate: 1000000, // 1 Mbps minimum guaranteed
             maxIncomingBitrate: 3000000, // 3 Mbps maximum incoming per transport
 
-            /**
-             * Data Channel Settings (mediasoup 3.20.0+)
-             * - maxSendMessageSize    : Max size for outgoing SCTP messages (data channels)
-             * - maxReceiveMessageSize : Max size for incoming SCTP messages (data channels)
-             * Replaces the legacy `maxSctpMessageSize` / `numSctpStreams` options.
-             * Kubernetes implications:
-             * - Affects memory allocation per transport
-             * - Larger sizes may require Pod resource adjustments
-             */
-            maxSendMessageSize: 262144, // 256 KB max outgoing data-channel message size
-            maxReceiveMessageSize: 262144, // 256 KB max incoming data-channel message size
+
         },
     },
 };

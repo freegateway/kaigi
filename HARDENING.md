@@ -562,3 +562,15 @@ processed microphone tracks; push-to-talk retains its existing pause semantics.
 Shared-media fullscreen changes only local presentation. Same-origin source
 checks, meeting grants and the prohibition on participant control of other
 attendees remain enforced.
+
+### Instance feature authorization and signaling (0.8.34)
+
+The protected per-instance kaigi.conf is the sole source of the immutable startup
+feature policy. Disabled features reject socket operations for every participant;
+no presenter exception or client-supplied UI flag grants authority. Screen media
+type/kind must match the application protocol, but a server cannot certify the
+physical source of a video stream. Shared media is limited to supported files in
+the configured same-origin instance /site-assets/ route. Recording combines the
+instance policy with existing meeting restrictions and server recording opt-in.
+Public and private chat use Socket.IO only; application SCTP data channels are
+disabled. The native mediasoup media transport and browser SDK remain unchanged.

@@ -122,7 +122,8 @@ let BUTTONS = {
         chatSpeechStartButton: true,
         chatGPT: true,
         deepSeek: true,
-        chatTyping: true,
+        chatTyping: false,
+        reactions: true,
     },
     poll: {
         pollPinButton: true,

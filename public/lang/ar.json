@@ -1003,7 +1003,7 @@
         "Stream key": "مفتاح البث",
         "Stream quality": "جودة البث",
         "Stretch to fill": "تمديد لملء المساحة",
-        "Supported: YouTube links, .mp4, .mp3, .webm, .ogg": "المدعوم: روابط YouTube، .mp4، .mp3، .webm، .ogg",
+        "Supported: .mp4, .mp3, .webm, .ogg hosted in this site’s /site-assets/ directory.": "Supported: .mp4, .mp3, .webm, .ogg hosted in this site’s /site-assets/ directory.",
         "target extension": "تمديد الهدف",
         "Test Speaker": "اختبار مكبر الصوت",
         "Text": "نص",

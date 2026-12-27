@@ -435,8 +435,10 @@ const dir = {
 
 // Rec directory create and set max file size
 const recMaxFileSize = config?.media?.recording?.maxFileSize || 1 * 1024 * 1024 * 1024; // 1GB default
-const serverRecordingEnabled = config?.media?.recording?.enabled || false;
-const recordingAllowedIn = (roomId) => !(Object.hasOwn(config.meetingRestrictions || {}, roomId) && config.meetingRestrictions[roomId].includes('RP'));
+const FeaturePolicy = require('./FeaturePolicy');
+const features = config.featurePolicy;
+const serverRecordingEnabled = features.ENABLE_RECORDING && (config?.media?.recording?.enabled || false);
+const recordingAllowedIn = (roomId) => features.ENABLE_RECORDING && !(Object.hasOwn(config.meetingRestrictions || {}, roomId) && config.meetingRestrictions[roomId].includes('RP'));
 if (serverRecordingEnabled) {
     log.debug('Server Recording enabled creating dir', dir.rec);
     if (!fs.existsSync(dir.rec)) {
@@ -2424,6 +2426,13 @@ function startServer() {
                 return;
             }
         });
+        socket.use((packet, next) => {
+            const [event, data] = packet;
+            if (FeaturePolicy.packetAllowed(features, event, data)) return next();
+            securityEvent('socket_event_rejected', socket, 'feature_disabled_or_invalid');
+            const ack = packet[packet.length - 1];
+            if (typeof ack === 'function') ack({ error: 'Feature disabled or invalid request', code: 'FEATURE_DENIED' });
+        });
         socket.on('clientError', (error) => {
             try {
                 log.error('Client error', error.message);
@@ -2647,6 +2656,7 @@ function startServer() {
                 room.removePeer(socket.id);
             }
 
+            FeaturePolicy.normalizePeer(features, data.peer_info, recordingAllowedIn(room.id));
             room.addPeer(new Peer(socket.id, data, config.server.hostUrl));
 
             const activeRooms = getActiveRooms();
@@ -2943,9 +2953,7 @@ function startServer() {
 
             const mediaType = appData?.mediaType;
 
-            if (!mediaType) {
-                return callback({ error: 'Missing appData.mediaType' });
-            }
+            if (!FeaturePolicy.mediaAllowed(features, mediaType, kind)) return callback({ error: 'Media type disabled or invalid', code: 'FEATURE_DENIED' });
 
             // Must happen before room.produce(): its 'newProducers' broadcast carries this peer_info
             peer.updatePeerInfo({
@@ -3004,7 +3012,9 @@ function startServer() {
             const peerInfo = getPeerInfo(peer);
 
             try {
-                const params = await room.consume(socket.id, consumerTransportId, producerId, rtpCapabilities, type);
+                const producer = room.getProducerById(producerId);
+                if (producer && !FeaturePolicy.mediaAllowed(features, producer.appData.mediaType, producer.kind)) return callback({ error: 'Media disabled', code: 'FEATURE_DENIED' });
+                const params = await room.consume(socket.id, consumerTransportId, producerId, rtpCapabilities, producer?.appData.mediaType ?? type);
 
                 log.debug('Consuming', {
                     producer_type: type,
@@ -3032,111 +3042,6 @@ function startServer() {
                 }
 
                 callback({ error: err.message, code: err.code, retryable: err.retryable });
-            }
-        });
-
-        // ####################################################
-        // DATA CHANNEL (DataProducer / DataConsumer)
-        // ####################################################
-
-        socket.on('produceData', async ({ transportId, sctpStreamParameters, label, protocol, appData }, callback) => {
-            if (!roomExists(socket)) {
-                return callback({ error: 'Room not found' });
-            }
-
-            const { room, peer } = getRoomAndPeer(socket);
-
-            if (!peer) {
-                return callback({ error: 'Peer not found' });
-            }
-
-            if (isPeerInLobby(peer)) {
-                return callback({ error: 'In lobby' });
-            }
-
-            const peerInfo = getPeerInfo(peer);
-
-            try {
-                const dataProducerId = await room.produceData(
-                    socket.id,
-                    transportId,
-                    sctpStreamParameters,
-                    label,
-                    protocol,
-                    appData
-                );
-
-                log.debug('ProduceData', {
-                    dataProducer_id: dataProducerId,
-                    peer_id: socket.id,
-                    label: label,
-                    peerInfo: peerInfo,
-                });
-
-                callback({ id: dataProducerId });
-            } catch (err) {
-                log.warn('ProduceData error', {
-                    error: err.message,
-                    peerInfo,
-                });
-                callback({ error: err.message });
-            }
-        });
-
-        socket.on('consumeData', async ({ consumerTransportId, dataProducerId }, callback) => {
-            if (!roomExists(socket)) {
-                return callback({ error: 'Room not found' });
-            }
-
-            const { room, peer } = getRoomAndPeer(socket);
-
-            if (!peer) {
-                return callback({ error: 'Peer not found' });
-            }
-
-            if (isPeerInLobby(peer)) {
-                return callback({ error: 'In lobby' });
-            }
-
-            const peerInfo = getPeerInfo(peer);
-
-            try {
-                const params = await room.consumeData(socket.id, consumerTransportId, dataProducerId);
-
-                log.debug('ConsumeData', {
-                    dataProducer_id: dataProducerId,
-                    dataConsumer_id: params ? params.id : undefined,
-                    peerInfo: peerInfo,
-                });
-
-                callback(params);
-            } catch (err) {
-                log.warn('ConsumeData error', {
-                    error: err.message,
-                    consumerTransportId,
-                    dataProducerId,
-                    peerInfo,
-                });
-                callback({ error: err.message });
-            }
-        });
-
-        socket.on('getDataProducers', () => {
-            if (!roomExists(socket)) return;
-
-            const { room, peer } = getRoomAndPeer(socket);
-
-            if (isPeerInLobby(peer)) return;
-
-            const peerInfo = getPeerInfo(peer);
-
-            log.debug('Get Data Producers', peerInfo);
-
-            const dataProducerList = room.getDataProducerListForPeer(socket.id);
-
-            // Notify the requesting peer about existing data producers
-            for (const dataProducerInfo of dataProducerList) {
-                socket.emit('newDataProducer', dataProducerInfo);
             }
         });
 
@@ -3229,6 +3134,7 @@ function startServer() {
             const peerInfo = getPeerInfo(peer);
 
             try {
+                if (!FeaturePolicy.mediaAllowed(features, producer.appData.mediaType, producer.kind)) return callback({ error: 'Media disabled', code: 'FEATURE_DENIED' });
                 await producer.resume();
 
                 log.debug('Producer resumed', { producer_id, type, peerInfo });
@@ -3269,6 +3175,8 @@ function startServer() {
             const peerInfo = getPeerInfo(peer);
 
             try {
+                const producer = getRoom(socket).getProducerById(consumer.producerId);
+                if (producer && !FeaturePolicy.mediaAllowed(features, producer.appData.mediaType, producer.kind)) return callback({ error: 'Media disabled', code: 'FEATURE_DENIED' });
                 await consumer.resume();
 
                 log.debug('Consumer resumed', { consumer_id, type, peerInfo });
@@ -3973,7 +3881,7 @@ function startServer() {
 
         require('./ParticipantMessages')(socket, {
             getRoom, getPeer, securityEvent, checkXSS, isValidFileName,
-            fileSharingAllowed: () => config.ui?.buttons?.settings?.fileSharing !== false,
+            fileSharingAllowed: () => features.ENABLE_FILE_SHARING,
         });
 
         socket.on('shareVideoAction', (dataObject) => {
@@ -3989,9 +3897,11 @@ function startServer() {
 
             if (!Validator.isValidData(data) || !['open', 'close'].includes(data.action)) return;
 
-            if (data.action == 'open' && !isValidHttpURL(data.video_url)) {
-                log.debug('Video src not valid', data);
-                return;
+            if (data.action === 'open') {
+                const url = FeaturePolicy.localMediaURL(data.video_url, config.server.hostUrl);
+                if (!url) return;
+                data.video_url = url;
+                data.is_youtube = false;
             }
 
             const room = getRoom(socket);
@@ -4013,7 +3923,7 @@ function startServer() {
                 }
             }
 
-            room.updateShareMedia(data);
+            if (data.peer_id === 'all') room.updateShareMedia(data);
 
             data.peer_id == 'all'
                 ? room.broadCast(socket.id, 'shareVideoAction', data)
@@ -4673,7 +4583,6 @@ function startServer() {
                     ip: getIpSocket(socket),
                     realFrom: peer_name,
                     fakeFrom: data.peer_name,
-                    msg: data.peer_msg,
                 });
                 return;
             }
@@ -4708,15 +4617,14 @@ function startServer() {
                 }
             }
 
-            data.to_peer_id == 'all'
-                ? room.broadCast(socket.id, 'message', data)
-                : room.sendTo(data.to_peer_id, 'message', data);
+            if (data.to_peer_id === 'all') room.broadCast(socket.id, 'message', data);
+            else if (room.getPeer(data.to_peer_id)) room.sendTo(data.to_peer_id, 'message', data);
         });
 
         socket.on('chatTyping', (dataObject) => {
             if (!roomExists(socket)) return;
 
-            if (config.ui?.buttons?.chat?.chatTyping === false) return;
+            if (!features.ENABLE_CHAT_TYPING) return;
 
             if (!dataObject || typeof dataObject.to_peer_id !== 'string' || typeof dataObject.isTyping !== 'boolean') {
                 return;
@@ -5482,15 +5390,6 @@ function startServer() {
         function isValidFileName(fileName) {
             const invalidChars = /[\\\/\?\*\|:"<>]/;
             return !invalidChars.test(fileName);
-        }
-
-        function isValidHttpURL(input) {
-            try {
-                const url = new URL(input);
-                return url.protocol === 'http:' || url.protocol === 'https:';
-            } catch (_) {
-                return false;
-            }
         }
 
         function removeMeData(room, peerName, isPresenter) {

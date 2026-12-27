@@ -1003,7 +1003,7 @@
         "Stream key": "Chave de transmissão",
         "Stream quality": "Qualidade da transmissão",
         "Stretch to fill": "Esticar para preencher",
-        "Supported: YouTube links, .mp4, .mp3, .webm, .ogg": "Suporta ligações do YouTube, .mp4, .mp3, .webm e .ogg",
+        "Supported: .mp4, .mp3, .webm, .ogg hosted in this site’s /site-assets/ directory.": "Supported: .mp4, .mp3, .webm, .ogg hosted in this site’s /site-assets/ directory.",
         "target extension": "extensão de destino",
         "Test Speaker": "Testar altifalante",
         "Text": "Texto",
