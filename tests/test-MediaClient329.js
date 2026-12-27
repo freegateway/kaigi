@@ -35,7 +35,7 @@ for (const [name, client] of [
             assert.equal(emitter.listenerCount('a'), 0);
             assert.equal(emitter.listenerCount('b'), 0);
         });
-        it('negotiates modern SCTP data channels, restarts ICE and tears down media cleanly', async () => {
+        it('negotiates media without SCTP, restarts ICE and tears down cleanly', async () => {
             assert.equal(client.version, '3.29.2');
             const f = client.testFakeParameters;
             const device = new client.Device({ handlerFactory: client.FakeHandler.createFactory(f) });
@@ -43,27 +43,20 @@ for (const [name, client] of [
             assert.equal(device.canProduce('video'), true);
             assert(device.rtpCapabilities.codecs.some((c) => c.mimeType.toLowerCase() === 'video/vp9'));
             const parameters = f.generateTransportRemoteParameters();
-            assert.equal(parameters.sctpParameters.maxMessageSize, undefined);
-            assert(
-                parameters.sctpParameters.maxSendMessageSize > 0 && parameters.sctpParameters.maxReceiveMessageSize > 0
-            );
-            const send = device.createSendTransport(parameters),
-                recv = device.createRecvTransport(f.generateTransportRemoteParameters());
+            delete parameters.sctpParameters;
+            const receiverParameters = f.generateTransportRemoteParameters();
+            delete receiverParameters.sctpParameters;
+            const send = device.createSendTransport(parameters), recv = device.createRecvTransport(receiverParameters);
             try {
                 for (const transport of [send, recv]) transport.on('connect', (_data, done) => done());
                 send.on('produce', (_data, done) => done({ id: 'video-producer' }));
-                send.on('producedata', (_data, done) => done({ id: 'chat-producer' }));
                 const video = await send.produce({ track: new FakeMediaStreamTrack({ kind: 'video' }) });
                 const replacement = new FakeMediaStreamTrack({ kind: 'video' });
                 await video.replaceTrack({ track: replacement });
                 assert.equal(video.track, replacement);
                 const media = await recv.consume(f.generateConsumerRemoteParameters({ codecMimeType: 'video/VP8' }));
                 assert.equal(media.closed, false);
-                const data = await send.produceData({ label: 'chat', ordered: true });
-                const consumed = await recv.consumeData({ ...f.generateDataConsumerRemoteParameters(), label: 'chat' });
-                assert.equal(data.closed, false);
-                assert.equal(consumed.closed, false);
-                assert.equal(data.sctpStreamParameters.ordered, true);
+                await assert.rejects(send.produceData({ label: 'chat' }), /SCTP not enabled/);
                 await send.restartIce({ iceParameters: f.generateTransportRemoteParameters().iceParameters });
                 const track = video.track;
                 let observerClosed = 0;
@@ -73,8 +66,6 @@ for (const [name, client] of [
                 assert.equal(observerClosed, 1);
                 assert.equal(media.closed, true);
                 assert.equal(video.closed, true);
-                assert.equal(data.closed, true);
-                assert.equal(consumed.closed, true);
                 assert.equal(track.readyState, 'ended');
                 await assert.rejects(send.produceData({ label: 'chat' }), (e) => e.name === 'InvalidStateError');
             } finally {

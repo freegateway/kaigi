@@ -73,6 +73,7 @@ describe('protected peer info over Socket.IO', function () {
                 closeProducer: (...args) => state.closedProducers.push(args),
             };
             const context = vm.createContext({
+                FeaturePolicy: require('../app/src/FeaturePolicy'), features: require('../app/src/FeaturePolicy').defaults,
                 socket,
                 isShuttingDown: false,
                 roomList: new Map([['meeting', room]]),

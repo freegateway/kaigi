@@ -65,6 +65,7 @@ async function main() {
         if (admitted) rooms.set('meeting', room);
         if (mode === 'missing_session') socket.authSessionId = null;
         const context = vm.createContext({
+                FeaturePolicy: require('../../app/src/FeaturePolicy'), features: require('../../app/src/FeaturePolicy').defaults,
             socket,
             meetingAccess: new (require('../../app/src/MeetingAccess').MeetingAccess)({ provider: {}, validateMeeting: () => true }),
             isShuttingDown: false,

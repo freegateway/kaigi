@@ -4,14 +4,14 @@ const object = value => value !== null && typeof value === 'object' && !Array.is
 const text = value => typeof value === 'string' && value.length > 0 && value.length <= 16384;
 const acknowledgements = new Set([
     'getMeetingRecordingPolicy', 'createRoom', 'join', 'getRouterRtpCapabilities', 'createWebRtcTransport',
-    'connectTransport', 'restartIce', 'produce', 'consume', 'produceData', 'consumeData', 'pauseProducer',
+    'connectTransport', 'restartIce', 'produce', 'consume', 'pauseProducer',
     'resumeProducer', 'resumeConsumer', 'getPeerCounts', 'getRoomInfo', 'getChatGPT', 'getDeepSeek',
     'getWhisperTranscription', 'talkToOpenAI', 'getRTMP', 'startRTMP', 'startRTMPfromURL', 'exitRoom',
     'getRecUploadToken',
 ]);
 const optionalPayload = new Set([
     'getRouterRtpCapabilities', 'getRoomInfo', 'getRecUploadToken', 'exitRoom', 'getProducers',
-    'getDataProducers', 'refreshParticipantsCount', 'requestWhiteboardSnapshot', 'fileAbort',
+    'refreshParticipantsCount', 'requestWhiteboardSnapshot', 'fileAbort',
     'editorReady', 'updatePoll', 'stopRTMP', 'endOrErrorRTMP', 'stopRTMPfromURL', 'endOrErrorRTMPfromURL',
     'setPresenterRole', 'createWebRtcTransport', 'getWhisperTranscription',
 ]);
@@ -24,8 +24,6 @@ const fields = {
     closeTransport: { transport_id: text },
     produce: { producerTransportId: text, kind: value => ['audio', 'video'].includes(value), appData: object, rtpParameters: object },
     consume: { consumerTransportId: text, producerId: text, rtpCapabilities: object },
-    produceData: { transportId: text, sctpStreamParameters: object },
-    consumeData: { consumerTransportId: text, dataProducerId: text },
     pauseProducer: { producer_id: text },
     resumeProducer: { producer_id: text },
     resumeConsumer: { consumer_id: text },

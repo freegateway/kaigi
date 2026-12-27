@@ -36,7 +36,7 @@ describe('test-TransportRecovery', () => {
         vm.runInContext(`${roomClientSource}; globalThis.RoomClientForTest = RoomClient;`, context);
         RoomClientProto = context.RoomClientForTest.prototype;
         const start = roomClientSource.indexOf('    handleNewProducers = ');
-        const end = roomClientSource.indexOf('\n    handleNewDataProducer = ', start);
+        const end = roomClientSource.indexOf('\n    handleMessage = ', start);
         assert.ok(start >= 0 && end > start);
         ProducerHandler = vm.runInContext(`(class {${roomClientSource.slice(start, end)}})`, context);
     });
@@ -360,19 +360,12 @@ describe('test-TransportRecovery', () => {
                     this.closed = true;
                 },
             };
-            const dataConsumer = {
-                closed: false,
-                close() {
-                    this.closed = true;
-                },
-            };
             const client = {
                 consumerReconcileInProgress: false,
                 consumers: new Map([
                     ['c1', { kind: 'audio' }],
                     ['c2', { kind: 'video' }],
                 ]),
-                chatDataConsumers: new Map([['dc1', dataConsumer]]),
                 consumerTransport: deadTransport,
                 device: { id: 'device' },
                 socket: {
@@ -394,16 +387,13 @@ describe('test-TransportRecovery', () => {
             ]);
             assert.deepEqual(steps, ['close', 'init', 'reconcile']);
             assert.deepEqual(plain(requests), [['closeTransport', { transport_id: 'old' }]]);
-            assert.equal(dataConsumer.closed, true);
-            assert.equal(client.chatDataConsumers.size, 0);
-            assert.deepEqual(emitted, [['getDataProducers']]);
+            assert.deepEqual(emitted, []);
         });
 
         it('rejects when the new transport cannot be created', async () => {
             const client = {
                 consumerReconcileInProgress: false,
                 consumers: new Map(),
-                chatDataConsumers: new Map(),
                 closeDeadTransport: () => {},
                 initConsumerTransport: async () => null,
                 reconcileConsumers: async () => assert.fail('must not reconcile'),
@@ -441,7 +431,7 @@ describe('test-TransportRecovery', () => {
             };
         }
 
-        function createProducerClient({ newTransport, producers = null, chatDataProducer = { closed: false } } = {}) {
+        function createProducerClient({ newTransport, producers = null } = {}) {
             const audioTrack = createTrack('audio');
             const map = producers || new Map([['p1', { type: 'audioType', producer: createProducer(audioTrack) }]]);
             const requests = [];
@@ -456,13 +446,11 @@ describe('test-TransportRecovery', () => {
                 producerTransport: deadTransport,
                 producers: new Map([...map].map(([id, { producer }]) => [id, producer])),
                 producerLabel: new Map([...map].map(([id, { type }]) => [type, id])),
-                chatDataProducer,
                 device: {},
                 produced: [],
                 producedScreenAudio: [],
                 paused: [],
                 peerInfoUpdates: [],
-                chatInits: 0,
                 peer_name: 'me',
                 peer_id: 'me-id',
                 socket: { request: async (...args) => requests.push(args) },
@@ -488,9 +476,6 @@ describe('test-TransportRecovery', () => {
                 },
                 updatePeerInfo: function (...args) {
                     this.peerInfoUpdates.push(args);
-                },
-                initChatDataProducer: async function () {
-                    this.chatInits++;
                 },
             };
             return { client, audioTrack, deadTransport, requests };
@@ -560,12 +545,11 @@ describe('test-TransportRecovery', () => {
             assert.equal(client.producerRecoverySnapshot, null);
         });
 
-        it('re-produces the screen tab audio after the screen and recreates the chat DataProducer', async () => {
+        it('re-produces the screen tab audio after the screen', async () => {
             const screenTrack = createTrack('video');
             const tabTrack = createTrack('audio');
             const { client } = createProducerClient({
                 newTransport: { id: 'new' },
-                chatDataProducer: null,
                 producers: new Map([
                     ['a1', { type: 'audioTab', producer: createProducer(tabTrack) }],
                     ['s1', { type: 'screenType', producer: createProducer(screenTrack) }],
@@ -579,7 +563,6 @@ describe('test-TransportRecovery', () => {
             assert.equal(client.producedScreenAudio.length, 1);
             assert.equal(client.producedScreenAudio[0].getTracks().length, 1);
             assert.equal(client.producedScreenAudio[0].getTracks()[0], tabTrack);
-            assert.equal(client.chatInits, 1);
         });
         it('rejects a production failure instead of reporting a restored connection', async () => {
             const { client } = createProducerClient({ newTransport: { id: 'new' } });

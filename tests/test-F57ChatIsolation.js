@@ -16,7 +16,7 @@ describe('F57 private conversation isolation', () => {
             '<div id="chatAbout"></div><div id="plist"></div><ul id="chatPrivateMessages"></ul>' +
             '<ul id="chatPublicMessages"></ul><ul id="chatGPTMessages"></ul><ul id="deepSeekMessages"></ul>');
         document = dom.window.document; input = document.getElementById('chatMessage'); sent = [];
-        c = vm.createContext({
+        c = vm.createContext({ BUTTONS: { main: { chatButton: true }, chat: { reactions: true } },
             document, window: dom.window, plist: document.getElementById('plist'), chatMessage: input, isChatPasteTxt: false,
             hljs: { highlightAll() {} }, isChatGPTOn: false, isDeepSeekOn: false, isChatMarkdownOn: false,
             console: { log() {}, warn() {}, error() {} }, chatMessagesId: 0,

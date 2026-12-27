@@ -1442,3 +1442,13 @@ scripts. The port retains the separately packaged native mediasoup 3.40.0.
 No guest/presenter permission system, AI, InternetData IP lookup, chat deletion
 or chat-over-video; the feature-policy audit is a separate design proposal,
 not an implementation. No unrelated dependency update.
+
+### F60 — Kaigi 0.8.34 feature authorization and SCTP simplification
+
+Adapt only the principle of instance administrator restrictions from the upstream
+policy changes discussed in F59, not participant role or guest policies. One
+immutable protected-instance policy guards retained signaling operations; replace
+obsolete feature-level SHOW_* settings, preserve independent presentation options.
+Remove the parallel SCTP chat infrastructure and use the existing authoritative
+Socket.IO path for public/private chat; keep native mediasoup/SDK and RTP/RTCP,
+ICE and DTLS-SRTP unchanged. No new dependencies.

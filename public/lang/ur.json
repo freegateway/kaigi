@@ -1003,7 +1003,7 @@
         "Stream key": "سٹریم کلید",
         "Stream quality": "اسٹریم کا معیار",
         "Stretch to fill": "بھرنے کے لیے کھینچنا",
-        "Supported: YouTube links, .mp4, .mp3, .webm, .ogg": "تعاون یافتہ: YouTube لنکس,.mp4,.mp3,.webm,.ogg",
+        "Supported: .mp4, .mp3, .webm, .ogg hosted in this site’s /site-assets/ directory.": "Supported: .mp4, .mp3, .webm, .ogg hosted in this site’s /site-assets/ directory.",
         "target extension": "ہدف کی توسیع",
         "Test Speaker": "ٹیسٹ اسپیکر",
         "Text": "متن",

@@ -82,6 +82,7 @@ describe('poll and breakout security over Socket.IO', function () {
                 peer_info: { peer_token: 'stored-secret' }, updatePeerInfo(data) { this.peer_video = data.status; } };
             room.peers.set(socket.id, peer);
             const context = vm.createContext({
+                FeaturePolicy: require('../app/src/FeaturePolicy'), features: require('../app/src/FeaturePolicy').defaults,
                 socket,
                 roomList: rooms,
                 Map,

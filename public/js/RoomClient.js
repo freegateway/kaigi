@@ -352,11 +352,7 @@ class RoomClient {
         this.consumerTransport = null;
         this.device = null;
 
-        // DataChannel chat
-        this.chatDataProducer = null;
-        this.chatDataConsumers = new Map();
         this.iceRestartingTransports = new WeakSet();
-        this.useDataChannel = true; // prefer DataChannel for chat
 
         this.isScreenShareSupported =
             navigator.getDisplayMedia || navigator.mediaDevices.getDisplayMedia ? true : false;
@@ -626,7 +622,7 @@ class RoomClient {
             };
             await this.join(data);
             this.initSockets();
-            this.socket.emit('editorReady');
+            if (BUTTONS.main.editorButton) this.socket.emit('editorReady');
             this._isConnected = true;
             successCallback();
         }).catch((error) => {
@@ -761,7 +757,7 @@ class RoomClient {
                 // Store the server-side unique conference-instance ID for this room instance
                 if (room.sessionId) this.sessionId = room.sessionId;
 
-                this.socket.emit('requestWhiteboardSnapshot');
+                if (BUTTONS.main.whiteboardButton) this.socket.emit('requestWhiteboardSnapshot');
                 await this.joinAllowed(room);
             })
             .catch((error) => {
@@ -785,12 +781,6 @@ class RoomClient {
         // Periodically reconcile consumers so a missed newProducers broadcast or a failed
         // resume can't leave a peer permanently silent for one participant.
         this.startConsumerReconcile();
-
-        // Initialize chat DataChannel
-        await this.initChatDataProducer();
-
-        // Request existing data producers from other peers
-        this.socket.emit('getDataProducers');
 
         if (isBroadcastingEnabled) {
             isPresenter ? await this.startLocalMedia() : this.handleRoomBroadcasting();
@@ -1127,21 +1117,6 @@ class RoomClient {
                     rtpParameters,
                 });
                 callback({ id: producer_id });
-            } catch (err) {
-                errback(err);
-            }
-        });
-
-        transport.on('producedata', async ({ sctpStreamParameters, label, protocol, appData }, callback, errback) => {
-            try {
-                const { id } = await this.socket.request('produceData', {
-                    transportId: transport.id,
-                    sctpStreamParameters,
-                    label,
-                    protocol,
-                    appData,
-                });
-                callback({ id });
             } catch (err) {
                 errback(err);
             }
@@ -1628,11 +1603,6 @@ class RoomClient {
             }
         }
 
-        // The chat DataProducer lived on the dead transport too
-        if (!this.serverRestarting && !this.reloadPending && (!this.chatDataProducer || this.chatDataProducer.closed)) {
-            await this.initChatDataProducer();
-        }
-
         this.producerRecoverySnapshot = null;
         console.log('[recoverProducerTransport] - PRODUCER LABEL', this.producerLabel);
     }
@@ -1651,12 +1621,6 @@ class RoomClient {
 
         const deadTransport = this.consumerTransport;
         this.closeDeadTransport(deadTransport);
-        // The chat DataConsumers lived on the dead transport too
-        for (const dataConsumer of this.chatDataConsumers?.values() ?? []) {
-            if (!dataConsumer.closed) dataConsumer.close();
-        }
-        this.chatDataConsumers?.clear();
-
         const transport = await this.initConsumerTransport(this.device);
         if (!transport || transport === deadTransport) {
             throw new Error('Consumer transport creation failed');
@@ -1673,8 +1637,6 @@ class RoomClient {
 
         if (this._isConnected === false || this.serverRestarting || this.reloadPending) return;
 
-        // Re-consume the chat DataProducers of the other peers on the new transport
-        this.socket.emit('getDataProducers');
     }
 
     // ####################################################
@@ -1700,8 +1662,6 @@ class RoomClient {
         this.socket.on('removeMe', this.handleRemoveMe);
         this.socket.on('refreshParticipantsCount', this.handleRefreshParticipantsCount);
         this.socket.on('newProducers', this.handleNewProducers);
-        this.socket.on('newDataProducer', this.handleNewDataProducer);
-        this.socket.on('dataConsumerClosed', this.handleDataConsumerClosed);
         this.socket.on('message', this.handleMessage);
         this.socket.on('roomAction', this.handleRoomAction);
         this.socket.on('roomPassword', this.handleRoomPassword);
@@ -1893,23 +1853,6 @@ class RoomClient {
             }
 
             this.applyPendingFollowMe();
-        }
-    };
-
-    handleNewDataProducer = async (data) => {
-        console.log('SocketOn New data producer:', data);
-        if (data.peer_id === this.peer_id) return;
-        await this.consumeData(data.dataProducerId, { peer_id: data.peer_id, peer_name: data.peer_name, peer_avatar: data.peer_info?.peer_avatar });
-    };
-
-    handleDataConsumerClosed = (data) => {
-        console.log('SocketOn Data consumer closed:', data);
-        const { dataConsumer_id } = data;
-        const dataConsumer = this.chatDataConsumers.get(dataConsumer_id);
-        if (dataConsumer) {
-            if (!dataConsumer.closed) dataConsumer.close();
-            this.chatDataConsumers.delete(dataConsumer_id);
-            console.log('DataConsumer removed', { dataConsumer_id });
         }
     };
 
@@ -4530,6 +4473,7 @@ class RoomClient {
     }
 
     async produceScreenAudio(stream) {
+        if (!BUTTONS.main.startScreenButton) return;
         try {
             if (this.producerLabel.has(mediaType.audioTab)) {
                 return console.warn('Producer already exists for this type ' + mediaType.audioTab);
@@ -4751,157 +4695,6 @@ class RoomClient {
             console.warn('Consumer reconcile failed', error);
         } finally {
             this.consumerReconcileInProgress = false;
-        }
-    }
-
-    // ####################################################
-    // DATA CHANNEL (Chat via mediasoup DataChannel)
-    // ####################################################
-
-    async initChatDataProducer() {
-        if (!this.producerTransport) {
-            console.warn('Producer transport not available, skipping chat DataProducer creation');
-            return;
-        }
-
-        try {
-            this.chatDataProducer = await this.producerTransport.produceData({
-                ordered: true,
-                maxRetransmits: 3,
-                label: 'chat',
-                appData: { type: 'chat' },
-            });
-
-            this.chatDataProducer.on('open', () => {
-                console.log('✅ Chat DataProducer open');
-            });
-
-            this.chatDataProducer.on('close', () => {
-                console.log('Chat DataProducer closed');
-                this.chatDataProducer = null;
-            });
-
-            this.chatDataProducer.on('error', (error) => {
-                console.error('Chat DataProducer error', error);
-            });
-
-            this.chatDataProducer.on('transportclose', () => {
-                console.log('Chat DataProducer transport closed');
-                this.chatDataProducer = null;
-            });
-
-            console.log('Chat DataProducer created', { id: this.chatDataProducer.id });
-        } catch (error) {
-            console.error('Failed to create chat DataProducer', error);
-            this.chatDataProducer = null;
-        }
-    }
-
-    async consumeData(dataProducerId, producerIdentity) {
-        if (!producerIdentity?.peer_id || !producerIdentity?.peer_name) return;
-        const transport = this.consumerTransport;
-        if (!transport || transport.closed) {
-            console.warn('Consumer transport not available, skipping DataConsumer creation');
-            return;
-        }
-
-        // Avoid duplicated chat messages when the same DataProducer is announced twice
-        // (e.g. getDataProducers after a recovery racing a newDataProducer broadcast)
-        for (const existing of this.chatDataConsumers.values()) {
-            if (existing.dataProducerId === dataProducerId && !existing.closed) return;
-        }
-
-        try {
-            const params = await this.socket.request('consumeData', {
-                consumerTransportId: transport.id,
-                dataProducerId,
-            });
-
-            if (!params || params.error) {
-                console.warn('ConsumeData request was not completed');
-                return;
-            }
-            if (transport !== this.consumerTransport || transport.closed) return;
-
-            const dataConsumer = await transport.consumeData({
-                id: params.id,
-                dataProducerId: params.dataProducerId,
-                sctpStreamParameters: params.sctpStreamParameters,
-                label: params.label,
-                protocol: params.protocol,
-                appData: params.appData,
-            });
-            if (transport !== this.consumerTransport || transport.closed) {
-                dataConsumer.close();
-                return;
-            }
-
-            dataConsumer.on('message', (data) => {
-                try {
-                    const parsed = JSON.parse(data);
-                    const msg = { ...parsed, peer_id: producerIdentity.peer_id, peer_name: producerIdentity.peer_name, peer_avatar: producerIdentity.peer_avatar };
-                    if (msg.type === 'chat') {
-                        console.log('DataChannel chat message received', msg);
-                        // Drop messages that violate current moderator restrictions
-                        const isPublicMessage = msg.to_peer_id === 'all';
-                        const isAIMessage = ['ChatGPT', 'DeepSeek'].includes(msg.to_peer_id);
-                        if (!isAIMessage) {
-                            if (isPublicMessage && this._moderator.chat_cant_publicly) {
-                                console.warn('Dropping DataChannel public message: disabled by moderator', msg);
-                                return;
-                            }
-                            if (!isPublicMessage && this._moderator.chat_cant_privately) {
-                                console.warn('Dropping DataChannel private message: disabled by moderator', msg);
-                                return;
-                            }
-                        }
-                        this.showMessage(msg);
-                    }
-                } catch (error) {
-                    console.error('Failed to parse DataChannel message', error);
-                }
-            });
-
-            dataConsumer.on('close', () => {
-                console.log('DataConsumer closed', { id: dataConsumer.id });
-                this.chatDataConsumers.delete(dataConsumer.id);
-            });
-
-            dataConsumer.on('error', (error) => {
-                console.error('DataConsumer error', { id: dataConsumer.id, error });
-            });
-
-            dataConsumer.on('transportclose', () => {
-                console.log('DataConsumer transport closed', { id: dataConsumer.id });
-                this.chatDataConsumers.delete(dataConsumer.id);
-            });
-
-            this.chatDataConsumers.set(dataConsumer.id, dataConsumer);
-
-            console.log('DataConsumer created', {
-                id: dataConsumer.id,
-                dataProducerId: params.dataProducerId,
-                label: params.label,
-            });
-        } catch (error) {
-            console.error('Failed to consume data', error);
-        }
-    }
-
-    isChatDataChannelOpen() {
-        return this.chatDataProducer && !this.chatDataProducer.closed && this.chatDataProducer.readyState === 'open';
-    }
-
-    sendChatDataChannelMessage(data) {
-        if (!this.isChatDataChannelOpen()) return false;
-
-        try {
-            const message = JSON.stringify(data);
-            this.chatDataProducer.send(message);
-            return true;
-        } catch (error) {
-            console.error('Failed to send DataChannel message', error);
-            return false;
         }
     }
 
@@ -7774,7 +7567,7 @@ class RoomClient {
         const peopleList = document.querySelector('#plist') || document.querySelector('.people-list');
         if (!chatFooter || !peopleList) return;
         const isFullWidth = window.innerWidth <= 600 && peopleList.offsetWidth >= window.innerWidth * 0.98;
-        elemDisplay(chatFooter, !isFullWidth);
+        elemDisplay(chatFooter, BUTTONS.main.chatButton && !isFullWidth);
     }
 
     toggleShowParticipants(fromUser = false) {
@@ -8136,6 +7929,7 @@ class RoomClient {
     }
 
     sendMessage() {
+        if (BUTTONS.main.chatButton === false || this.socket.connected === false) return;
         if (this.chatDraftsDisposed || this.chatDraftPeerId !== this.chatPeerId) return;
         if (!this.thereAreParticipants() && !isChatGPTOn && !isDeepSeekOn && !(false && false)) {
             this.cleanMessage();
@@ -8349,31 +8143,7 @@ class RoomClient {
 
                     console.log('Send message:', data);
 
-                    // Try DataChannel for public messages, fallback to signaling
-                    if (isPublicMessage && this.useDataChannel && this.isChatDataChannelOpen()) {
-                        const dcMsg = {
-                            type: 'chat',
-                            room_id: data.room_id,
-                            peer_name: data.peer_name,
-                            peer_avatar: data.peer_avatar,
-                            peer_id: data.peer_id,
-                            to_peer_id: data.to_peer_id,
-                            to_peer_name: data.to_peer_name,
-                            peer_msg: data.peer_msg,
-                            msg_id: data.msg_id,
-                            timestamp: Date.now(),
-                        };
-                        const sent = this.sendChatDataChannelMessage(dcMsg);
-                        if (!sent) {
-                            console.warn('DataChannel send failed, falling back to signaling');
-                            this.socket.emit('message', data);
-                        } else {
-                            console.log('Message sent via DataChannel');
-                        }
-                    } else {
-                        // Private messages or DataChannel unavailable: use signaling
-                        this.socket.emit('message', data);
-                    }
+                    this.socket.emit('message', data);
 
                     this.setMsgAvatar('left', this.peer_name, this.peer_avatar);
                     this.appendMessage(
@@ -8393,6 +8163,7 @@ class RoomClient {
     }
 
     sendMessageTo(to_peer_id, to_peer_name) {
+        if (BUTTONS.main.chatButton === false) return;
         if (!this.thereAreParticipants()) {
             isChatPasteTxt = false;
             this.cleanMessage();
@@ -8605,6 +8376,7 @@ class RoomClient {
                         ${speechButton}
                         <button
                             id="msg-react-${chatMessagesId}"
+                            ${BUTTONS.chat.reactions === false ? 'hidden' : ''}
                             class="mr5"
                             onclick="rc.toggleReactionPicker('msg-${chatMessagesId}')">
                             ${icons.smile}
@@ -8677,6 +8449,7 @@ class RoomClient {
     }
 
     toggleReactionPicker(msgListId) {
+        if (BUTTONS.chat.reactions === false) return;
         const id = msgListId.replace('msg-', '');
         const picker = document.getElementById('reaction-picker-' + id);
         if (!picker) return;
@@ -8708,6 +8481,7 @@ class RoomClient {
     }
 
     sendChatReaction(msgListId, emoji) {
+        if (BUTTONS.chat.reactions === false) return;
         const msgEl = document.getElementById(msgListId);
         if (!msgEl) return;
         const msgId = msgEl.getAttribute('data-msg-id') || '';
@@ -9422,6 +9196,7 @@ class RoomClient {
     // ##############################################
 
     togglePoll() {
+        if (BUTTONS.main.pollButton === false) return;
         this.autoUnpinnedPanel = null;
         pollRoom.classList.toggle('show');
         if (!this.isPollOpen) {
@@ -10070,6 +9845,7 @@ class RoomClient {
     // ####################################################
 
     toggleEditor() {
+        if (BUTTONS.main.editorButton === false) return;
         this.autoUnpinnedPanel = null;
         editorRoom.classList.toggle('show');
         if (!this.isEditorOpen) {
@@ -11844,6 +11620,7 @@ class RoomClient {
     }
 
     shareVideo(peer_id = 'all', peer_name = 'all') {
+        if (BUTTONS.consumerVideo.sendVideoButton === false) return;
         if (this._moderator.media_cant_sharing) {
             return userLog('warning', 'The moderator does not allow you to share any media', 'top-end', 6000);
         }
@@ -11899,6 +11676,7 @@ class RoomClient {
     }
 
     shareVideoFromSettings() {
+        if (BUTTONS.consumerVideo.sendVideoButton === false) return;
         if (this._moderator.media_cant_sharing) {
             return userLog('warning', 'The moderator does not allow you to share any media', 'top-end', 6000);
         }
@@ -11908,6 +11686,7 @@ class RoomClient {
     }
 
     shareVideoUrl(url, peer_id = 'all', peer_name = 'all') {
+        if (BUTTONS.consumerVideo.sendVideoButton === false) return false;
         const mediaUrl = filterXSS(url.trim());
         if (!mediaUrl) return false;
         if (!this.isLocalMediaURL(mediaUrl)) {
@@ -11954,7 +11733,8 @@ class RoomClient {
     isLocalMediaURL(input) {
         try {
             const url = new URL(input, window.location.origin);
-            return url.origin === window.location.origin && ['http:', 'https:'].includes(url.protocol);
+            return url.origin === window.location.origin && ['http:', 'https:'].includes(url.protocol) && !url.username && !url.password &&
+                url.pathname.startsWith('/site-assets/') && !/%2f|%5c|%2e/i.test(url.pathname);
         } catch (_) {
             return false;
         }

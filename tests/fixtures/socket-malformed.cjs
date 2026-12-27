@@ -25,6 +25,7 @@ async function main() {
         socket.authenticatedMeeting = mode !== 'unadmitted';
         socket.room_id = 'meeting';
         const context = {
+            FeaturePolicy: require('../../app/src/FeaturePolicy'), features: require('../../app/src/FeaturePolicy').defaults,
             socket, recordingCapabilities: { attach() {} },
             require: name => { assert.equal(name, './SocketEventGuard'); return guard; },
             roomList: rooms, requireAuthSession() {},

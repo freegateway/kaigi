@@ -10,7 +10,7 @@ describe('picker keyboard controls', () => {
     beforeEach(() => {
         dom = new JSDOM('<button id="emojiRoomButton"></button><div id="emojiPickerContainer"></div><button id="chatEmojiButton"></button><div id="chatEmoji"></div><textarea id="message"></textarea>');
         document = dom.window.document;
-        context = vm.createContext({ window: dom.window, document, console, setTimeout, clearTimeout,
+        context = vm.createContext({ BUTTONS: { main: { chatButton: true }, chat: { reactions: true } }, window: dom.window, document, console, setTimeout, clearTimeout,
             setColor() {}, isMobileDevice: true, peer_name: 'Alice', getId: id => document.getElementById(id),
             emojiRoomButton: document.getElementById('emojiRoomButton'), emojiPickerContainer: document.getElementById('emojiPickerContainer'),
             chatEmojiButton: document.getElementById('chatEmojiButton'), chatMessage: document.getElementById('message'),

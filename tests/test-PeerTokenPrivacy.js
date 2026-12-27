@@ -56,7 +56,7 @@ describe('peer token privacy', function () {
         io.on('connection', socket => {
             socket.room_id = 'meeting';
             vm.runInNewContext(section("        socket.on('join'", "        socket.on('getRouterRtpCapabilities'"), {
-                socket, config: { server: { hostUrl: 'https://meet.example' } }, roomExists: () => true, getIpSocket: () => '127.0.0.1', checkXSS, Validator,
+                socket, FeaturePolicy: require('../app/src/FeaturePolicy'), features: require('../app/src/FeaturePolicy').defaults, config: { server: { hostUrl: 'https://meet.example' } }, roomExists: () => true, getIpSocket: () => '127.0.0.1', checkXSS, Validator,
                 getRoom: () => room, hostCfg: { user_auth: true }, isValidToken: async token => !!sessions[token],
                 authenticatedSession, sessionAllowsRoom: async () => grant, meetingAccess,
                 requireAuthSession: id => { assert(!revoked); return Object.values(sessions).find(s => s.id === id); },
@@ -102,7 +102,7 @@ describe('peer token privacy', function () {
             await new Promise(resolve => server.listen(0, '127.0.0.1', resolve));
             const alice = await connect('alice-private-token'), bob = await connect('bob-private-token');
             assert.equal(typeof (await alice('join', join('alice-private-token'))), 'object');
-            peers.values().next().value.producers.set('audio', { id: 'audio', appData: { mediaType: 'audioType' } });
+            peers.values().next().value.producers.set('audio', { id: 'audio', kind: 'audio', appData: { mediaType: 'audioType' } });
             const snapshot = await bob('join', join('bob-private-token'));
             const producers = await bob('fixtureProducers', {});
             assert.equal(producers.length, 1);

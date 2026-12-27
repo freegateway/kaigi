@@ -2,6 +2,7 @@
 
 const { v4: uuidv4 } = require('uuid');
 const config = require('./config');
+const { mediaAllowed } = require('./FeaturePolicy');
 const RtmpStreaming = require('./RtmpStreaming');
 const RoomPolls = require('./RoomPolls');
 const Logger = require('./Logger');
@@ -41,8 +42,8 @@ module.exports = class Room {
         this._wbShowParticipantNames = false;
         // ##########################
         this.recording = {
-            recSyncServerToS3: (config?.integrations?.s3?.enabled && config?.media?.recording?.uploadToS3) || false,
-            recSyncServerRecording: config?.media?.recording?.enabled || false,
+            recSyncServerToS3: config.featurePolicy.ENABLE_RECORDING && ((config?.integrations?.s3?.enabled && config?.media?.recording?.uploadToS3) || false),
+            recSyncServerRecording: config.featurePolicy.ENABLE_RECORDING && (config?.media?.recording?.enabled || false),
             recSyncServerEndpoint: config?.media?.recording?.endpoint || '',
         };
         // ##########################
@@ -140,8 +141,8 @@ module.exports = class Room {
             chatGPTEnabled: config?.integrations?.chatGPT?.enabled || false,
             whisperEnabled: config?.integrations?.whisper?.enabled || false,
             whisperSegmentSeconds: config?.integrations?.whisper?.segmentSeconds || 5,
-            thereIsPolls: this.thereIsPolls(),
-            shareMediaData: this.shareMediaData,
+            thereIsPolls: config.featurePolicy.ENABLE_POLLS && this.thereIsPolls(),
+            shareMediaData: config.featurePolicy.ENABLE_SHARED_MEDIA ? this.shareMediaData : null,
             dominantSpeaker: this.activeSpeakerObserverEnabled,
             peers: JSON.stringify([...this.peers]),
             peersCount: this.getPeersCount(),
@@ -541,12 +542,13 @@ module.exports = class Room {
             if (peerId === socket_id) return;
             const { peer_name, peer_info } = peer;
             peer.producers.forEach((producer) => {
+                if (!mediaAllowed(config.featurePolicy, producer.appData.mediaType, producer.kind)) return;
                 const textAnnotations =
-                    producer.appData.mediaType === 'screenType'
+                    config.featurePolicy.ENABLE_VIDEO_ANNOTATIONS && producer.appData.mediaType === 'screenType'
                         ? Array.from(this.videoTextAnnotations.get(producer.id)?.values() || [])
                         : [];
                 const drawingAnnotations =
-                    producer.appData.mediaType === 'screenType'
+                    config.featurePolicy.ENABLE_VIDEO_ANNOTATIONS && producer.appData.mediaType === 'screenType'
                         ? Array.from(this.videoDrawingAnnotations.get(producer.id)?.values() || [])
                         : [];
                 producerList.push({
@@ -557,7 +559,7 @@ module.exports = class Room {
                     type: producer.appData.mediaType,
                     text_annotations: textAnnotations,
                     drawing_annotations: drawingAnnotations,
-                    annotations_allowed: this.videoDrawingPermissions.get(producer.id) !== false,
+                    annotations_allowed: config.featurePolicy.ENABLE_VIDEO_ANNOTATIONS && this.videoDrawingPermissions.get(producer.id) !== false,
                 });
             });
         });
@@ -644,8 +646,6 @@ module.exports = class Room {
             minimumAvailableOutgoingBitrate,
             maxIncomingBitrate,
             listenInfos,
-            maxSendMessageSize = 262144,
-            maxReceiveMessageSize = 262144,
         } = this.webRtcTransport;
         return {
             ...(this.webRtcServerActive ? { webRtcServer: this.webRtcServer } : { listenInfos: listenInfos }),
@@ -657,11 +657,7 @@ module.exports = class Room {
             initialAvailableOutgoingBitrate,
             ...(minimumAvailableOutgoingBitrate !== undefined && { minOutgoingBitrate: minimumAvailableOutgoingBitrate }),
             ...(maxIncomingBitrate !== undefined && { maxIncomingBitrate }),
-            enableSctp: true,
-            // mediasoup 3.20.0: numSctpStreams/maxSctpMessageSize removed;
-            // use maxSendMessageSize / maxReceiveMessageSize instead.
-            maxSendMessageSize,
-            maxReceiveMessageSize,
+            enableSctp: false,
         };
     }
 
@@ -699,7 +695,7 @@ module.exports = class Room {
             throw new Error('Transport is already closed');
         }
 
-        const { id, type, iceParameters, iceCandidates, dtlsParameters, sctpParameters } = transport;
+        const { id, type, iceParameters, iceCandidates, dtlsParameters } = transport;
 
         const peer = this.getPeer(socket_id);
 
@@ -785,14 +781,6 @@ module.exports = class Room {
             }
         });
 
-        transport.on('sctpstatechange', (sctpState) => {
-            log.debug('SCTP state changed', {
-                peer_name: peer_name,
-                transport_id: id,
-                sctpState: sctpState,
-            });
-        });
-
         transport.on('dtlsstatechange', (dtlsState) => {
             if (dtlsState === 'failed' || dtlsState === 'closed') {
                 log.warn('DTLS state changed, closing peer', {
@@ -811,7 +799,6 @@ module.exports = class Room {
             iceParameters: iceParameters,
             iceCandidates: iceCandidates,
             dtlsParameters: dtlsParameters,
-            sctpParameters: sctpParameters,
         };
     }
 
@@ -1044,158 +1031,6 @@ module.exports = class Room {
         });
 
         return params;
-    }
-
-    // ####################################################
-    // PRODUCE DATA (DataChannel)
-    // ####################################################
-
-    async produceData(socket_id, transportId, sctpStreamParameters, label, protocol, appData) {
-        if (!socket_id || !transportId || !sctpStreamParameters) {
-            throw new Error('Missing required parameters for producing data');
-        }
-
-        if (!this.peers.has(socket_id)) {
-            throw new Error(`Peer with socket ID ${socket_id} not found in the room`);
-        }
-
-        const peer = this.getPeer(socket_id);
-        const { peer_name, peer_info } = peer;
-
-        if (!peer.hasTransport(transportId)) {
-            throw new Error(`Transport with ID ${transportId} not found for peer ${socket_id}`);
-        }
-
-        let dataProducer;
-        try {
-            dataProducer = await peer.createDataProducer(transportId, sctpStreamParameters, label, protocol, appData);
-        } catch (error) {
-            log.error(`Error creating data producer for peer ${peer_name} with socket ID ${socket_id}`, {
-                transportId,
-                label,
-                error: error.message,
-            });
-            throw new Error(`Failed to create data producer for peer ${peer_name} with transport ID ${transportId}`);
-        }
-
-        if (!dataProducer) {
-            throw new Error(`Failed to create data producer for peer ${peer_name} with transport ID ${transportId}`);
-        }
-
-        // Notify other peers about the new data producer
-        this.broadCast(socket_id, 'newDataProducer', {
-            dataProducerId: dataProducer.id,
-            peer_id: socket_id,
-            peer_name: peer_name,
-            peer_info: peer_info,
-            label: dataProducer.label,
-        });
-
-        log.debug('DataProducer created successfully', {
-            transportId,
-            dataProducer_id: dataProducer.id,
-            peer_name,
-            label: dataProducer.label,
-        });
-
-        return dataProducer.id;
-    }
-
-    // ####################################################
-    // CONSUME DATA (DataChannel)
-    // ####################################################
-
-    async consumeData(socket_id, consumerTransportId, dataProducerId) {
-        if (!socket_id || !consumerTransportId || !dataProducerId) {
-            throw new Error('Missing required parameters for consuming data');
-        }
-
-        if (!this.peers.has(socket_id)) {
-            throw new Error(`Peer with socket ID ${socket_id} not found in the room`);
-        }
-
-        const peer = this.getPeer(socket_id);
-        const { peer_name } = peer;
-
-        let result;
-        try {
-            result = await peer.createDataConsumer(consumerTransportId, dataProducerId);
-        } catch (error) {
-            const logDetails = {
-                consumerTransportId,
-                dataProducerId,
-                error: error.message,
-            };
-            // Transient races (producer/transport already closed) are expected, not real errors
-            error.transient
-                ? log.warn(`Skipped data consumer for peer ${peer_name} with socket ID ${socket_id}`, logDetails)
-                : log.error(
-                      `Error creating data consumer for peer ${peer_name} with socket ID ${socket_id}`,
-                      logDetails
-                  );
-
-            const wrapped = new Error(
-                `Failed to create data consumer for peer ${peer_name} with transport ID ${consumerTransportId}: ${error.message}`
-            );
-            wrapped.transient = error.transient;
-            throw wrapped;
-        }
-
-        if (!result) {
-            throw new Error(
-                `Data consumer creation failed for peer ${peer_name} with transport ID ${consumerTransportId}`
-            );
-        }
-
-        const { dataConsumer, params } = result;
-
-        dataConsumer.once('dataproducerclose', () => {
-            log.debug('DataConsumer closed due to "dataproducerclose" event', {
-                dataConsumer_id: dataConsumer.id,
-                dataProducer_id: dataProducerId,
-                peer_name,
-            });
-
-            peer.removeDataConsumer(dataConsumer.id);
-
-            this.send(socket_id, 'dataConsumerClosed', {
-                dataConsumer_id: dataConsumer.id,
-            });
-        });
-
-        const consumerTransport = peer.getTransport(consumerTransportId);
-
-        log.debug('DataConsumer created successfully', {
-            consumerTransportId,
-            dataConsumer_id: dataConsumer.id,
-            dataProducer_id: dataProducerId,
-            peer_name,
-            label: dataConsumer.label,
-            transport_state: consumerTransport
-                ? `ICE:${consumerTransport.iceState}, DTLS:${consumerTransport.dtlsState}`
-                : 'unknown',
-        });
-
-        return params;
-    }
-
-    // Get list of data producers for a peer (excluding their own)
-    getDataProducerListForPeer(socket_id) {
-        const dataProducerList = [];
-        this.peers.forEach((peer, peerId) => {
-            if (peerId === socket_id) return;
-            const { peer_name, peer_info } = peer;
-            peer.dataProducers.forEach((dataProducer) => {
-                dataProducerList.push({
-                    dataProducerId: dataProducer.id,
-                    peer_id: peerId,
-                    peer_name: peer_name,
-                    peer_info: peer_info,
-                    label: dataProducer.label,
-                });
-            });
-        });
-        return dataProducerList;
     }
 
     // ####################################################

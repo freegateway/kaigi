@@ -613,12 +613,29 @@ SOCKET_AUTH_TIMEOUT (30) closes Engine.IO transports that never authenticate.
 These settings accept integers from 1 through 3600 seconds; zero is rejected.
 Socket.IO handshakes require a valid, revocable session token.
 Authenticated conference WebSockets are exempt from HTTP idle deadlines.
-ENABLE_CHAT_TYPING defaults to false; enabling it shares typing activity, not draft text.
-ENABLE_FILE_SHARING defaults to true; false disables participant file transfers
-server-side for the instance, with no presenter or participant override.
-An explicit kaigi.conf value takes precedence over an inherited environment
-value; only true and false are accepted.
-This does not disable local exports, whiteboard editing or screen sharing.
+.Sh ADMINISTRATOR FEATURE POLICY
+Instance-wide feature authorization is read from this instance's protected
+kaigi.conf at startup. Only true and false are accepted; restart to change.
+Inherited environment values cannot override this policy.
+The following settings default to true:
+ENABLE_CHAT, ENABLE_SCREEN_SHARING, ENABLE_FILE_SHARING, ENABLE_POLLS,
+ENABLE_WHITEBOARD, ENABLE_EDITOR, ENABLE_REACTIONS, ENABLE_RAISE_HAND,
+ENABLE_SHARED_MEDIA, ENABLE_VIDEO_ANNOTATIONS, and ENABLE_RECORDING.
+ENABLE_CHAT_TYPING defaults to false and requires ENABLE_CHAT.
+Chat-message reactions also require chat.
+Recording requires both ENABLE_RECORDING and permission under the meeting's
+recording restriction; server recording remains separately opt-in.
+Media sharing accepts supported media files under the configured origin's
+/site-assets/ directory only.
+No participant can override a disabled feature.
+.Pp
+Obsolete SHOW_CHAT_BUTTON, SHOW_SCREEN_BUTTON, SHOW_POLL_BUTTON,
+SHOW_WHITEBOARD, SHOW_EDITOR_BUTTON, SHOW_RAISE_HAND, SHOW_EMOJI,
+SHOW_SEND_VIDEO, and SHOW_DRAWING_BUTTON settings are rejected at startup;
+replace them with the corresponding ENABLE_ settings above.
+Presentation-only settings remain independent.
+The policy enforces built-in features; it cannot prevent external capture
+or arbitrary information encoded in otherwise permitted media.
 .Sh SECURITY EVENTS
 JSON lines with component conference-security contain a UTC timestamp,
 a stable event, verified direct peer IP and a fixed reason code.
