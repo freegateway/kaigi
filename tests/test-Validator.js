@@ -160,6 +160,16 @@ describe('test-Validator', () => {
             checkValidator.parseEmailList('').should.deepEqual([]);
         });
 
+        it('rejects malformed single mailboxes without rejecting valid dot atoms and subdomains', () => {
+            const invalid = ['.a@x.com', 'a.@x.com', 'a..b@x.com', 'a@.x.com', 'a@x..com',
+                'a@-x.com', 'a@x-.com', 'a@x.com\n', 'a@x.com ', ['a@x.com'],
+                'a'.repeat(65) + '@x.com', 'a@' + 'x'.repeat(64) + '.com'];
+            const valid = ['first.last+tag@sub.example.co.uk', 'a_b%c-d@my-host.com'];
+            for (const email of invalid) checkValidator.isValidEmail(email).should.be.false();
+            for (const email of valid) checkValidator.isValidEmail(email).should.be.true();
+            checkValidator.parseEmailList([...invalid.slice(0, 7), ...valid].join(',')).should.deepEqual(valid);
+        });
+
         it('should validate allowed domains when list is provided', () => {
             const emails = ['alice@example.com', 'bob@company.org'];
             checkValidator.hasAllowedEmailDomains(emails, ['example.com', 'company.org']).should.be.true();

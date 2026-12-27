@@ -1,6 +1,6 @@
 {
     "name": "kaigi",
-    "version": "0.8.32",
+    "version": "0.8.33",
     "description": "FreeGateway Kaigi: privacy-hardened FreeBSD video conferencing",
     "main": "Server.js",
     "scripts": {
@@ -62,7 +62,7 @@
         "mediasoup": "3.40.0",
         "mediasoup-client": "3.29.2",
         "mime-types": "^3.0.2",
-        "nodemailer": "10.6.10",
+        "nodemailer": "11.4.1",
         "qs": "6.17.2",
         "sanitize-filename": "^1.6.4",
         "socket.io": "4.8.4",

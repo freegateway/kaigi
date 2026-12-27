@@ -25,7 +25,7 @@ function fixture() {
     const cameraRequests = [], screenRequests = [];
     const pending = list => new Promise((resolve, reject) => list.push({ resolve, reject }));
     const context = vm.createContext({
-        window: dom.window, document, console: { log() {}, warn() {}, error() {} },
+        window: dom.window, document, videoQuality: Object.assign(document.createElement('select'), { innerHTML: '<option value="default">Default</option><option value="hd">HD</option>' }), console: { log() {}, warn() {}, error() {} },
         navigator: { mediaDevices: { getUserMedia: () => pending(cameraRequests), getDisplayMedia: () => pending(screenRequests) } },
         initStream: null, initVideoRequest: 0, joinRoomWithScreen: false, isVideoAllowed: true,
         isInitVideoLoaded: false, rc: null, localStorageSettings: { screen_fps: 0 },
