@@ -3819,6 +3819,7 @@ async function changeCamera(deviceId) {
             if (request !== initVideoRequest || joinRoomWithScreen || !isVideoAllowed) {
                 return stopTracks(camStream);
             }
+            RoomClient.updateCameraQualityOptions(camStream.getVideoTracks()[0]);
             initVideo.srcObject = camStream;
             initStream = camStream;
             console.log(
@@ -4228,13 +4229,16 @@ function handleSelects() {
         // Only reset the selected video quality on a genuine user-initiated device change.
         // A new camera may not support the previously chosen resolution, so fall back to default.
         // Programmatic calls (e.g. applyVirtualBackground) pass no event and must keep the quality.
-        if (e && e.isTrusted) videoQuality.selectedIndex = 0;
+        if (e && e.isTrusted) {
+            RoomClient.updateCameraQualityOptions(null);
+            videoQuality.selectedIndex = 0;
+        }
         // If video is currently OFF, just update selection for the next start.
         if (video) rc.closeThenProduce(RoomClient.mediaType.video, videoSelect.value);
         refreshLsDevices('video');
     };
     videoQuality.onchange = () => {
-        rc.closeThenProduce(RoomClient.mediaType.video, videoSelect.value);
+        if (video) rc.closeThenProduce(RoomClient.mediaType.video, videoSelect.value);
     };
     screenQuality.onchange = () => {
         rc.closeThenProduce(RoomClient.mediaType.screen);
@@ -4245,7 +4249,7 @@ function handleSelects() {
         lS.setSettings(localStorageSettings);
     };
     videoFps.onchange = () => {
-        rc.closeThenProduce(RoomClient.mediaType.video, videoSelect.value);
+        if (video) rc.closeThenProduce(RoomClient.mediaType.video, videoSelect.value);
         localStorageSettings.video_fps = videoFps.selectedIndex;
         lS.setSettings(localStorageSettings);
     };

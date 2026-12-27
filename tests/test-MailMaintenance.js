@@ -45,7 +45,7 @@ describe('retained SMTP mail maintenance', () => {
                 ui: { brand: { app: { name: 'Fixture' } } }, server: { hostUrl: 'https://example.test/', listen: {port: 3000} } },
             '../Logger': class { debug(...args) { logs.push(args); } info() {} error(...args) { logs.push(args); } },
         });
-        for (const email of [undefined, null, 42, 'private-invalid', 'user@example.test @else.test']) {
+        for (const email of [undefined, null, 42, 'private-invalid', 'user@example.test @else.test', 'a..b@example.test', 'a@-example.test', 'a@example.test\n']) {
             assert.equal(wrapper.sendEmailNotifications('join', { room_id: 'fixture', peer_name: 'fixture' }, {mode:{email}}), false);
         }
         assert.equal(sent, 0);
@@ -53,6 +53,30 @@ describe('retained SMTP mail maintenance', () => {
         assert(!JSON.stringify(logs).includes('fixture-secret'));
         assert.equal(wrapper.sendEmailNotifications('unknown', {}, {mode:{email:'recipient@example.test'}}), false);
         assert.equal(sent, 0);
+    });
+    it('does not disclose SMTP envelope errors in application logs or send when notifications are disabled', async () => {
+        const logs = []; let sent = 0;
+        function wrapper(notify) {
+            return proxyquire('../app/src/lib/nodemailer', {
+                nodemailer: { createTransport: () => ({ sendMail() {
+                    sent++;
+                    return Promise.reject(Object.assign(new Error('private@example.test secret'), {
+                        code:'EENVELOPE', responseCode:550, rejected:['private@example.test']
+                    }));
+                } }) },
+                '../config': { integrations: { email: { notify, host:'localhost', port:25, username:'fixture',
+                    password:'fixture-secret', from:'fixture@example.test' } }, ui:{brand:{app:{name:'Fixture'}}},
+                    server:{hostUrl:'https://example.test/', listen:{port:3000}} },
+                '../Logger': class { debug() {} info() {} error(...args) { logs.push(args); } },
+            });
+        }
+        const payload = {mode:{email:'private@example.test'}};
+        wrapper(false).sendEmailNotifications('join',{room_id:'fixture',peer_name:'fixture'},payload);
+        assert.equal(sent,0);
+        assert.equal(wrapper(true).sendEmailNotifications('join',{room_id:'fixture',peer_name:'fixture'},payload),true);
+        await new Promise(resolve=>setImmediate(resolve));
+        assert.equal(sent,1);
+        assert.deepEqual(logs,[['Email delivery failed',{code:'EENVELOPE',responseCode:550}]]);
     });
     it('sends existing notification fields with Japanese and Canadian French content through SMTP', async () => {
         let sent;
@@ -87,6 +111,24 @@ describe('retained SMTP mail maintenance', () => {
         } finally { dom.window.close(); }
         assert.match(messages[0], /Content-Type: text\/html; charset=utf-8/i);
         assert.match(messages[0], /Subject: =\?UTF-8\?/i);
+    });
+    it('rejects invalid senders and unmatched comments while retaining valid recipients', async () => {
+        const transport = nodemailer.createTransport(options());
+        try {
+            for (const [from, to] of [
+                ['a@example.test trailing text', 'recipient@example.test'],
+                ['fixture@example.test', 'A <private@example.test> (next@example.test'],
+                ['fixture@example.test', 'first@example.test trailing text'],
+            ]) {
+                await assert.rejects(transport.sendMail({ from, to, subject: 'fixture', text: 'test' }),
+                    error => error.code === 'EENVELOPE');
+            }
+            assert.equal(messages.length, 0);
+            const info = await transport.sendMail({ from: 'Fixture <fixture@example.test>',
+                to: 'first@example.test, second@example.test', subject: 'fixture', text: 'test' });
+            assert.equal(info.envelope.from, 'fixture@example.test');
+            assert.deepEqual(info.envelope.to, ['first@example.test', 'second@example.test']);
+        } finally { transport.close(); }
     });
     it('rejects SMTP authentication failures and can send after recovery', async () => {
         const transport = nodemailer.createTransport(options());

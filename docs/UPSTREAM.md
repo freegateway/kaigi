@@ -1421,3 +1421,24 @@ AI allowlists and identity tokens (ea57154), presenter-only chat/editor exports
 (d9a76b8, 37a5b5e), unrelated light-theme changes (ed94aea), and absent
 auto-framing effects (f81ffcf). No persistence/replay, AI, cloud or new
 participant authority. Kaigi's unpinned whiteboard stays shared and ephemeral.
+
+## 2026-12-28 — F59 mail, camera quality and CI (0.8.33)
+
+Adapt upstream 1b00c430 and e5f8ea85 by pinning Nodemailer 11.4.1.
+Validate plain notification mailboxes before submission and delivery without
+changing the identity/avatar classification; do not log delivery errors that
+may contain recipient addresses or SMTP responses. Retain explicit SMTP
+transport configuration and the local-only notification workflow.
+
+Adapt de753d4d on the physical camera track before effects; use capability
+maxima to rule out impossible resolutions, not guarantee arbitrary modes.
+Handle portrait cameras, unknown capabilities, camera switches and cancelled
+acquisition. A camera-off quality/FPS selection must not start capture.
+Keep screen constraints and transport recovery independent of camera probing.
+
+Adapt 6c3cf9e7 to the existing Kaigi CI job: Node 26, timeout, read-only
+permissions, no persisted checkout credentials and no dependency install
+scripts. The port retains the separately packaged native mediasoup 3.40.0.
+No guest/presenter permission system, AI, InternetData IP lookup, chat deletion
+or chat-over-video; the feature-policy audit is a separate design proposal,
+not an implementation. No unrelated dependency update.

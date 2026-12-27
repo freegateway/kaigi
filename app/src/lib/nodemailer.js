@@ -123,7 +123,11 @@ function sendEmail(subject, body, emailSendTo = false) {
             subject: subject,
             html: body,
         })
-        .catch((err) => log.error(err));
+        .catch((err) => {
+            // The transport error can contain rejected addresses and SMTP replies.
+            const code = typeof err?.code === 'string' && /^E[A-Z_]{1,24}$/.test(err.code) ? err.code : 'EMAIL_ERROR';
+            log.error('Email delivery failed', { code, responseCode: Number.isInteger(err?.responseCode) ? err.responseCode : undefined });
+        });
 }
 
 // ####################################################

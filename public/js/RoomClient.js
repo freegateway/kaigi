@@ -519,6 +519,7 @@ class RoomClient {
         this.RNNoiseProcessor = null;
         this.noiseSuppressionRequest = 0;
         this.microphoneRequest = 0;
+        this.cameraRequest = 0;
         this.isRNNoiseSupported = true; // Will be set to false if AudioWorklet/WASM not available
 
         this.videoProducerId = null;
@@ -2744,6 +2745,8 @@ class RoomClient {
         let video = false;
         let screen = false;
         let audioRequest;
+        let cameraRequest;
+        let rawCameraStream;
         let audioProcessor;
         let microphoneStream;
 
@@ -2786,6 +2789,7 @@ class RoomClient {
         console.log(`Media constraints ${type}:`, mediaConstraints);
 
         if (audio) audioRequest = ++this.microphoneRequest;
+        if (video) cameraRequest = ++this.cameraRequest;
         try {
             if (recovery?.track || recovery?.stream) {
                 // Transport recovery: reuse the existing local stream/track (already processed
@@ -2798,6 +2802,30 @@ class RoomClient {
                 stream = screen
                     ? await navigator.mediaDevices.getDisplayMedia(mediaConstraints)
                     : await navigator.mediaDevices.getUserMedia(mediaConstraints);
+
+                if (video) {
+                    rawCameraStream = stream;
+                    if (cameraRequest !== this.cameraRequest) {
+                        stream.getTracks().forEach((track) => track.stop());
+                        return;
+                    }
+                    const rawTrack = stream.getVideoTracks()[0];
+                    // Evaluate the physical camera before applying any video effects.
+                    if (RoomClient.updateCameraQualityOptions(rawTrack)) {
+                        // The original ideal constraints already negotiated a usable track.
+                        // Apply the default profile on that same track; never reacquire it.
+                        const { width, height, frameRate } = this.getVideoConstraints().video;
+                        try {
+                            await rawTrack.applyConstraints({ ...rawTrack.getConstraints?.(), width, height, frameRate });
+                        } catch (error) {
+                            console.warn('Unable to apply the default camera profile', error);
+                        }
+                    }
+                    if (cameraRequest !== this.cameraRequest) {
+                        stream.getTracks().forEach((track) => track.stop());
+                        return;
+                    }
+                }
 
                 // Handle Virtual Background and Blur using MediaPipe
                 if (video && isMediaStreamTrackAndTransformerSupported) {
@@ -2820,6 +2848,12 @@ class RoomClient {
                         stream = await virtualBackground.applyTransparentVirtualBackgroundToWebRTCStream(videoTrack);
                     }
                 }
+            }
+
+            if (video && cameraRequest !== this.cameraRequest) {
+                stream?.getTracks().forEach((track) => track.stop());
+                rawCameraStream?.getTracks().forEach((track) => track.stop());
+                return;
             }
 
             if (audio) {
@@ -2942,6 +2976,16 @@ class RoomClient {
                 return;
             }
 
+            if (video && cameraRequest !== this.cameraRequest) {
+                producer.close();
+                // Close the unpublished-to-UI producer at the SFU as well. Do not
+                // overwrite the status of a newer camera acquisition.
+                this.socket.emit('producerClosed', { producer_id: producer.id });
+                stream?.getTracks().forEach((track) => track.stop());
+                rawCameraStream?.getTracks().forEach((track) => track.stop());
+                return;
+            }
+
             console.log('PRODUCER MEDIA TYPE ----> ' + type);
             console.log('PRODUCER', producer);
 
@@ -2961,6 +3005,7 @@ class RoomClient {
                 if (video) {
                     this.localVideoElement = elem;
                     this.videoProducerId = producer.id;
+                    this.videoQualitySelectedIndex = videoQuality.selectedIndex;
                     camera = detectCameraFacingMode(stream);
                     handleCameraMirror(elem);
 					this.syncSettingsVideoPreview();
@@ -3023,6 +3068,11 @@ class RoomClient {
                 this.peer_info.peer_audio = false;
                 setAudioButtonsDisabled(false);
             }
+            if (video && cameraRequest !== this.cameraRequest) {
+                stream?.getTracks().forEach((track) => track.stop());
+                rawCameraStream?.getTracks().forEach((track) => track.stop());
+                return;
+            }
             if (video) {
                 // Only reset if the producer was never created (a later setup step may have thrown)
                 if (!this.producerExist(type)) this.peer_info.peer_video = false;
@@ -3032,6 +3082,7 @@ class RoomClient {
             // Producers use stopTracks: false, so release the capture if no producer owns it
             if ((video || screen) && !init && !this.producerExist(type)) {
                 stream?.getTracks().forEach((track) => track.stop());
+                rawCameraStream?.getTracks().forEach((track) => track.stop());
             }
             console.error('Produce error:', err);
             handleMediaError(type, err);
@@ -3640,7 +3691,7 @@ class RoomClient {
         };
     }
 
-    getResolutionMap() {
+    static getResolutionMap() {
         return {
             qvga: [320, 240],
             vga: [640, 480],
@@ -3653,11 +3704,36 @@ class RoomClient {
         };
     }
 
+    // Capability maxima only rule out impossible sizes; they do not guarantee every mode.
+    static updateCameraQualityOptions(track) {
+        let capabilities;
+        try {
+            if (track?.readyState === 'live') capabilities = track.getCapabilities?.();
+        } catch {
+            // Some browsers expose the method without implementing width/height capabilities.
+        }
+        const maxWidth = capabilities?.width?.max;
+        const maxHeight = capabilities?.height?.max;
+        const known = Number.isFinite(maxWidth) && maxWidth > 0 && Number.isFinite(maxHeight) && maxHeight > 0;
+        const long = Math.max(maxWidth, maxHeight);
+        const short = Math.min(maxWidth, maxHeight);
+        const resolutions = RoomClient.getResolutionMap();
+        for (const option of videoQuality.options) {
+            const size = resolutions[option.value];
+            const unsupported = known && !!size && (Math.max(...size) > long || Math.min(...size) > short);
+            option.hidden = unsupported;
+            option.disabled = unsupported;
+        }
+        if (!videoQuality.options[videoQuality.selectedIndex]?.disabled) return false;
+        videoQuality.value = 'default';
+        return true;
+    }
+
     getVideoConstraints(deviceId) {
         const selectedValue = this.getSelectedIndexValue(videoFps);
         const customFrameRate = parseInt(selectedValue, 10);
 
-        const resolutionMap = this.getResolutionMap();
+        const resolutionMap = RoomClient.getResolutionMap();
 
         const defaultResolution = this.isMobileDevice ? resolutionMap[this.mobileDefaultVideoQuality] : [1280, 720];
         const defaultFrameRate = this.isMobileDevice ? this.mobileDefaultVideoFps : 30;
@@ -3683,7 +3759,7 @@ class RoomClient {
         const selectedValue = this.getSelectedIndexValue(screenFps);
         const customFrameRate = parseInt(selectedValue, 10);
 
-        const screenResolutionMap = this.getResolutionMap();
+        const screenResolutionMap = RoomClient.getResolutionMap();
         const resolution = screenResolutionMap[screenQuality.value];
 
         const videoConstraints = {
@@ -3793,7 +3869,7 @@ class RoomClient {
                 numSimulcastStreams: this.numSimulcastStreamsWebcam,
             };
         }
-        const [width] = this.getResolutionMap()[videoQuality.value] || [];
+        const [width] = RoomClient.getResolutionMap()[videoQuality.value] || [];
         const numSimulcastStreams = this.numSimulcastStreamsWebcamMobile;
         return {
             topMaxBitrate: width >= 1280 ? this.mobileWebcamMaxBitrateHD : this.mobileWebcamMaxBitrate,
@@ -3996,15 +4072,18 @@ class RoomClient {
     closeThenProduce(type, deviceId = null, swapCamera = false) {
         const previousCamera = camera;
         this.closeProducer(type, 'closeThenProduce');
+        const cameraRequest = this.cameraRequest;
+        const client = this;
         setTimeout(async function () {
+            if (type === mediaType.video && (cameraRequest !== client.cameraRequest || !client._isConnected)) return;
             try {
-                await rc.produce(type, deviceId, swapCamera);
+                await client.produce(type, deviceId, swapCamera);
             } catch (err) {
                 console.error('closeThenProduce error, restoring previous camera', err);
-                if (swapCamera) {
+                if (swapCamera && (type !== mediaType.video || (client._isConnected && client.cameraRequest === cameraRequest + 1))) {
                     camera = previousCamera;
                     try {
-                        await rc.produce(type, deviceId, false);
+                        await client.produce(type, deviceId, false);
                     } catch (restoreErr) {
                         console.error('Failed to restore previous camera', restoreErr);
                     }
@@ -4361,6 +4440,7 @@ class RoomClient {
     }
 
     closeProducer(type, event = 'Close Producer') {
+        if (type === mediaType.video) this.cameraRequest++;
         if (type === mediaType.audio) {
             this.microphoneRequest++;
             this.disableRNNoiseSuppression();
@@ -5548,6 +5628,7 @@ class RoomClient {
 		this.isMySettingsOpen = false;
 		this.syncSettingsVideoPreview();
         this.saveRecording('Client exiting the room');
+        this.cameraRequest++;
         this.microphoneRequest++;
         this.disableRNNoiseSuppression();
 
@@ -15674,9 +15755,16 @@ class RoomClient {
         });
     }
 
+    // Match the server's notification-mailbox policy without changing identity/avatar handling.
+    isValidNotificationEmail(email) {
+        if (typeof email !== 'string' || email.length > 254 || email !== email.trim()) return false;
+        const emailRegex = /^[A-Z0-9_%+-]+(?:\.[A-Z0-9_%+-]+)*@(?:[A-Z0-9](?:[A-Z0-9-]{0,61}[A-Z0-9])?\.)+[A-Z]{2,63}$/i;
+        return emailRegex.test(email) && email.indexOf('@') <= 64;
+    }
+
     isValidNotifications() {
         const notifyEmailInput = getId('notifyEmailInput');
-        if (!this.isValidEmail(notifyEmailInput.value)) {
+        if (!this.isValidNotificationEmail(notifyEmailInput.value)) {
             notifyEmailInput.value = '';
             this.userLog('warning', 'Email not valid', 'top-end', 6000);
             return false;

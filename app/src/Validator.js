@@ -67,8 +67,10 @@ function hasPathTraversal(input) {
 }
 
 function isValidEmail(email) {
-    const emailRegex = /^[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}$/i;
-    return emailRegex.test(email);
+    // A notification recipient must be a single, unquoted ASCII mailbox, not a repaired address.
+    if (typeof email !== 'string' || email.length > 254 || email !== email.trim()) return false;
+    const emailRegex = /^[A-Z0-9_%+-]+(?:\.[A-Z0-9_%+-]+)*@(?:[A-Z0-9](?:[A-Z0-9-]{0,61}[A-Z0-9])?\.)+[A-Z]{2,63}$/i;
+    return emailRegex.test(email) && email.indexOf('@') <= 64;
 }
 
 function parseEmailList(input) {
