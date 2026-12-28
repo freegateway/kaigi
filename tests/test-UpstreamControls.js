@@ -48,7 +48,7 @@ describe('selected upstream control improvements', () => {
         const clock = sinon.useFakeTimers();
         try {
             let pickerOptions, outside;
-            Object.assign(f.context, { isMobileDevice: false, chatEmojiButton: f.document.getElementById('chatEmojiButton'),
+            Object.assign(f.context, { BUTTONS: { main: { chatButton: true } }, isMobileDevice: false, chatEmojiButton: f.document.getElementById('chatEmojiButton'),
                 chatMessage: f.document.getElementById('message'), getId: id => f.document.getElementById(id),
                 EmojiMart: { Picker: function (options) { pickerOptions = options; return f.document.createElement('div'); } },
                 handleClickOutside: (_picker, _button, callback) => { outside = callback; },
@@ -67,6 +67,10 @@ describe('selected upstream control improvements', () => {
             button.dispatchEvent(new f.dom.window.MouseEvent('mouseleave')); clock.tick(350);
             assert.equal(f.client.isChatEmojiOpen, true);
             assert.equal(f.document.getElementById('message').value, '👍');
+            f.context.BUTTONS.main.chatButton = false;
+            pickerOptions.onEmojiSelect({ native: '🙂' });
+            assert.equal(f.document.getElementById('message').value, '👍');
+            f.context.BUTTONS.main.chatButton = true;
             outside();
             assert.equal(f.client.isChatEmojiOpen, false);
             assert.equal(f.client.isChatEmojiLocked, false);

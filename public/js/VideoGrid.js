@@ -293,6 +293,7 @@ window.addEventListener(
                 rc?.fitPinnedPanelsToWindow?.();
                 resizeChatRoom();
                 resizeTranscriptionRoom();
+                document.querySelectorAll('.navbar-dropdown-content.show').forEach(menu => menu._positionDropdown?.());
             });
         });
     },

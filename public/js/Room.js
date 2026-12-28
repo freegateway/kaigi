@@ -3380,8 +3380,9 @@ function handleButtons() {
     chatMinButton.onclick = () => {
         rc.chatMinimize();
     };
-    chatCleanTextButton.onclick = () => {
+    chatCleanTextButton.onclick = (event) => {
         rc.cleanMessage();
+        if (!isMobileDevice || event.detail === 0) chatMessage.focus();
     };
     chatPasteButton.onclick = () => {
         rc.pasteMessage();
@@ -4913,24 +4914,26 @@ function replaceEmojiShortcuts(text) {
 }
 
 function handleInputs() {
+    let composing = false;
+    const refresh = () => rc.checkLineBreaks();
+    chatMessage.oncompositionstart = () => { composing = true; };
+    chatMessage.oncompositionend = () => { composing = false; refresh(); };
     chatMessage.onkeydown = (e) => {
+        // IME candidate confirmation (notably Japanese) is not a send action.
+        if (composing || e.isComposing || e.keyCode === 229) return;
         if (e.key === 'Enter' && (isMobileDevice || !e.shiftKey)) {
             e.preventDefault();
             chatSendButton.click();
         }
     };
-    chatMessage.oninput = function () {
+    chatMessage.oninput = function (event) {
         rc.emitChatTyping();
-        if (isChatPasteTxt) return;
-        this.value = replaceEmojiShortcuts(this.value);
-        rc.checkLineBreaks();
-        updateChatCharCount();
+        if (!composing && !event?.isComposing && !isChatPasteTxt) this.value = replaceEmojiShortcuts(this.value);
+        refresh();
     };
 
-    chatMessage.onpaste = () => {
-        isChatPasteTxt = true;
-        rc.checkLineBreaks();
-    };
+    chatMessage.onpaste = () => { isChatPasteTxt = true; };
+    rc.observeChatComposer();
 }
 
 // ####################################################
@@ -4975,7 +4978,9 @@ function handleChatEmojiPicker() {
     rc.getId('chatEmoji').appendChild(emojiPicker);
 
     function addEmojiToMsg(data) {
+        if (BUTTONS.main.chatButton === false || rc.chatDraftsDisposed) return;
         chatMessage.value += data.native;
+        rc.checkLineBreaks();
         if (!rc.isChatEmojiLocked) rc.setChatEmojiOpen(false);
     }
 

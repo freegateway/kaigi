@@ -498,7 +498,7 @@ body {
     overflow: hidden;
     border: none;
     border-radius: var(--radius-lg);
-    background: var(--room-stage-bg);
+    background: #000;
     box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.035);
 }
 
@@ -524,7 +524,7 @@ body {
     text-align: center;
     border: 1px dashed transparent;
     border-radius: var(--radius-md);
-    background: rgba(0, 0, 0, 0.25);
+    background: #000;
     user-select: none;
     transition:
         background-color var(--motion-base) ease,
@@ -617,8 +617,8 @@ body {
 
 .init-video-off.clickable:hover,
 .init-video-off.clickable:focus-visible {
-    border-color: var(--room-border-strong);
-    background: rgba(255, 255, 255, 0.04);
+    border-color: rgba(255, 255, 255, 0.4);
+    background: #0a0a0a;
     outline: none;
 }
 

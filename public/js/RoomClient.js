@@ -7052,6 +7052,7 @@ class RoomClient {
         proxyButton.removeAttribute('data-pin-target');
         proxyButton.addEventListener('click', () => sourceButton.click());
         const item = this.createDropdownItem(proxyButton, label);
+        if (tier === 'compact') item._compactSource = sourceButton;
         if (['Pin Video', 'Pin'].includes(label)) item.dataset.pinSource = sourceButton.id;
         return item;
     }
@@ -7087,6 +7088,15 @@ class RoomClient {
         let closeTimer = null;
 
         const positionDropdown = () => {
+            // Keep proxies for compact actions only when the original cannot be used.
+            for (const item of dropdownContent.querySelectorAll('.navbar-dropdown-item')) {
+                const source = item._compactSource;
+                if (!source) continue;
+                const visible = source.getClientRects().length > 0 &&
+                    window.getComputedStyle(source).visibility === 'visible';
+                // Never hide a focused menu action during a resize.
+                item.classList.toggle('in-bar', visible && !item.contains(document.activeElement));
+            }
             const gap = 2;
             const viewportMargin = 8;
             const buttonRect = dropdownBtn.getBoundingClientRect();
@@ -7533,6 +7543,7 @@ class RoomClient {
             this.chatCenter();
             if (playOpenSound) this.sound('open');
             this.showPeerAboutAndMessages(this.chatPeerId, this.chatPeerName, this.chatPeerAvatar);
+            this.checkLineBreaks();
         }
         isParticipantsListOpen = !isParticipantsListOpen;
         this.isChatOpen = !this.isChatOpen;
@@ -7873,9 +7884,7 @@ class RoomClient {
         this.chatDraftPeerId = peerId;
         chatMessage.value = draft?.text || '';
         isChatPasteTxt = draft?.isPasted || false;
-        chatMessage.setAttribute('rows', '1');
         this.checkLineBreaks();
-        updateChatCharCount();
     }
 
     forgetChatDraft(peerId) {
@@ -7894,9 +7903,12 @@ class RoomClient {
         this.chatDraftsDisposed = true;
         ++this.chatDraftGeneration;
         this.chatDrafts?.clear();
+        this.chatComposerObserver?.disconnect();
+        this.chatComposerObserver = null;
         if (typeof chatMessage !== 'undefined' && chatMessage) {
             chatMessage.value = '';
             isChatPasteTxt = false;
+            this.checkLineBreaks();
         }
     }
 
@@ -7905,7 +7917,8 @@ class RoomClient {
         isChatPasteTxt = false;
         this.stopChatTyping();
         chatMessage.value = '';
-        chatMessage.setAttribute('rows', '1');
+        this.checkLineBreaks();
+        // Clearing explicitly resets even if called before the input handlers are installed.
         const charCount = this.getId('chatCharCount');
         if (charCount) {
             charCount.textContent = '';
@@ -7914,14 +7927,16 @@ class RoomClient {
     }
 
     pasteMessage() {
+        if (BUTTONS.main.chatButton === false || this.chatDraftsDisposed) return;
         const generation = this.chatDraftGeneration;
         navigator.clipboard
             .readText()
             .then((text) => {
-                if (this.chatDraftsDisposed || generation !== this.chatDraftGeneration) return;
+                if (BUTTONS.main.chatButton === false || this.chatDraftsDisposed || generation !== this.chatDraftGeneration) return;
                 chatMessage.value += text;
                 isChatPasteTxt = true;
                 this.checkLineBreaks();
+                if (!this.isMobileDevice) chatMessage.focus();
             })
             .catch((err) => {
                 console.error('Failed to read clipboard contents: ', err);
@@ -8961,9 +8976,41 @@ class RoomClient {
     }
 
     checkLineBreaks() {
-        chatMessage.style.height = '';
-        if (this.getLineBreaks(chatMessage.value) > 0 || chatMessage.value.length > 50) {
-            chatMessage.setAttribute('rows', '2');
+        if (typeof chatMessage === 'undefined' || !chatMessage) return;
+        if (typeof updateChatCharCount === 'function') updateChatCharCount();
+        // An invisible panel has no measurable text layout. Measure again on open.
+        if (!chatMessage.offsetWidth) return;
+        chatMessage.style.height = 'auto';
+        chatMessage.style.height = `${chatMessage.scrollHeight}px`;
+        this.positionChatEmojiPicker();
+    }
+
+    positionChatEmojiPicker() {
+        const chat = this.getId('chat');
+        const footer = chat?.querySelector('.chat-message');
+        if (!footer || !chat.offsetHeight) return;
+        const typing = this.getId('chatTypingIndicator');
+        chat.style.setProperty('--chat-composer-height', `${footer.offsetHeight + (typing?.offsetHeight || 0)}px`);
+    }
+
+    observeChatComposer() {
+        if (this.chatComposerObserver || typeof ResizeObserver === 'undefined') return;
+        const chat = this.getId('chat');
+        if (!chat) return;
+        let width = -1;
+        let height = -1;
+        this.chatComposerObserver = new ResizeObserver(() => {
+            if (this.chatDraftsDisposed) return;
+            // Only re-measure text if wrapping or available height changed.
+            if (width !== chatMessage.offsetWidth || height !== chat.offsetHeight) {
+                width = chatMessage.offsetWidth;
+                height = chat.offsetHeight;
+                this.checkLineBreaks();
+            }
+            this.positionChatEmojiPicker();
+        });
+        for (const element of [chat, chatMessage, chat.querySelector('.chat-message'), this.getId('chatTypingIndicator')]) {
+            if (element) this.chatComposerObserver.observe(element);
         }
     }
 
@@ -15562,7 +15609,6 @@ class RoomClient {
             notifications: {
                 mode: {
                     email: notifyEmailInput.value,
-                    //slack...
                 },
                 events: {
                     join: switchNotifyUserJoin.checked,
