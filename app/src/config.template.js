@@ -203,7 +203,6 @@ if (process.env.UI_LANGUAGES) {
 // 1. Environment Detection & System Configuration
 // ==============================================
 
-const PLATFORM = os.platform();
 const IS_DOCKER = fs.existsSync('/.dockerenv');
 const ENVIRONMENT = process.env.NODE_ENV || 'development';
 const WEB_LISTEN_IP = process.env.SERVER_LISTEN_IP || '0.0.0.0';
@@ -232,7 +231,6 @@ const NUM_WORKERS = Math.min(process.env.SFU_NUM_WORKERS || automaticWorkers, NU
 // 3. FFmpeg Path Configuration
 // ==============================================
 
-const RTMP_FFMPEG_PATH = process.env.RTMP_FFMPEG_PATH || getFFmpegPath(PLATFORM);
 
 const webDeployment = require('./WebDeployment').settings();
 function validateInstanceNetwork() {
@@ -358,9 +356,6 @@ module.exports = {
          * - list           → comma-separated origins, 'self' is always implicitly included.
          *                    Wildcards like https://*.example.com are valid in CSP.
          *
-         * IMPORTANT: This affects the widget too — the MiroTalk widget embeds
-         * the room in an iframe on the host site, so every site that should
-         * load the widget must be listed here.
          */
         embed: {
             allowedOrigins: process.env.ALLOWED_EMBED_ORIGINS
@@ -384,7 +379,6 @@ module.exports = {
          * Core Settings:
          * ------------------------
          * - enabled        : Enable recording functionality
-         * - uploadToS3     : Fixed to false in HARDENED; cloud uploads are disabled.
          * - endpoint       : Leave empty ('') to store recordings locally OR
          *   - Set to a valid URL (e.g., 'http://localhost:8080/') to:
          *      - Push recordings to a remote server
@@ -411,7 +405,6 @@ module.exports = {
          */
         recording: {
             enabled: process.env.RECORDING_ENABLED === 'true',
-            uploadToS3: false,
             endpoint: process.env.RECORDING_ENDPOINT || '',
             dir: runtimePaths.recordingDirectory(process.env.RECORDING_DIR),
             maxFileSize: process.env.RECORDING_MAX_FILE_SIZE || 1 * 1024 * 1024 * 1024, // 1GB
@@ -422,34 +415,6 @@ module.exports = {
             },
         },
 
-        // RTMP streaming is disabled in HARDENED.
-        // Retained fields describe the upstream data shape; they do not enable this feature.
-
-        rtmp: {
-            enabled: false,
-            fromFile: process.env.RTMP_FROM_FILE !== 'false',
-            fromUrl: process.env.RTMP_FROM_URL !== 'false',
-            fromStream: process.env.RTMP_FROM_STREAM !== 'false',
-            maxStreams: parseInt(process.env.RTMP_MAX_STREAMS) || 1,
-            allowCustomUrl: process.env.RTMP_ALLOW_CUSTOM_URL === 'true',
-            useNodeMediaServer: process.env.RTMP_USE_NODE_MEDIA_SERVER !== 'false',
-            server: process.env.RTMP_SERVER || 'rtmp://localhost:1935',
-            appName: process.env.RTMP_APP_NAME || 'live',
-            streamKey: process.env.RTMP_STREAM_KEY || '',
-            secret: process.env.RTMP_SECRET || 'mirotalkRtmpSecret',
-            apiSecret: process.env.RTMP_API_SECRET || '',
-            expirationHours: parseInt(process.env.RTMP_EXPIRATION_HOURS) || 4,
-            dir: process.env.RTMP_DIR || '../rtmp',
-            ffmpegPath: RTMP_FFMPEG_PATH,
-            platform: PLATFORM,
-            videoQuality: process.env.RTMP_VIDEO_QUALITY || '720p',
-            maxVideoQuality: process.env.RTMP_MAX_VIDEO_QUALITY || '1080p',
-            allowQualitySelection: process.env.RTMP_ALLOW_QUALITY_SELECTION !== 'false',
-            videoBitrate: parseInt(process.env.RTMP_VIDEO_BITRATE) || 0,
-            videoFps: parseInt(process.env.RTMP_VIDEO_FPS) || 30,
-            videoPreset: process.env.RTMP_VIDEO_PRESET || 'veryfast',
-            audioBitrate: parseInt(process.env.RTMP_AUDIO_BITRATE) || 128,
-        },
     },
 
     // ==============================================
@@ -513,7 +478,7 @@ module.exports = {
          * OpenID Connect (OIDC) Authentication Configuration
          * =================================================
          * Configures authentication using OpenID Connect (OIDC), allowing integration with
-         * identity providers like Auth0, Okta, Keycloak, etc.
+         * self-hosted identity providers such as Keycloak.
          *
          * Structure:
          * - enabled                                : Master switch for OIDC authentication
@@ -604,27 +569,18 @@ module.exports = {
          * Authentication Methods:
          * ----------------------
          * - Local users (defined in config or via HOST_USERS env variable)
-         * - API/database validation (users_from_db=true)
+         * - LDAP authentication where configured
          *
          * Core Settings:
          * --------------
          * - protected      : Enable/disable host protection globally
          * - user_auth      : Require user authentication for host access
-         * - users_from_db  : Fetch users from API/database instead of local config
          * - maxAttempts    : Maximum login attempts before temporary block
          * - minBlockTime   : Block duration in minutes after max attempts exceeded
          *
-         * API Integration:
-         * ---------------
-         * - users_api_secret_key    : Secret key for API authentication
-         * - users_api_endpoint      : Endpoint to validate user credentials
-         * - users_api_room_allowed  : Endpoint to check if user can access a room
-         * - users_api_rooms_allowed : Endpoint to get allowed rooms for a user
-         * - api_room_exists         : Endpoint to verify if a room exists
-         *
          * Local User Configuration:
          * ------------------------
-         * - users: Array of authorized users (used if users_from_db=false)
+         * - users: Array of authorized users
          *   - Define via HOST_USERS env variable:
          *     HOST_USERS is supplied by the rc script from the root-only users file.
          *     (Each user separated by '|', fields by ':', allowed_rooms comma-separated or '*' for all)
@@ -655,15 +611,6 @@ module.exports = {
 
             maxAttempts: process.env.HOST_MAX_LOGIN_ATTEMPTS || 5,
             minBlockTime: process.env.HOST_MIN_LOGIN_BLOCK_TIME || 15, // in minutes
-
-            users_from_db: process.env.HOST_USERS_FROM_DB === 'true',
-            users_api_secret_key: process.env.USERS_API_SECRET || 'mirotalkweb_default_secret',
-            users_api_endpoint: process.env.USERS_API_ENDPOINT || 'http://localhost:9000/api/v1/user/isAuth', // 'https://webrtc.mirotalk.com/api/v1/user/isAuth'
-            users_api_room_allowed:
-                process.env.USERS_ROOM_ALLOWED_ENDPOINT || 'http://localhost:9000/api/v1/user/isRoomAllowed', // 'https://webrtc.mirotalk.com/api/v1/user/isRoomAllowed'
-            users_api_rooms_allowed:
-                process.env.USERS_ROOMS_ALLOWED_ENDPOINT || 'http://localhost:9000/api/v1/user/roomsAllowed', // 'https://webrtc.mirotalk.com/api/v1/user/roomsAllowed'
-            api_room_exists: process.env.ROOM_EXISTS_ENDPOINT || 'http://localhost:9000/api/v1/room/exists', // 'https://webrtc.mirotalk.com//api/v1/room/exists'
 
             users: process.env.HOST_USERS !== undefined
                 ? ((hostUsers) => { delete process.env.HOST_USERS; return hostUsers; })(process.env.HOST_USERS)
@@ -715,7 +662,6 @@ module.exports = {
      * - meeting    : Enable/disable single meeting operations [true/false] (default: true)
      * - join       : Enable/disable meeting join endpoint [true/false] (default: true)
      * - token      : Enable/disable token generation endpoint [true/false] (default: false)
-     * - mattermost : Enable/disable Mattermost webhook integration [true/false] (default: true)
      *
      * API Documentation:
      * ------------------
@@ -730,7 +676,6 @@ module.exports = {
             meetingEnd: process.env.API_ALLOW_MEETING_END === 'true',
             join: process.env.API_ALLOW_JOIN !== 'false',
             token: process.env.API_ALLOW_TOKEN === 'true',
-            mattermost: process.env.API_ALLOW_MATTERMOST !== 'false',
         },
     },
 
@@ -739,46 +684,6 @@ module.exports = {
     // ==============================================
 
     integrations: {
-        // Hosted OpenAI chat is disabled in HARDENED.
-        // Retained fields describe the upstream data shape; they do not enable this feature.
-
-        chatGPT: {
-            enabled: false,
-            basePath: process.env.CHATGPT_BASE_PATH || 'https://api.openai.com/v1/',
-            apiKey: process.env.CHATGPT_API_KEY || '',
-            model: process.env.CHATGPT_MODEL || 'gpt-3.5-turbo',
-            max_tokens: parseInt(process.env.CHATGPT_MAX_TOKENS) || 1024,
-            temperature: parseInt(process.env.CHATGPT_TEMPERATURE) || 0.7,
-        },
-
-        // Hosted DeepSeek chat is disabled in HARDENED.
-        // Retained fields describe the upstream data shape; they do not enable this feature.
-
-        deepSeek: {
-            enabled: false,
-            basePath: process.env.DEEP_SEEK_BASE_PATH || 'https://api.deepseek.com/v1/',
-            apiKey: process.env.DEEP_SEEK_API_KEY || '',
-            model: process.env.DEEP_SEEK_MODEL || 'deepseek-v4-flash',
-            max_tokens: parseInt(process.env.DEEP_SEEK_MAX_TOKENS) || 1024,
-            temperature: parseInt(process.env.DEEP_SEEK_TEMPERATURE) || 0.7,
-        },
-
-        // Whisper transcription is disabled in HARDENED.
-        // Retained fields describe the upstream data shape; they do not enable this feature.
-
-        whisper: {
-            enabled: false,
-            basePath: process.env.WHISPER_BASE_PATH || 'https://api.openai.com/v1/',
-            apiKey: process.env.WHISPER_API_KEY || '',
-            model: process.env.WHISPER_MODEL || 'whisper-1',
-            language: process.env.WHISPER_LANGUAGE || '',
-            segmentSeconds: parseInt(process.env.WHISPER_SEGMENT_SECONDS) || 5,
-            maxAudioBytes: parseInt(process.env.WHISPER_MAX_AUDIO_BYTES) || 25 * 1024 * 1024,
-        },
-
-        // HARDENED excludes external VideoAI providers.
-        videoAI: { enabled: false },
-
         /**
          * Email Notification Configuration
          * ===============================
@@ -795,24 +700,6 @@ module.exports = {
          * - from       : Sender email address (default: same as username)
          * - sendTo     : Recipient email for alerts and notifications
          *
-         * Common Providers:
-         * ----------------
-         * Gmail:
-         * - host: smtp.gmail.com
-         * - port: 587
-         *
-         * Office365:
-         * - host: smtp.office365.com
-         * - port: 587
-         *
-         * SendGrid:
-         * - host: smtp.sendgrid.net
-         * - port: 587
-         *
-         * Mailpit (local testing):
-         * - host: localhost
-         * - port: 1025
-         * - docker-compose-mailpit.yml
          */
         email: {
             alert: process.env.EMAIL_ALERTS_ENABLED === 'true',
@@ -822,65 +709,7 @@ module.exports = {
             username: process.env.EMAIL_USERNAME || 'test',
             password: process.env.EMAIL_PASSWORD || 'test',
             from: process.env.EMAIL_FROM || process.env.EMAIL_USERNAME,
-            sendTo: process.env.EMAIL_SEND_TO || 'test@mirotalk.com',
-        },
-
-        // Mattermost integration is disabled in HARDENED.
-        // Retained fields describe the upstream data shape; they do not enable this feature.
-
-        mattermost: {
-            enabled: false,
-            serverUrl: process.env.MATTERMOST_SERVER_URL || '',
-            username: process.env.MATTERMOST_USERNAME || '',
-            password: process.env.MATTERMOST_PASSWORD || '',
-            token: process.env.MATTERMOST_TOKEN || '',
-            commands: [
-                {
-                    name: process.env.MATTERMOST_COMMAND_NAME || '/sfu',
-                    message: process.env.MATTERMOST_DEFAULT_MESSAGE || 'Here is your meeting room:',
-                },
-            ],
-            texts: [
-                {
-                    name: process.env.MATTERMOST_COMMAND_NAME || '/sfu',
-                    message: process.env.MATTERMOST_DEFAULT_MESSAGE || 'Here is your meeting room:',
-                },
-            ],
-        },
-
-        // Discord integration is disabled in HARDENED.
-        // Retained fields describe the upstream data shape; they do not enable this feature.
-
-        discord: {
-            enabled: false,
-            token: process.env.DISCORD_TOKEN || '',
-            commands: [
-                {
-                    name: process.env.DISCORD_COMMAND_NAME || '/sfu',
-                    message: process.env.DISCORD_DEFAULT_MESSAGE || 'Here is your SFU meeting room:',
-                    baseUrl: process.env.DISCORD_BASE_URL || 'https://sfu.mirotalk.com/join/',
-                },
-            ],
-        },
-
-        // ngrok tunnelling is disabled in HARDENED.
-        // Retained fields describe the upstream data shape; they do not enable this feature.
-
-        ngrok: {
-            enabled: false,
-            authToken: process.env.NGROK_AUTH_TOKEN || '',
-        },
-
-        // Sentry reporting is disabled in HARDENED.
-        // Retained fields describe the upstream data shape; they do not enable this feature.
-
-        sentry: {
-            enabled: false,
-            logLevels: process.env.SENTRY_LOG_LEVELS
-                ? process.env.SENTRY_LOG_LEVELS.split(splitChar).map((level) => level.trim())
-                : ['error'],
-            DSN: process.env.SENTRY_DSN || '',
-            tracesSampleRate: Math.min(Math.max(parseFloat(process.env.SENTRY_TRACES_SAMPLE_RATE) || 0.5, 0), 1),
+            sendTo: process.env.EMAIL_SEND_TO || '',
         },
 
         /**
@@ -900,21 +729,9 @@ module.exports = {
          */
         webhook: {
             enabled: process.env.WEBHOOK_ENABLED === 'true',
-            url: process.env.WEBHOOK_URL || 'https://your-site.com/webhook-endpoint',
+            url: process.env.WEBHOOK_URL || '',
         },
 
-        // Amazon S3 storage is disabled in HARDENED.
-        // Retained fields describe the upstream data shape; they do not enable this feature.
-
-        s3: {
-            enabled: false,
-            accessKeyId: process.env.S3_ACCESS_KEY_ID || 'your-access-key-id',
-            secretAccessKey: process.env.S3_SECRET_ACCESS_KEY || 'your-secret-access-key',
-            bucket: process.env.S3_BUCKET || 'mirotalk',
-            region: process.env.S3_REGION || 'us-east-2',
-            endpoint: process.env.S3_ENDPOINT || '',
-            forcePathStyle: process.env.S3_FORCE_PATH_STYLE === 'true',
-        },
     },
 
     // ==============================================
@@ -1101,48 +918,6 @@ module.exports = {
                 html: require('./AboutContent').renderAbout(sourceCodeUrl),
             },
 
-            // Support widget is disabled in HARDENED.
-            // Retained fields describe the upstream data shape; they do not enable this feature.
-
-            widget: {
-                enabled: false,
-                roomId: process.env.WIDGET_ROOM_ID || 'support-room',
-                theme: process.env.WIDGET_THEME || 'dark',
-                widgetState: process.env.WIDGET_STATE || 'minimized',
-                widgetType: process.env.WIDGET_TYPE || 'support',
-                supportWidget: {
-                    position: process.env.WIDGET_SUPPORT_POSITION || 'top-right',
-                    expertImages: process.env.WIDGET_SUPPORT_EXPERT_IMAGES
-                        ? process.env.WIDGET_SUPPORT_EXPERT_IMAGES.split(splitChar)
-                              .map((url) => url.trim())
-                              .filter(Boolean)
-                        : [
-                              'https://photo.cloudron.pocketsolution.net/uploads/original/95/7d/a5f7f7a2c89a5fee7affda5f013c.jpeg',
-                          ],
-                    buttons: {
-                        audio: process.env.WIDGET_SUPPORT_BUTTON_AUDIO !== 'false',
-                        video: process.env.WIDGET_SUPPORT_BUTTON_VIDEO !== 'false',
-                        screen: process.env.WIDGET_SUPPORT_BUTTON_SCREEN !== 'false',
-                        chat: process.env.WIDGET_SUPPORT_BUTTON_CHAT !== 'false',
-                        join: process.env.WIDGET_SUPPORT_BUTTON_JOIN !== 'false',
-                    },
-                    checkOnlineStatus: process.env.WIDGET_SUPPORT_CHECK_ONLINE_STATUS === 'true',
-                    isOnline: process.env.WIDGET_SUPPORT_IS_ONLINE !== 'false',
-                    customMessages: {
-                        heading: process.env.WIDGET_SUPPORT_HEADING || 'Need Help?',
-                        subheading:
-                            process.env.WIDGET_SUPPORT_SUBHEADING || 'Get instant support from our expert team!',
-                        connectText: process.env.WIDGET_SUPPORT_CONNECT_TEXT || 'connect in < 5 seconds',
-                        onlineText: process.env.WIDGET_SUPPORT_ONLINE_TEXT || 'We are online',
-                        offlineText: process.env.WIDGET_SUPPORT_OFFLINE_TEXT || 'We are offline',
-                        poweredBy: process.env.WIDGET_SUPPORT_POWERED_BY || 'Powered by MiroTalk SFU',
-                    },
-                },
-                alert: {
-                    enabled: process.env.WIDGET_ALERT_ENABLED === 'true',
-                    type: process.env.WIDGET_ALERT_TYPE || 'email',
-                },
-            },
             //...
         },
 
@@ -1226,11 +1001,9 @@ module.exports = {
                 joinLockButton: false,
                 sendEmailInvitation: false,
                 micOptionsButton: process.env.SHOW_MIC_OPTIONS !== 'false',
-                tabRTMPStreamingBtn: false,
                 tabNotificationsBtn: process.env.SHOW_NOTIFICATIONS_TAB !== 'false',
                 tabNetworkBtn: process.env.SHOW_NETWORK_TAB !== 'false',
                 tabModerator: process.env.SHOW_MODERATOR_TAB !== 'false',
-                tabVideoAIBtn: process.env.SHOW_VIDEOAI_TAB !== 'false',
                 tabRecording: features.ENABLE_RECORDING && process.env.SHOW_RECORDING_TAB !== 'false',
                 host_only_recording: process.env.HOST_ONLY_RECORDING !== 'false',
                 pushToTalk: process.env.ENABLE_PUSH_TO_TALK !== 'false',
@@ -1306,8 +1079,6 @@ module.exports = {
                 chatMarkdownButton: process.env.SHOW_CHAT_MARKDOWN !== 'false',
                 chatSpeechStartButton: false,
                 chatTyping: features.ENABLE_CHAT_TYPING,
-                chatGPT: false,
-                deepSeek: false,
             },
 
             // Poll interface controls
@@ -1340,21 +1111,6 @@ module.exports = {
     // ==============================================
 
     features: {
-        /**
-         * Survey Configuration (QuestionPro)
-         * =================================
-         * Settings for user feedback and survey integration
-         *
-         * Setup Instructions:
-         * ------------------
-         * 1. Sign up at https://www.questionpro.com/
-         * 2. Create survey:
-         *    - Use template or custom questions
-         *    - Configure survey logic and branching
-         * 3. Get survey URL:
-         *    - Publish survey
-         *    - Copy "Collect Responses" link
-         */
         survey: {
             enabled: process.env.SURVEY_ENABLED === 'true',
             url: process.env.SURVEY_URL || '',
@@ -1401,14 +1157,6 @@ module.exports = {
             max: Math.max(parseInt(process.env.CREATE_ROOM_RATE_LIMIT_MAX, 10) || 10, 1),
         },
 
-        // External analytics is disabled in HARDENED.
-        // Retained fields describe the upstream data shape; they do not enable this feature.
-
-        stats: {
-            enabled: false,
-            src: '',
-            id: '',
-        },
     },
 
     /**
@@ -1817,31 +1565,4 @@ function scanAllInterfaces(ifaces, excludes) {
 function findValidAddress(addresses) {
     return addresses?.find((addr) => addr.family === 'IPv4' && !addr.internal && !addr.address.startsWith('169.254.'))
         ?.address;
-}
-
-/**
- * Get FFmpeg Path
- * ---------------
- * - Checks common installation locations
- * - Platform-specific paths
- */
-function getFFmpegPath(platform) {
-    const paths = {
-        darwin: ['/usr/local/bin/ffmpeg', '/opt/homebrew/bin/ffmpeg'],
-        linux: ['/usr/bin/ffmpeg', '/usr/local/bin/ffmpeg'],
-        win32: ['C:\\ffmpeg\\bin\\ffmpeg.exe', 'C:\\Program Files\\ffmpeg\\bin\\ffmpeg.exe'],
-    };
-
-    const platformPaths = paths[platform] || ['/usr/bin/ffmpeg'];
-
-    for (const path of platformPaths) {
-        try {
-            fs.accessSync(path);
-            return path;
-        } catch (e) {
-            continue;
-        }
-    }
-
-    return platformPaths[0];
 }

@@ -486,6 +486,7 @@
         "Play shared media": "共有メディアを再生"
     },
     "labels": {
+        "Local read-aloud unavailable": "ローカルの読み上げを利用できません",
         "Auto-open chat": "チャットを自動で開く",
         "Read aloud": "読み上げ",
         "(You)": "（自分）",

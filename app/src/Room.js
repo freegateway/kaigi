@@ -3,7 +3,6 @@
 const { v4: uuidv4 } = require('uuid');
 const config = require('./config');
 const { mediaAllowed } = require('./FeaturePolicy');
-const RtmpStreaming = require('./RtmpStreaming');
 const RoomPolls = require('./RoomPolls');
 const Logger = require('./Logger');
 const log = new Logger('Room');
@@ -42,7 +41,6 @@ module.exports = class Room {
         this._wbShowParticipantNames = false;
         // ##########################
         this.recording = {
-            recSyncServerToS3: config.featurePolicy.ENABLE_RECORDING && ((config?.integrations?.s3?.enabled && config?.media?.recording?.uploadToS3) || false),
             recSyncServerRecording: config.featurePolicy.ENABLE_RECORDING && (config?.media?.recording?.enabled || false),
             recSyncServerEndpoint: config?.media?.recording?.endpoint || '',
         };
@@ -68,16 +66,12 @@ module.exports = class Room {
             screen_annotations_cant_draw: false,
             chat_cant_privately: false,
             chat_cant_publicly: false,
-            chat_cant_chatgpt: false,
-            chat_cant_deep_seek: false,
             media_cant_sharing: false,
             polls_cant_create: false,
         };
         this._followMe = null;
         this.survey = config?.features?.survey;
         this.redirect = config?.features?.redirect;
-        this.videoAIEnabled = config?.integrations?.videoAI?.enabled || false;
-        this.videoAISessionTimeLimit = 0;
         this.peers = new Map();
         this.videoTextAnnotations = new Map();
         this.videoDrawingAnnotations = new Map();
@@ -88,8 +82,6 @@ module.exports = class Room {
         this.routerSettings = config.mediasoup.router;
         this.routerReady = this.createTheRouter();
 
-        // RTMP configuration
-        this.rtmpStreaming = new RtmpStreaming(this);
 
         // Polls
         this.polls = [];
@@ -120,27 +112,8 @@ module.exports = class Room {
                 hostOnlyRecording: this._hostOnlyRecording,
                 whiteboardParticipantNames: this._wbShowParticipantNames,
             },
-            rtmp: {
-                enabled: this.rtmpStreaming.rtmp && this.rtmpStreaming.rtmp.enabled,
-                fromFile: this.rtmpStreaming.rtmp && this.rtmpStreaming.rtmp.fromFile,
-                fromUrl: this.rtmpStreaming.rtmp && this.rtmpStreaming.rtmp.fromUrl,
-                fromStream: this.rtmpStreaming.rtmp && this.rtmpStreaming.rtmp.fromStream,
-                allowCustomUrl: this.rtmpStreaming.rtmp && this.rtmpStreaming.rtmp.allowCustomUrl,
-                allowQualitySelection:
-                    this.rtmpStreaming.rtmp && this.rtmpStreaming.rtmp.allowQualitySelection !== false,
-                videoQuality: this.rtmpStreaming.rtmp && this.rtmpStreaming.rtmp.videoQuality,
-                maxVideoQuality: this.rtmpStreaming.rtmp && this.rtmpStreaming.rtmp.maxVideoQuality,
-            },
-            hostProtected: this.isHostProtected,
-            moderator: this._moderator,
-            followMe: this._followMe,
             survey: this.survey,
             redirect: this.redirect,
-            videoAIEnabled: this.videoAIEnabled,
-            videoAISessionTimeLimit: this.videoAISessionTimeLimit,
-            chatGPTEnabled: config?.integrations?.chatGPT?.enabled || false,
-            whisperEnabled: config?.integrations?.whisper?.enabled || false,
-            whisperSegmentSeconds: config?.integrations?.whisper?.segmentSeconds || 5,
             thereIsPolls: config.featurePolicy.ENABLE_POLLS && this.thereIsPolls(),
             shareMediaData: config.featurePolicy.ENABLE_SHARED_MEDIA ? this.shareMediaData : null,
             dominantSpeaker: this.activeSpeakerObserverEnabled,
@@ -181,46 +154,6 @@ module.exports = class Room {
             const voters = poll.voters ? Object.fromEntries(poll.voters.entries()) : {};
             return { ...poll, voters };
         });
-    }
-
-    // ##############################################
-    // RTMP (delegated to RtmpStreaming)
-    // ##############################################
-
-    isRtmpFileStreamerActive() {
-        return this.rtmpStreaming.isRtmpFileStreamerActive();
-    }
-
-    async getRTMP(dir) {
-        return this.rtmpStreaming.getRTMP(dir);
-    }
-
-    async startRTMP(socket_id, room, host, port, file, customRtmpUrl) {
-        return this.rtmpStreaming.startRTMP(socket_id, room, host, port, file, customRtmpUrl);
-    }
-
-    stopRTMP() {
-        return this.rtmpStreaming.stopRTMP();
-    }
-
-    isRtmpUrlStreamerActive() {
-        return this.rtmpStreaming.isRtmpUrlStreamerActive();
-    }
-
-    async startRTMPfromURL(socket_id, room, host, port, inputVideoURL, customRtmpUrl) {
-        return this.rtmpStreaming.startRTMPfromURL(socket_id, room, host, port, inputVideoURL, customRtmpUrl);
-    }
-
-    stopRTMPfromURL() {
-        return this.rtmpStreaming.stopRTMPfromURL();
-    }
-
-    getRTMPUrl(host, port) {
-        return this.rtmpStreaming.getRTMPUrl(host, port);
-    }
-
-    generateRTMPUrl(baseURL, streamPath, secretKey, expirationHours) {
-        return this.rtmpStreaming.generateRTMPUrl(baseURL, streamPath, secretKey, expirationHours);
     }
 
     // ####################################################
@@ -282,7 +215,6 @@ module.exports = class Room {
     async close() {
         this.closeAudioLevelObserver();
         this.closeActiveSpeakerObserver();
-        this.rtmpStreaming.closeAll();
         this.closeRouter();
         log.debug('Room closed', { room_id: this.id });
     }
@@ -480,12 +412,6 @@ module.exports = class Room {
                 break;
             case 'chat_cant_publicly':
                 this._moderator.chat_cant_publicly = data.status;
-                break;
-            case 'chat_cant_chatgpt':
-                this._moderator.chat_cant_chatgpt = data.status;
-                break;
-            case 'chat_cant_deep_seek':
-                this._moderator.chat_cant_deep_seek = data.status;
                 break;
             case 'media_cant_sharing':
                 this._moderator.media_cant_sharing = data.status;

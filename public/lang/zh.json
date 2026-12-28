@@ -486,6 +486,7 @@
         "Play shared media": "Play shared media"
     },
     "labels": {
+        "Local read-aloud unavailable": "Local read-aloud unavailable",
         "Auto-open chat": "自动打开聊天",
         "Read aloud": "朗读",
         "(You)": "(您)",

@@ -5,14 +5,14 @@ const text = value => typeof value === 'string' && value.length > 0 && value.len
 const acknowledgements = new Set([
     'getMeetingRecordingPolicy', 'createRoom', 'join', 'getRouterRtpCapabilities', 'createWebRtcTransport',
     'connectTransport', 'restartIce', 'produce', 'consume', 'pauseProducer',
-    'resumeProducer', 'resumeConsumer', 'getPeerCounts', 'getRoomInfo', 'getChatGPT', 'getDeepSeek',
-    'getWhisperTranscription', 'talkToOpenAI', 'getRTMP', 'startRTMP', 'startRTMPfromURL', 'exitRoom',
+    'resumeProducer', 'resumeConsumer', 'getPeerCounts', 'getRoomInfo',
+    'getWhisperTranscription', 'exitRoom',
     'getRecUploadToken',
 ]);
 const optionalPayload = new Set([
     'getRouterRtpCapabilities', 'getRoomInfo', 'getRecUploadToken', 'exitRoom', 'getProducers',
     'refreshParticipantsCount', 'requestWhiteboardSnapshot', 'fileAbort',
-    'editorReady', 'updatePoll', 'stopRTMP', 'endOrErrorRTMP', 'stopRTMPfromURL', 'endOrErrorRTMPfromURL',
+    'editorReady', 'updatePoll',
     'setPresenterRole', 'createWebRtcTransport', 'getWhisperTranscription',
 ]);
 const fields = {

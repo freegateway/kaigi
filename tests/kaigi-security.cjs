@@ -39,13 +39,12 @@ function sessions() {
         authSessionCfg: { idleTimeoutMs: 1000, maxAgeMs: 10000 }, randomUUID,
         log: { info() {}, warn() {} },
         decodeToken: token => token,
-        isRoomAllowedForUser: async () => false,
     });
     context.meetingAccess = new (require('../app/src/MeetingAccess').MeetingAccess)({
         provider: { authorize: (s, meeting) => context.localSessionAllowsRoom(s, meeting) }, validateMeeting: () => true,
     });
     vm.runInContext(source.slice(source.indexOf('const authSessions = new Map();'), source.indexOf('function authSessionClientState(')) +
-        source.slice(source.indexOf('    function authenticatedSession('), source.indexOf('    async function isAuthPeer(')) +
+        source.slice(source.indexOf('    function authenticatedSession('), source.indexOf('    function getActiveRooms(')) +
         ';globalThis.api={authSessions,authSessionIsExpired,revokeAuthSession,requireAuthSession,authenticatedSession,sessionAllowsRoom};', context);
     return { ...context.api, sockets, rooms, hostCfg };
 }

@@ -486,6 +486,7 @@
         "Play shared media": "Play shared media"
     },
     "labels": {
+        "Local read-aloud unavailable": "Local read-aloud unavailable",
         "Auto-open chat": "Sohbeti otomatik aç",
         "Read aloud": "Sesli oku",
         "(You)": "(Siz)",

@@ -30,7 +30,7 @@ async function tick() {
     await new Promise((resolve) => setImmediate(resolve));
 }
 
-function createHarness({ server = false, s3 = false, state = 'recording' } = {}) {
+function createHarness({ server = false, state = 'recording' } = {}) {
     const events = [];
     const timers = [];
     const listeners = {};
@@ -126,7 +126,6 @@ function createHarness({ server = false, s3 = false, state = 'recording' } = {})
         recUploadToken: 'test-token',
         recording: {
             recSyncServerRecording: server,
-            recSyncServerToS3: s3,
             recSyncServerEndpoint: 'https://record.example',
         },
         toggleVideoAudioTabs() {},
@@ -242,9 +241,9 @@ describe('recording finalization before room exit', () => {
         assert.equal(h.client.hasPendingRecordingSave(), false);
     });
 
-    for (const s3 of [false, true]) {
-        it(`serializes server blobs and final chunks before ${s3 ? 'S3 finalization' : 'duration repair'}`, async () => {
-            const h = createHarness({ server: true, s3 });
+    {
+        it('serializes server blobs and final chunks before duration repair', async () => {
+            const h = createHarness({ server: true });
             const firstUpload = deferred();
             const finalize = deferred();
             const uploads = [];
@@ -255,7 +254,7 @@ describe('recording finalization before room exit', () => {
                 } else {
                     assert.deepEqual(uploads, [[1, 2], [3], [4, 5], [6]]);
                     assert.equal(options.params.durationMs, 1000);
-                    assert.ok(url.endsWith(s3 ? '/recSyncFinalize' : '/recSyncFixWebm'));
+                    assert.ok(url.endsWith('/recSyncFixWebm'));
                     await finalize.promise;
                 }
                 return { data: 'ok' };
@@ -296,7 +295,7 @@ describe('recording finalization before room exit', () => {
     });
 
     it('propagates server finalization failures', async () => {
-        const h = createHarness({ server: true, s3: true });
+        const h = createHarness({ server: true });
         h.context.axios.post = async () => {
             throw new Error('finalization failed');
         };

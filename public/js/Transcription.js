@@ -10,7 +10,6 @@ class Transcription {
         this.isHidden = true;
         this.showOnMessage = false;
         this.sendToAll = false;
-        this.whisper = new WhisperTranscription(this);
     }
     isSupported() { return false; }
     init() { }

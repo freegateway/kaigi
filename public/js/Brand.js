@@ -115,40 +115,6 @@ let BRAND = {
         title: 'About Kaigi',
         html: '',
     },
-    widget: {
-        enabled: false,
-        roomId: 'support-room',
-        theme: 'dark',
-        widgetState: 'minimized',
-        widgetType: 'support',
-        supportWidget: {
-            position: 'top-right',
-            expertImages: [
-                '/images/avatars/avatar_01.png',
-            ],
-            buttons: {
-                audio: true,
-                video: true,
-                screen: true,
-                chat: true,
-                join: true,
-            },
-            checkOnlineStatus: false,
-            isOnline: true,
-            customMessages: {
-                heading: 'Need Help?',
-                subheading: 'Get instant support from our expert team!',
-                connectText: 'connect in < 5 seconds',
-                onlineText: 'We are online',
-                offlineText: 'We are offline',
-                poweredBy: 'Powered by MiroTalk SFU',
-            },
-            alert: {
-                enabled: false,
-                type: 'email',
-            },
-        },
-    },
     //...
 };
 
@@ -161,7 +127,6 @@ async function initialize() {
 
     customizeApp();
 
-    customizeWidget();
 
     customizeWhoAreYou();
 
@@ -343,25 +308,6 @@ function customizeApp() {
     siteText(document.getElementById('joinRoomLabel') || joinRoomBtn, BRAND.app?.joinButtonLabel, 'JOIN_BUTTON_LABEL');
     siteText(document.getElementById('customizeRoomLabel') || customizeRoomBtn, BRAND.app?.customizeButtonLabel, 'CUSTOMIZE_BUTTON_LABEL');
     siteText(joinLastLabel, BRAND.app?.joinLastLabel, 'JOIN_LAST_LABEL');
-}
-
-// WIDGET customize
-function customizeWidget() {
-    if (BRAND.widget?.enabled) {
-        const domain = window.location.host;
-        const roomId = BRAND.widget?.roomId || 'support-room';
-        const userName = 'guest-' + Math.floor(Math.random() * 10000);
-        if (typeof MiroTalkWidget !== 'undefined') {
-            new MiroTalkWidget(domain, roomId, userName, BRAND.widget);
-        } else {
-            console.warn('MiroTalkWidget is not defined in the current context. Please check Widget.js loading.', {
-                domain,
-                roomId,
-                userName,
-                widget: BRAND.widget,
-            });
-        }
-    }
 }
 
 // SITE metadata

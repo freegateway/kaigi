@@ -231,7 +231,6 @@ if (lastRoomContainer && lastRoom && lastRoomName) {
 const genRoomButton = document.getElementById('genRoomButton');
 const joinRoomButton = document.getElementById('joinRoomButton');
 const customizeRoomButton = document.getElementById('customizeRoomButton');
-const adultCnt = document.getElementById('adultCnt');
 
 if (genRoomButton) {
     genRoomButton.onclick = () => {
@@ -248,12 +247,6 @@ if (joinRoomButton) {
 if (customizeRoomButton) {
     customizeRoomButton.onclick = () => {
         window.location.href = '/customizeRoom';
-    };
-}
-
-if (adultCnt) {
-    adultCnt.onclick = () => {
-        adultContent();
     };
 }
 
@@ -293,16 +286,6 @@ function isValidRoomName(input) {
 
     const pathTraversalPattern = /(\.\.(\/|\\))+/;
     return !pathTraversalPattern.test(input);
-}
-
-function adultContent() {
-    if (
-        confirm(
-            '18+ WARNING! ADULTS ONLY!\n\nExplicit material for viewing by adults 18 years of age or older. You must be at least 18 years old to access to this site!\n\nProceeding you are agree and confirm to have 18+ year.'
-        )
-    ) {
-        window.open('https://luvlounge.ca', '_blank');
-    }
 }
 
 // #########################################################

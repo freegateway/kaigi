@@ -139,7 +139,7 @@ if absent, with 32 random bytes encoded as 64 hexadecimal characters and
 umask 077. It reuses the file on subsequent starts and exports JWT_SECRET;
 it rejects an empty file and does not automatically rotate an existing secret.
 The daemon requires at least 32 characters and rejects the published default.
-Independent authentication, recording-upload and RTMP keys are derived from
+Independent authentication and recording-upload keys are derived from
 this master secret; token verification accepts only HS256.
 Keep the file root-owned and private. Changing it invalidates outstanding
 signed tokens after a service restart.

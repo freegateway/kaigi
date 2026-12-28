@@ -1452,3 +1452,7 @@ obsolete feature-level SHOW_* settings, preserve independent presentation option
 Remove the parallel SCTP chat infrastructure and use the existing authoritative
 Socket.IO path for public/private chat; keep native mediasoup/SDK and RTP/RTCP,
 ICE and DTLS-SRTP unchanged. No new dependencies.
+
+## F62 — Digital Sovereignty cleanup (0.8.36)
+
+FreeGateway adopts the six-point architectural policy in HARDENING.md. Eliminate inherited hosted AI, chat bridges, cloud storage, ngrok, Sentry, widgets, external analytics, unused streaming and HTTP credential/grant API; retain local/LDAP authorization and local-only read-aloud, local media sharing, and server recording. Historical upstream documentation and licences remain. Authenticated session resumption is a separate approved design item, not implemented in this change.

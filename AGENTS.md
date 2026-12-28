@@ -12,7 +12,7 @@
   admission, authorization, or connection. Deny prohibited commands server-side;
   hiding a control is insufficient. Preserve shared ephemeral whiteboards and
   late-join synchronization.
-- Keep browser assets local and cloud integrations excluded. Unsaved annotation
+- Enforce the Digital Sovereignty architectural policy in HARDENING.md; keep browser assets local, remove dormant proprietary service integrations, and permit only explicitly approved self-hostable open-source services. Unsaved annotation
   drafts are private; chat typing is administrator-opt-in. Respect recording
   restrictions and fixed identity fields. Keep security logs structured and free
   of credentials/tokens. Client-supplied proxy headers are not verified identity.

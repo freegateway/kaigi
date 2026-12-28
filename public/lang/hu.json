@@ -486,6 +486,7 @@
         "Play shared media": "Play shared media"
     },
     "labels": {
+        "Local read-aloud unavailable": "Local read-aloud unavailable",
         "Auto-open chat": "Csevegés automatikus megnyitása",
         "Read aloud": "Felolvasás",
         "(You)": "(Te)",
