@@ -68,7 +68,7 @@ describe('peer token privacy', function () {
                 },
                 getActiveRooms: () => [], getRTMPActiveStreams: () => [], presenters: {},
                 log: { debug() {}, warn() {}, error() {} }, widget: { enabled: false, alert: { enabled: true } },
-                nodemailer: { sendEmailNotifications() {} }, handleJoinWebHook: (...args) => hooks.push(args),
+                nodemailer: { sendEmailNotifications() {}, sendEmailAlert() {} }, handleJoinWebHook: (...args) => hooks.push(args),
                 recordingAllowedIn: () => false, serverRecordingEnabled: false, rtmpEnabled: false,
                 securityEvent() {},
             });

@@ -17,7 +17,7 @@ describe('authenticated token payloads', () => {
         assert.equal(decryptPayload(first, keys.authPayload), text);
         assert.equal(Buffer.from(first.slice(3), 'base64url').length, Buffer.byteLength(text) + 12 + 16);
         assert.equal(keys.authPayload.length, 64);
-        for (const key of [keys.auth, keys.recUpload, keys.rtmp, keys.createRoom])
+        for (const key of [keys.auth, keys.recUpload, keys.createRoom])
             assert.throws(() => decryptPayload(first, key), /Invalid token payload/);
         // Existing signing keys remain byte-for-byte compatible.
         assert.equal(keys.auth, deriveKey('token-test-master-0123456789-abcdefghijkl', 'auth'));

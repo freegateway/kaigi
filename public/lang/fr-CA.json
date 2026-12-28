@@ -486,6 +486,7 @@
         "Play shared media": "Lire le média partagé"
     },
     "labels": {
+        "Local read-aloud unavailable": "La lecture à voix haute locale est indisponible",
         "Auto-open chat": "Ouvrir automatiquement le clavardage",
         "Read aloud": "Lire à voix haute",
         "(You)": "(Vous)",

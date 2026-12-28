@@ -35,7 +35,7 @@ const html = {
     snapshot: 'fas fa-camera-retro',
     sendFile: 'fas fa-upload',
     sendMsg: 'fas fa-paper-plane',
-    sendVideo: 'fab fa-youtube',
+    sendVideo: 'fas fa-photo-film',
     ban: 'fas fa-ban',
     kickOut: 'fas fa-times',
     presenterRole: 'fa-solid fa-user-shield',
@@ -98,7 +98,7 @@ const icons = {
     paste: '<i class="fas fa-paste"></i>',
     smile: '<i class="fas fa-face-smile"></i>',
     trash: '<i class="fas fa-trash"></i>',
-    youtube: '<i class="fab fa-youtube"></i>',
+    sharedMedia: '<i class="fas fa-photo-film"></i>',
     times: '<i class="fas fa-times"></i>',
     statusCircle: (status) => `<i class="fa fa-circle ${status}"></i>`,
     robot: '<i class="fas fa-robot"></i>',
@@ -129,13 +129,10 @@ const image = {
     feedback: '../images/feedback.png',
     lobby: '../images/lobby.png',
     email: '../images/email.png',
-    chatgpt: '../images/chatgpt.png',
-    deepSeek: '../images/deepSeek.png',
     all: '../images/all.png',
     forbidden: '../images/forbidden.png',
     broadcasting: '../images/broadcasting.png',
     network: '../images/network.gif',
-    rtmp: '../images/rtmp.png',
     save: '../images/save.png',
     transcription: '../images/transcription.png',
     back: '../images/back.png',
@@ -198,12 +195,6 @@ const _EVENTS = {
     roomUnlock: 'roomUnlock',
     hostOnlyRecordingOn: 'hostOnlyRecordingOn',
     hostOnlyRecordingOff: 'hostOnlyRecordingOff',
-    startRTMP: 'startRTMP',
-    stopRTMP: 'stopRTMP',
-    endRTMP: 'endRTMP',
-    startRTMPfromURL: 'startRTMPfromURL',
-    stopRTMPfromURL: 'stopRTMPfromURL',
-    endRTMPfromURL: 'endRTMPfromURL',
 };
 
 // Enums
@@ -296,8 +287,6 @@ class RoomClient {
         this.iceProducerRestarting = false;
         this.iceConsumerRestarting = false;
 
-        // RTMP selected file name
-        this.selectedRtmpFilename = '';
 
         // Moderator
         this._moderator = {
@@ -311,8 +300,6 @@ class RoomClient {
             screen_annotations_cant_draw: false,
             chat_cant_privately: false,
             chat_cant_publicly: false,
-            chat_cant_chatgpt: false,
-            chat_cant_deep_seek: false,
             media_cant_sharing: false,
             polls_cant_create: false,
         };
@@ -421,9 +408,6 @@ class RoomClient {
 
         this.pollSelectedOptions = {};
         this.pollsCount = 0;
-        this.chatGPTContext = [];
-        this.deepSeekContext = [];
-        this.chatGPTEnabled = false;
         this.chatMessages = [];
         this.leftMsgAvatar = null;
         this.rightMsgAvatar = null;
@@ -445,9 +429,6 @@ class RoomClient {
 
         this.transcription = transcription;
 
-        // RTMP Streamer
-        this.rtmpFileStreamer = false;
-        this.rtmpUrltSreamer = false;
 
         // File transfer settings
         this.fileToSend = null;
@@ -474,13 +455,11 @@ class RoomClient {
         this.recScreenAudioTracks = []; // raw system/tab audio tracks to stop on recording end
         this.recording = {
             recSyncServerRecording: false,
-            recSyncServerToS3: false,
             recSyncServerEndpoint: '',
         };
         this.recSyncTime = 4000; // 4 sec
         this.recSyncChunkSize = 1000000; // 1MB
         this.recUploadToken = ''; // Per-session token authorizing /recSync* uploads (issued on join)
-        this.rtmpStreamToken = ''; // Per-session token authorizing the /rtmp streamer page (issued on join)
         this.sessionId = ''; // Server-side unique conference-instance ID (issued on join)
 
         // Encodings
@@ -751,8 +730,6 @@ class RoomClient {
                     hide(recordingActionButton);
                 }
 
-                // Store the per-session token used to authorize the RTMP streamer page
-                if (room.rtmpStreamToken) this.rtmpStreamToken = room.rtmpStreamToken;
 
                 // Store the server-side unique conference-instance ID for this room instance
                 if (room.sessionId) this.sessionId = room.sessionId;
@@ -912,31 +889,6 @@ class RoomClient {
             // Handle Follow Me state for late joiners
             if (room.followMe && room.followMe.enabled && !isPresenter) {
                 this._pendingFollowMe = room.followMe;
-            }
-            this.chatGPTEnabled = room.chatGPTEnabled || false;
-            // Whisper server-side transcription
-            this.whisperEnabled = false;
-            if (typeof transcription !== 'undefined' && transcription) {
-                transcription.whisper.isEnabled = this.whisperEnabled;
-                transcription.whisper.segmentMs = (room.whisperSegmentSeconds || 5) * 1000;
-                this.whisperEnabled ? show('transcriptWhisperLi') : hide('transcriptWhisperLi');
-            }
-            // Check che RTMP config
-            if (room.rtmp) {
-                console.log('RTMP config', room.rtmp);
-                const { enabled, fromFile, fromUrl, fromStream, allowCustomUrl } = room.rtmp;
-                this.initRtmpQualitySelect(room.rtmp);
-                elemDisplay('tabRTMPStreamingBtn', enabled, 'flex');
-                elemDisplay('rtmpFromFile', fromFile);
-                elemDisplay('rtmpFromUrl', fromUrl);
-                elemDisplay('rtmpFromStream', fromStream);
-                elemDisplay('rtmpCustomDestination', allowCustomUrl);
-                elemDisplay('rtmpDestinationToggle', allowCustomUrl, 'inline-flex');
-                initRtmpModeTabs({ fromFile, fromUrl, fromStream });
-                if (allowCustomUrl) this.initRtmpCustomDestination();
-                if (!fromFile && !fromUrl && !fromStream) {
-                    elemDisplay('tabRTMPStreamingBtn', false);
-                }
             }
             // There is polls
             if (room.thereIsPolls) {
@@ -1694,10 +1646,6 @@ class RoomClient {
         this.socket.on('updateRoomModerator', this.handleUpdateRoomModeratorData);
         this.socket.on('updateRoomModeratorALL', this.handleUpdateRoomModeratorALLData);
         this.socket.on('recordingAction', this.handleRecordingActionData);
-        this.socket.on('endRTMP', this.handleEndRTMP);
-        this.socket.on('errorRTMP', this.handleErrorRTMP);
-        this.socket.on('endRTMPfromURL', this.handleEndRTMPfromURL);
-        this.socket.on('errorRTMPfromURL', this.handleErrorRTMPfromURL);
         this.socket.on('updatePolls', this.handleUpdatePolls);
         this.socket.on('editorChange', this.handleEditorChange);
         this.socket.on('editorActions', this.handleEditorActions);
@@ -1861,8 +1809,7 @@ class RoomClient {
         // Drop messages that violate the current moderator restrictions (defense-in-depth
         // in case a peer bypasses the client-side send guards).
         const isPublicMessage = data.to_peer_id === 'all';
-        const isAIMessage = ['ChatGPT', 'DeepSeek'].includes(data.to_peer_id);
-        if (!isAIMessage) {
+        {
             if (isPublicMessage && this._moderator.chat_cant_publicly) {
                 console.warn('Dropping public message: disabled by moderator', data);
                 return;
@@ -1992,22 +1939,6 @@ class RoomClient {
     handleRecordingActionData = (data) => {
         console.log('SocketOn Recording action:', data);
         this.handleRecordingAction(data);
-    };
-
-    handleEndRTMP = (data) => {
-        this.endRTMP(data);
-    };
-
-    handleErrorRTMP = (data) => {
-        this.errorRTMP(data);
-    };
-
-    handleEndRTMPfromURL = (data) => {
-        this.endRTMPfromURL(data);
-    };
-
-    handleErrorRTMPfromURL = (data) => {
-        this.errorRTMPfromURL(data);
     };
 
     handleUpdatePolls = (data) => {
@@ -5425,8 +5356,6 @@ class RoomClient {
         this.microphoneRequest++;
         this.disableRNNoiseSuppression();
 
-        if (this.rtmpFilestreamer) this.stopRTMP();
-        if (this.rtmpUrlstreamer) this.stopRTMPfromURL();
 
         const clean = () => {
             this._isConnected = false;
@@ -5469,10 +5398,6 @@ class RoomClient {
                 this.socket.off('updateRoomModerator');
                 this.socket.off('updateRoomModeratorALL');
                 this.socket.off('recordingAction');
-                this.socket.off('endRTMP');
-                this.socket.off('errorRTMP');
-                this.socket.off('endRTMPfromURL');
-                this.socket.off('errorRTMPfromURL');
                 this.socket.off('updatePolls');
                 this.socket.off('editorChange');
                 this.socket.off('editorActions');
@@ -7946,7 +7871,7 @@ class RoomClient {
     sendMessage() {
         if (BUTTONS.main.chatButton === false || this.socket.connected === false) return;
         if (this.chatDraftsDisposed || this.chatDraftPeerId !== this.chatPeerId) return;
-        if (!this.thereAreParticipants() && !isChatGPTOn && !isDeepSeekOn && !(false && false)) {
+        if (!this.thereAreParticipants()) {
             this.cleanMessage();
             isChatPasteTxt = false;
             return this.userLog('info', 'No participants in the room', 'top-end');
@@ -8005,127 +7930,7 @@ class RoomClient {
             msg_id: msg_id,
         };
 
-        if (isChatGPTOn) {
-            if (this._moderator.chat_cant_chatgpt) {
-                this.cleanMessage();
-                return this.userLog(
-                    'warning',
-                    'The moderator does not allow you to chat with ChatGPT',
-                    'top-end',
-                    6000
-                );
-            }
-
-
-            data.to_peer_id = 'ChatGPT';
-            data.to_peer_name = 'ChatGPT';
-            console.log('Send message:', data);
-            this.socket.emit('message', data);
-            this.setMsgAvatar('left', this.peer_name, this.peer_avatar);
-            this.appendMessage(
-                'left',
-                this.leftMsgAvatar,
-                this.peer_name,
-                this.peer_id,
-                peer_msg,
-                data.to_peer_id,
-                data.to_peer_name
-            );
-            this.cleanMessage();
-
-            this.showAITypingIndicator('ChatGPT');
-
-            this.socket
-                .request('getChatGPT', {
-                    time: getDataTimeString(),
-                    room: this.room_id,
-                    name: this.peer_name,
-                    prompt: peer_msg,
-                    context: this.chatGPTContext,
-                })
-                .then((completion) => {
-                    this.hideAITypingIndicator('ChatGPT');
-                    if (!completion) return;
-                    const { message, context } = completion;
-                    this.chatGPTContext = context ? context : [];
-                    console.log('Receive message:', message);
-                    this.setMsgAvatar('right', 'ChatGPT');
-                    this.appendMessage('right', image.chatgpt, 'ChatGPT', this.peer_id, message, 'ChatGPT', 'ChatGPT');
-                    this.speechInMessages
-                        ? this.speechMessage(true, 'ChatGPT', message)
-                        : this.sound('message');
-                })
-                .catch((err) => {
-                    this.hideAITypingIndicator('ChatGPT');
-                    console.log('ChatGPT error:', err);
-                });
-        }
-
-        if (isDeepSeekOn) {
-            if (this._moderator.chat_cant_deep_seek) {
-                this.cleanMessage();
-                return this.userLog(
-                    'warning',
-                    'The moderator does not allow you to chat with DeepSeek',
-                    'top-end',
-                    6000
-                );
-            }
-            data.to_peer_id = 'DeepSeek';
-            data.to_peer_name = 'DeepSeek';
-            console.log('Send message:', data);
-            this.socket.emit('message', data);
-            this.setMsgAvatar('left', this.peer_name, this.peer_avatar);
-            this.appendMessage(
-                'left',
-                this.leftMsgAvatar,
-                this.peer_name,
-                this.peer_id,
-                peer_msg,
-                data.to_peer_id,
-                data.to_peer_name
-            );
-            this.cleanMessage();
-
-            this.showAITypingIndicator('DeepSeek');
-
-            this.socket
-                .request('getDeepSeek', {
-                    time: getDataTimeString(),
-                    room: this.room_id,
-                    name: this.peer_name,
-                    prompt: peer_msg,
-                    context: this.deepSeekContext,
-                })
-                .then((completion) => {
-                    this.hideAITypingIndicator('DeepSeek');
-                    if (!completion) return;
-                    const { message, context } = completion;
-                    this.deepSeekContext = context ? context : [];
-                    console.log('Receive message:', message);
-                    this.setMsgAvatar('right', 'DeepSeek');
-                    this.appendMessage(
-                        'right',
-                        image.deepSeek,
-                        'DeepSeek',
-                        this.peer_id,
-                        message,
-                        'DeepSeek',
-                        'DeepSeek'
-                    );
-                    this.speechInMessages
-                        ? this.speechMessage(true, 'DeepSeek', message)
-                        : this.sound('message');
-                })
-                .catch((err) => {
-                    this.hideAITypingIndicator('DeepSeek');
-                    console.log('DeepSeek error:', err);
-                });
-        }
-
-
-
-        if (!isChatGPTOn && !isDeepSeekOn) {
+        {
             const participantsList = this.getId('participantsList');
             const participantsListItems = participantsList.getElementsByTagName('li');
             for (let i = 0; i < participantsListItems.length; i++) {
@@ -8252,7 +8057,7 @@ class RoomClient {
             // INCOMING PRIVATE MESSAGE
             if (li.id === data.peer_id && !isPublicMessage && !isMessageVisible) {
                 li.classList.add('pulsate');
-                if (!['all', 'ChatGPT', 'DeepSeek'].includes(data.to_peer_id)) {
+                if (!['all'].includes(data.to_peer_id)) {
                     // unread-count badge handled by updateUnreadCountBadge
                 }
             }
@@ -8415,12 +8220,6 @@ class RoomClient {
         console.log('Append message to:', { to_id: getToId, to_name: getToName });
 
         switch (getToId) {
-            case 'ChatGPT':
-                chatGPTMessages.insertAdjacentHTML('beforeend', newMessageHTML);
-                break;
-            case 'DeepSeek':
-                deepSeekMessages.insertAdjacentHTML('beforeend', newMessageHTML);
-                break;
             case 'all':
                 chatPublicMessages.insertAdjacentHTML('beforeend', newMessageHTML);
                 break;
@@ -8438,14 +8237,8 @@ class RoomClient {
 
         const message = getId(`message-${chatMessagesId}`);
         if (message) {
-            if (['ChatGPT', 'DeepSeek'].includes(getFromName)) {
-                // Stream the message for ChatGPT or DeepSeek
-                this.streamMessage(message, getMsg, 100);
-            } else {
-                // Process the message for other senders
-                message.innerHTML = this.processMessage(getMsg);
-                hljs.highlightAll();
-            }
+            message.innerHTML = this.processMessage(getMsg);
+            hljs.highlightAll();
         }
 
         chatHistory.scrollTop += 500;
@@ -8581,40 +8374,13 @@ class RoomClient {
         this.applyReactionToElement(msgEl, emoji, peer_name, action);
     };
 
-    showAITypingIndicator(aiName) {
-        const containerId = aiName === 'ChatGPT' ? 'chatGPTMessages' : 'deepSeekMessages';
-        const container = this.getId(containerId);
-        if (!container) return;
-        const existing = this.getId(`ai-typing-${aiName}`);
-        if (existing) return;
-        const typingHTML = `
-            <li id="ai-typing-${aiName}" class="clearfix">
-                <div class="ai-typing-indicator">
-                    <div class="typing-dots">
-                        <span></span>
-                        <span></span>
-                        <span></span>
-                    </div>
-                </div>
-            </li>
-        `;
-        container.insertAdjacentHTML('beforeend', typingHTML);
-        const chatHistory = this.getId('chatHistory');
-        if (chatHistory) chatHistory.scrollTop = chatHistory.scrollHeight;
-    }
-
-    hideAITypingIndicator(aiName) {
-        const indicator = this.getId(`ai-typing-${aiName}`);
-        if (indicator) indicator.remove();
-    }
-
     // ####################################################
     // CHAT TYPING INDICATOR
     // ####################################################
 
     emitChatTyping() {
         if (!this.chatTypingIndicator || !this.socket) return;
-        if (isChatGPTOn || isDeepSeekOn || ['ChatGPT', 'DeepSeek'].includes(this.chatPeerId)) return;
+
 
         if (!chatMessage.value.trim()) return this.stopChatTyping();
 
@@ -8839,7 +8605,6 @@ class RoomClient {
         if (this.isHtml(message)) return this.sanitizeHtml(message);
         if (this.isValidHttpURL(message)) {
             // Remote images disclose each recipient's address without consent.
-            //if (this.isVideoTypeSupported(message)) return this.getIframe(message);
             return this.getLink(message);
         }
         // Markdown can inject remote images even when the message is not an image URL.
@@ -8951,26 +8716,6 @@ class RoomClient {
         return div.firstChild.outerHTML;
     }
 
-    getIframe(input) {
-        const url = filterXSS(input);
-        const iframe = document.createElement('iframe');
-        const div = document.createElement('div');
-        const is_youtube = this.getVideoType(url) == 'na' ? true : false;
-        const video_audio_url = is_youtube ? this.getYoutubeEmbed(url) : url;
-        iframe.setAttribute('title', 'Chat-IFrame');
-        iframe.setAttribute('src', video_audio_url);
-        iframe.setAttribute('width', 'auto');
-        iframe.setAttribute('frameborder', '0');
-        iframe.setAttribute(
-            'allow',
-            'accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture'
-        );
-        iframe.setAttribute('allowfullscreen', 'allowfullscreen');
-        div.appendChild(iframe);
-        console.log('GetIFrame', div.firstChild.outerHTML);
-        return div.firstChild.outerHTML;
-    }
-
     getLineBreaks(message) {
         return (message.match(/\n/g) || []).length;
     }
@@ -9040,7 +8785,24 @@ class RoomClient {
             this.syncSpeechMicrophone();
             if (this.speechCancelling) return;
         }
+        // A browser's default voice may be a cloud service. Never submit meeting
+        // text to synthesis until a voice explicitly reports local processing.
+        const synthesis = window.speechSynthesis;
+        let voice;
+        try {
+            const local = (synthesis?.getVoices() || []).filter(v => v.localService === true);
+            const language = (typeof document !== 'undefined' && document.documentElement.lang || (typeof navigator !== 'undefined' && navigator.language) || '').toLowerCase();
+            voice = local.find(v => v.lang.toLowerCase() === language)
+                || local.find(v => v.lang.toLowerCase().split('-')[0] === language.split('-')[0])
+                || local.find(v => v.default) || local[0];
+        } catch {}
+        if (!voice) {
+            if (elemId) this.userLog?.('warning', window.i18n?.t('Local read-aloud unavailable', 'labels') || 'Local read-aloud unavailable', 'top-end');
+            return;
+        }
         const speech = new SpeechSynthesisUtterance(msg);
+        speech.voice = voice;
+        speech.lang = voice.lang;
         speech.rate = 0.9;
         this.speechUtterances ??= new Set();
         this.speechUtterances.add(speech);
@@ -9187,13 +8949,9 @@ class RoomClient {
                     }
                 }
                 // Remove child nodes from different message containers
-                removeAllChildNodes(chatGPTMessages);
-                removeAllChildNodes(deepSeekMessages);
                 removeAllChildNodes(chatPublicMessages);
                 removeAllChildNodes(chatPrivateMessages);
                 this.chatMessages = [];
-                this.chatGPTContext = [];
-                this.deepSeekContext = [];
                 updateChatEmptyNotice();
                 this.sound('delete');
             }
@@ -9207,8 +8965,6 @@ class RoomClient {
         const grouped = {
             room: this.room_id,
             public: [],
-            chatGPT: [],
-            deepSeek: [],
             private: {},
         };
         for (const msg of this.chatMessages) {
@@ -9216,12 +8972,6 @@ class RoomClient {
             switch (msg.toId) {
                 case 'all':
                     grouped.public.push(entry);
-                    break;
-                case 'ChatGPT':
-                    grouped.chatGPT.push(entry);
-                    break;
-                case 'DeepSeek':
-                    grouped.deepSeek.push(entry);
                     break;
                 default:
                     const name = msg.toName || msg.toId;
@@ -9232,8 +8982,6 @@ class RoomClient {
         }
         // Remove empty sections
         if (grouped.public.length === 0) delete grouped.public;
-        if (grouped.chatGPT.length === 0) delete grouped.chatGPT;
-        if (grouped.deepSeek.length === 0) delete grouped.deepSeek;
         if (Object.keys(grouped.private).length === 0) delete grouped.private;
         saveObjToJsonFile(grouped, 'CHAT');
     }
@@ -10731,22 +10479,10 @@ class RoomClient {
             if (this.recording.recSyncServerRecording) {
                 const durationMs = this._lastRecDurationMs;
 
-                // Option S3: pass duration to your existing finalize endpoint (preferred if it uploads to S3)
-                if (this.recording.recSyncServerToS3) {
-                    await axios.post(`${this.recording.recSyncServerEndpoint}/recSyncFinalize`, null, {
-                        params: { fileName: session.fileName, durationMs },
-                        headers: { Authorization: `Bearer ${session.token}` },
-                    });
-                    console.log('Finalized (with duration fix) and uploaded to S3');
-                    if (recShowInfo) userLog('success', 'Recording successfully uploaded to S3.', 'top-end', 3000);
-                } else {
-                    // Option Disk: if you don’t use S3 finalize, call a dedicated “fix” endpoint
-                    await axios.post(`${this.recording.recSyncServerEndpoint}/recSyncFixWebm`, null, {
-                        params: { fileName: session.fileName, durationMs },
-                        headers: { Authorization: `Bearer ${session.token}` },
-                    });
-                    console.log('Server-side WEBM duration fixed for', session.fileName);
-                }
+                await axios.post(`${this.recording.recSyncServerEndpoint}/recSyncFixWebm`, null, {
+                    params: { fileName: session.fileName, durationMs },
+                    headers: { Authorization: `Bearer ${session.token}` },
+                });
                 this.handleServerRecordingStop();
             } else {
                 await this.handleLocalRecordingStop();
@@ -10758,40 +10494,6 @@ class RoomClient {
             this._recStartTs = null;
             session.pending = false;
             this.disableRecordingOptions(false);
-        }
-    }
-
-    async handleMediaRecorderStopOLD(evt) {
-        try {
-            console.log('MediaRecorder stopped: ', evt);
-            rc.recording.recSyncServerRecording ? rc.handleServerRecordingStop() : rc.handleLocalRecordingStop();
-            rc.disableRecordingOptions(false);
-
-            // Only do this if cloud sync was enabled and upload to s3
-            if (rc.recording.recSyncServerRecording && rc.recording.recSyncServerToS3) {
-                try {
-                    const response = await axios.post(
-                        `${rc.recording.recSyncServerEndpoint}/recSyncFinalize?fileName=` + rc.recServerFileName
-                    );
-                    console.log('Finalized and uploaded to S3:', response.data);
-                    userLog('success', 'Recording successfully uploaded to S3.', 'top-end', 3000);
-                } catch (error) {
-                    let errorMessage = 'Finalization failed! ';
-                    if (error.response) {
-                        errorMessage += error.response.data?.message || 'Server error';
-                        console.error('Finalization error response:', error.response);
-                    } else if (error.request) {
-                        errorMessage += 'No response from server';
-                        console.error('Finalization error: No response', error.request);
-                    } else {
-                        errorMessage += error.message;
-                        console.error('Finalization error:', error.message);
-                    }
-                    userLog('warning', errorMessage, 'top-end', 3000);
-                }
-            }
-        } catch (err) {
-            console.error('Recording save failed', err);
         }
     }
 
@@ -11692,7 +11394,6 @@ class RoomClient {
         });
 
         // Take URL from clipboard ex:
-        // https://www.youtube.com/watch?v=1ZYbU82GVz4
 
         navigator.clipboard
             .readText()
@@ -11747,20 +11448,14 @@ class RoomClient {
             userLog('warning', 'Something wrong, try with another Video or audio URL');
             return false;
         }
-        const is_youtube = this.getVideoType(mediaUrl) == 'na';
-        const video_url = is_youtube ? this.getYoutubeEmbed(mediaUrl) : mediaUrl;
-        if (!video_url) {
-            this.userLog('error', 'Not valid video URL', 'top-end', 6000);
-            return false;
-        }
         const data = {
             peer_id: peer_id,
             peer_name: this.peer_name,
-            video_url: video_url,
-            is_youtube: is_youtube,
+            video_url: mediaUrl,
+            is_youtube: false,
             action: 'open',
         };
-        console.log('Video URL: ', video_url, peer_name);
+        console.log('Video URL: ', mediaUrl, peer_name);
         this.socket.emit('shareVideoAction', data);
         this.openVideo(data);
         return true;
@@ -11791,22 +11486,16 @@ class RoomClient {
         return this.isLocalMediaURL(url) && this.getVideoType(url) !== 'na';
     }
 
-    getYoutubeEmbed(url) {
-        let regExp = /^.*((youtu.be\/)|(v\/)|(\/u\/\w\/)|(embed\/)|(watch\?))\??v?=?([^#&?]*).*/;
-        let match = url.match(regExp);
-        return match && match[7].length == 11 ? 'https://www.youtube.com/embed/' + match[7] + '?autoplay=1' : false;
-    }
-
     shareVideoAction(data) {
         const { peer_name, action } = data;
 
         switch (action) {
             case 'open':
-                this.userLog('info', `${peer_name} ${icons.youtube} opened the video`, 'top-end');
+                this.userLog('info', `${peer_name} ${icons.sharedMedia} opened the video`, 'top-end');
                 this.openVideo(data);
                 break;
             case 'close':
-                this.userLog('info', `${peer_name} ${icons.youtube} closed the video`, 'top-end');
+                this.userLog('info', `${peer_name} ${icons.sharedMedia} closed the video`, 'top-end');
                 this.closeVideo();
                 break;
             default:
@@ -11820,7 +11509,6 @@ class RoomClient {
         let d, vb, e, video, pn, fsBtn;
         let peer_name = data.peer_name;
         let video_url = data.video_url;
-        let is_youtube = data.is_youtube;
         let video_type = this.getVideoType(video_url);
         const audioShare = video_type === 'audio/mpeg';
         this.closeVideo();
@@ -11837,41 +11525,6 @@ class RoomClient {
         pn = this.createButton('__pinUnpin', html.pin);
         fsBtn = this.createButton('__videoFS', html.fullScreen);
 
-        if (is_youtube) {
-            video = document.createElement('iframe');
-            video.setAttribute('title', peer_name);
-            video.setAttribute(
-                'allow',
-                'accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture'
-            );
-            video.setAttribute('frameborder', '0');
-            video.setAttribute('allowfullscreen', true);
-
-            // Safari on Mobile needs user interaction to unmute video
-            if (this.isMobileSafari) {
-                Swal.fire({
-                    allowOutsideClick: false,
-                    allowEscapeKey: false,
-                    background: swalBackground,
-                    position: 'center',
-                    imageUrl: image.videoShare,
-                    title: 'Unmute Video',
-                    text: 'Tap the button below to unmute and play the video with sound.',
-                    confirmButtonText: 'Unmute',
-                    didOpen: () => {
-                        const unmuteButton = Swal.getConfirmButton();
-                        if (unmuteButton) unmuteButton.focus();
-                    },
-                }).then((result) => {
-                    if (result.isConfirmed) {
-                        if (video && video.contentWindow) {
-                            video.contentWindow.postMessage('{"event":"command","func":"unMute","args":""}', '*');
-                            video.contentWindow.postMessage('{"event":"command","func":"playVideo","args":""}', '*');
-                        }
-                    }
-                });
-            }
-        } else {
             video = document.createElement(audioShare ? 'audio' : 'video');
             video.type = video_type;
             video.autoplay = true;
@@ -11889,7 +11542,6 @@ class RoomClient {
                 video.setAttribute('playsinline', '');
                 video.setAttribute('webkit-playsinline', '');
             }
-        }
         video.setAttribute('id', '__videoShare');
         video.setAttribute('src', video_url);
         if (!audioShare) {
@@ -12308,12 +11960,6 @@ class RoomClient {
                 break;
             case 'chat_cant_publicly':
                 notifySwitch(`${icons.moderator} Moderator: everyone can't chat publicly ${status}`);
-                break;
-            case 'chat_cant_chatgpt':
-                notifySwitch(`${icons.moderator} Moderator: everyone can't chat with ChatGPT ${status}`);
-                break;
-            case 'chat_cant_deep_seek':
-                notifySwitch(`${icons.moderator} Moderator: everyone can't chat with DeepSeek ${status}`);
                 break;
             case 'media_cant_sharing':
                 notifySwitch(`${icons.moderator} Moderator: everyone can't share media ${status}`);
@@ -14495,7 +14141,7 @@ class RoomClient {
         if (!item) return;
         const from = item.getAttribute('data-from-id');
         const to = item.getAttribute('data-to-id');
-        const visible = !['all', 'ChatGPT', 'DeepSeek'].includes(peerId) &&
+        const visible = !['all'].includes(peerId) &&
             ((from === peerId && to === this.peer_id) || (to === peerId && from === this.peer_id));
         item.style.display = visible ? '' : 'none';
     }
@@ -14503,16 +14149,10 @@ class RoomClient {
     showPeerAboutAndMessages(peer_id, peer_name, peer_avatar = false, event = null) {
         // Early moderator guards: refuse to switch (and to mutate any state) when the
         // requested chat is currently blocked by the moderator.
-        if (peer_id === 'ChatGPT' && this._moderator.chat_cant_chatgpt) {
-            return userLog('warning', 'The moderator does not allow you to chat with ChatGPT', 'top-end', 6000);
-        }
-        if (peer_id === 'DeepSeek' && this._moderator.chat_cant_deep_seek) {
-            return userLog('warning', 'The moderator does not allow you to chat with DeepSeek', 'top-end', 6000);
-        }
         if (peer_id === 'all' && this._moderator.chat_cant_publicly) {
             return userLog('warning', 'The moderator does not allow you to chat publicly', 'top-end', 6000);
         }
-        if (!['all', 'ChatGPT', 'DeepSeek'].includes(peer_id) && this._moderator.chat_cant_privately) {
+        if (!['all'].includes(peer_id) && this._moderator.chat_cant_privately) {
             return userLog('warning', 'The moderator does not allow you to chat privately', 'top-end', 6000);
         }
 
@@ -14536,7 +14176,7 @@ class RoomClient {
         const avatarImg = getParticipantAvatar(peer_name, peer_avatar);
 
         const generateChatAboutHTML = (imgSrc, title, status = 'online', participants = '', category = '') => {
-            const isSensitiveChat = !['all', 'ChatGPT', 'DeepSeek'].includes(peer_id) && title.length > 15;
+            const isSensitiveChat = !['all'].includes(peer_id) && title.length > 15;
             const truncatedTitle = isSensitiveChat ? `${title.substring(0, 10)}*****` : title;
             const categoryHTML = category ? `<span class="chat-header-category">${category}</span>` : '';
             const statusText =
@@ -14575,7 +14215,7 @@ class RoomClient {
         const selectedLi = this.getId(peer_id);
         if (selectedLi) selectedLi.classList.remove('pulsate');
 
-        if (!['all', 'ChatGPT', 'DeepSeek'].includes(peer_id)) {
+        if (!['all'].includes(peer_id)) {
             // unread-count badge cleared by updateUnreadCountBadge below
         }
 
@@ -14585,33 +14225,10 @@ class RoomClient {
 
         participant.classList.add('active');
 
-        isChatGPTOn = false;
-        isDeepSeekOn = false;
 
         console.log('Display messages', peer_id);
 
         switch (peer_id) {
-            case 'ChatGPT':
-                if (this._moderator.chat_cant_chatgpt) {
-                    return userLog('warning', 'The moderator does not allow you to chat with ChatGPT', 'top-end', 6000);
-                }
-                isChatGPTOn = true;
-                setChatAbout(image.chatgpt, 'ChatGPT', 'online', '', 'AI ASSISTANT');
-                this.getId('chatGPTMessages').style.display = 'block';
-                break;
-            case 'DeepSeek':
-                if (this._moderator.chat_cant_deep_seek) {
-                    return userLog(
-                        'warning',
-                        'The moderator does not allow you to chat with DeepSeek',
-                        'top-end',
-                        6000
-                    );
-                }
-                isDeepSeekOn = true;
-                setChatAbout(image.deepSeek, 'DeepSeek', 'online', '', 'AI ASSISTANT');
-                this.getId('deepSeekMessages').style.display = 'block';
-                break;
             case 'all':
                 if (this._moderator.chat_cant_publicly) {
                     return userLog('warning', 'The moderator does not allow you to chat publicly', 'top-end', 6000);
@@ -14640,8 +14257,7 @@ class RoomClient {
 
         const chatMsg = this.getId('chatMessage');
         if (chatMsg) {
-            const isAI = ['ChatGPT', 'DeepSeek'].includes(peer_id);
-            chatMsg.placeholder = isAI ? `Ask ${peer_name} anything...` : t('Type a message...');
+            chatMsg.placeholder = t('Type a message...');
         }
 
         const emptyTitle = document.querySelector('.empty-chat-title');
@@ -14656,8 +14272,6 @@ class RoomClient {
     }
 
     hidePeerMessages() {
-        elemDisplay('chatGPTMessages', false);
-        elemDisplay('deepSeekMessages', false);
         elemDisplay('chatPublicMessages', false);
         elemDisplay('chatPrivateMessages', false);
     }
@@ -14741,10 +14355,6 @@ class RoomClient {
             case 'chat_cant_publicly':
                 this._moderator.chat_cant_publicly = data.status;
                 rc.roomMessage('chat_cant_publicly', data.status);
-                break;
-            case 'chat_cant_chatgpt':
-                this._moderator.chat_cant_chatgpt = data.status;
-                rc.roomMessage('chat_cant_chatgpt', data.status);
                 break;
             case 'media_cant_sharing':
                 this._moderator.media_cant_sharing = data.status;
@@ -15113,395 +14723,6 @@ class RoomClient {
 
         // Format the peer info into a structured string
         return emojiPeerInfo.map((item) => `${item.emoji} <b>${item.label}:</b> ${item.value}`).join('<br/>');
-    }
-
-    // ##############################################
-    // RTMP Custom Destination
-    // ##############################################
-
-    initRtmpCustomDestination() {
-        const rtmpPresets = {
-            YouTube: { url: 'rtmp://a.rtmp.youtube.com/live2', placeholder: 'YouTube stream key' },
-            Facebook: { url: 'rtmps://live-api-s.facebook.com:443/rtmp', placeholder: 'Facebook stream key' },
-            Twitch: { url: 'rtmp://live.twitch.tv/app', placeholder: 'Twitch stream key' },
-            Custom: { url: '', placeholder: 'Stream key' },
-        };
-
-        const rtmpCustomUrl = this.getId('rtmpCustomUrl');
-        const rtmpCustomStreamKey = this.getId('rtmpCustomStreamKey');
-        const rtmpCustomClear = this.getId('rtmpCustomClear');
-
-        const rtmpDestinationToggle = this.getId('rtmpDestinationToggle');
-        const rtmpCustomDestination = this.getId('rtmpCustomDestination');
-
-        const setDestinationEditorOpen = (open) => {
-            rtmpCustomDestination.classList.toggle('rtmp-collapsed', !open);
-            rtmpDestinationToggle.setAttribute('aria-expanded', open ? 'true' : 'false');
-            rtmpDestinationToggle.textContent = open ? 'Done' : 'Change';
-        };
-
-        // Keep the collapsed summary row in sync with the override fields
-        const updateDestinationSummary = () => {
-            const url = rtmpCustomUrl.value.trim();
-            const key = rtmpCustomStreamKey.value.trim();
-            const activePreset = document.querySelector('.btn-rtmp-preset.active');
-            const icon = this.getId('rtmpDestinationIcon');
-            const name = this.getId('rtmpDestinationName');
-            const hint = this.getId('rtmpDestinationHint');
-
-            if (!url && !key) {
-                icon.className = 'fa-solid fa-server';
-                name.textContent = 'Room default';
-                hint.textContent = 'Configured by your administrator';
-                return;
-            }
-            icon.className = activePreset?.querySelector('i')?.className || 'fa-solid fa-globe';
-            name.textContent = activePreset ? activePreset.textContent.trim() : 'Custom server';
-            hint.textContent =
-                url && key ? 'Stream key set' : 'Server URL and stream key are both required, room default is used';
-        };
-
-        const showClearButton = () => {
-            elemDisplay('rtmpCustomClear', rtmpCustomUrl.value || rtmpCustomStreamKey.value ? true : false);
-            updateDestinationSummary();
-        };
-
-        rtmpDestinationToggle.addEventListener('click', () => {
-            setDestinationEditorOpen(rtmpCustomDestination.classList.contains('rtmp-collapsed'));
-        });
-
-        const setActivePreset = (activeBtn) => {
-            document.querySelectorAll('.btn-rtmp-preset').forEach((btn) => btn.classList.remove('active'));
-            activeBtn.classList.add('active');
-        };
-
-        rtmpCustomUrl.addEventListener('input', showClearButton);
-        rtmpCustomStreamKey.addEventListener('input', showClearButton);
-
-        this.getId('rtmpPresetYouTube').addEventListener('click', (e) => {
-            rtmpCustomUrl.value = rtmpPresets.YouTube.url;
-            rtmpCustomStreamKey.placeholder = rtmpPresets.YouTube.placeholder;
-            rtmpCustomStreamKey.value = '';
-            rtmpCustomStreamKey.focus();
-            setActivePreset(e.currentTarget);
-            showClearButton();
-        });
-        this.getId('rtmpPresetFacebook').addEventListener('click', (e) => {
-            rtmpCustomUrl.value = rtmpPresets.Facebook.url;
-            rtmpCustomStreamKey.placeholder = rtmpPresets.Facebook.placeholder;
-            rtmpCustomStreamKey.value = '';
-            rtmpCustomStreamKey.focus();
-            setActivePreset(e.currentTarget);
-            showClearButton();
-        });
-        this.getId('rtmpPresetTwitch').addEventListener('click', (e) => {
-            rtmpCustomUrl.value = rtmpPresets.Twitch.url;
-            rtmpCustomStreamKey.placeholder = rtmpPresets.Twitch.placeholder;
-            rtmpCustomStreamKey.value = '';
-            rtmpCustomStreamKey.focus();
-            setActivePreset(e.currentTarget);
-            showClearButton();
-        });
-        this.getId('rtmpPresetCustom').addEventListener('click', (e) => {
-            rtmpCustomUrl.value = rtmpPresets.Custom.url;
-            rtmpCustomStreamKey.placeholder = rtmpPresets.Custom.placeholder;
-            rtmpCustomUrl.placeholder = 'rtmp://your-server/app';
-            rtmpCustomStreamKey.value = '';
-            rtmpCustomUrl.focus();
-            setActivePreset(e.currentTarget);
-            showClearButton();
-        });
-
-        rtmpCustomClear.addEventListener('click', () => {
-            rtmpCustomUrl.value = '';
-            rtmpCustomStreamKey.value = '';
-            rtmpCustomUrl.placeholder = 'rtmp://a.rtmp.youtube.com/live2';
-            rtmpCustomStreamKey.placeholder = 'Stream key';
-            document.querySelectorAll('.btn-rtmp-preset').forEach((btn) => btn.classList.remove('active'));
-            showClearButton();
-            setDestinationEditorOpen(false);
-        });
-    }
-
-    getCustomRtmpUrl() {
-        const rtmpCustomUrl = this.getId('rtmpCustomUrl')?.value?.trim();
-        const rtmpCustomStreamKey = this.getId('rtmpCustomStreamKey')?.value?.trim();
-        if (rtmpCustomUrl && rtmpCustomStreamKey) {
-            const separator = rtmpCustomUrl.endsWith('/') ? '' : '/';
-            return rtmpCustomUrl + separator + rtmpCustomStreamKey;
-        }
-        return null;
-    }
-
-    // ##############################################
-    // RTMP from FILE
-    // ##############################################
-
-    getRTMP() {
-        this.socket.request('getRTMP').then(function (filenames) {
-            console.log('RTMP files', filenames);
-            if (filenames.length === 0) {
-                const fileNameDiv = rc.getId('file-name');
-                fileNameDiv.textContent = 'No file found to stream';
-                //elemDisplay('startRtmpButton', false);
-            }
-
-            //const f = Array.from({ length: 20 }, (_, index) => `My-file-video-to-stream-to-rtmp-server ${index + 1}`);
-
-            const fileListTbody = rc.getId('file-list');
-            fileListTbody.innerHTML = '';
-
-            // The list is rebuilt on every open/refresh, so drop a selection that no longer exists
-            const previousSelection = filenames.includes(rc.selectedRtmpFilename) ? rc.selectedRtmpFilename : '';
-            rc.selectedRtmpFilename = '';
-            if (filenames.length) rc.getId('file-name').textContent = '';
-
-            filenames.forEach((filename) => {
-                const fileRow = document.createElement('tr');
-                const fileCell = document.createElement('td');
-                fileCell.textContent = filename;
-                fileCell.className = 'file-item';
-                fileCell.onclick = () => showFilename(fileCell, filename);
-                fileRow.appendChild(fileCell);
-                fileListTbody.appendChild(fileRow);
-                if (filename === previousSelection) showFilename(fileCell, filename);
-            });
-
-            function showFilename(clickedItem, filename) {
-                const fileNameDiv = rc.getId('file-name');
-                fileNameDiv.textContent = `Selected file: ${filename}`;
-                rc.selectedRtmpFilename = filename;
-                const fileItems = document.querySelectorAll('.file-item');
-                fileItems.forEach((item) => item.classList.remove('selected'));
-
-                if (clickedItem) {
-                    clickedItem.classList.add('selected');
-                }
-            }
-        });
-    }
-
-    async startRTMP() {
-        if (!this.isRTMPVideoSupported(filterXSS(this.selectedRtmpFilename))) {
-            this.getId('file-name').textContent = '';
-            return this.userLog(
-                'warning',
-                "The provided File is not valid. Please ensure it's .mp4, webm or ogg video file",
-                'top-end'
-            );
-        }
-
-        this.socket
-            .request('startRTMP', {
-                file: filterXSS(this.selectedRtmpFilename),
-                peer_name: filterXSS(this.peer_name),
-                peer_uuid: filterXSS(this.peer_uuid),
-                customRtmpUrl: this.getCustomRtmpUrl(),
-            })
-            .then(function (rtmp) {
-                rc.event(_EVENTS.startRTMP);
-                rc.showRTMP(rtmp, 'file');
-                rc.rtmpFileStreamer = true;
-            });
-    }
-
-    stopRTMP() {
-        if (this.rtmpFileStreamer) {
-            this.socket.request('stopRTMP');
-            this.rtmpFileStreamer = false;
-            this.cleanRTMPUrl();
-            console.log('RTMP STOP');
-            this.event(_EVENTS.stopRTMP);
-        }
-    }
-
-    endRTMP(data) {
-        const rtmpMessage = `${data.rtmpUrl} processing finished!`;
-        this.rtmpFileStreamer = false;
-        this.userLog('info', rtmpMessage, 'top-end');
-        console.log(rtmpMessage);
-        this.cleanRTMPUrl();
-        this.socket.request('endOrErrorRTMP');
-        this.event(_EVENTS.endRTMP);
-    }
-
-    errorRTMP(data) {
-        const rtmpError = `${data.message}`;
-        this.rtmpFileStreamer = false;
-        this.userLog('error', rtmpError, 'top-end');
-        console.error(rtmpError);
-        this.cleanRTMPUrl();
-        this.socket.request('endOrErrorRTMP');
-        this.event(_EVENTS.endRTMP);
-    }
-
-    // ##############################################
-    // RTMP from URL
-    // ##############################################
-
-    startRTMPfromURL(inputVideoURL) {
-        if (!this.isRTMPVideoSupported(filterXSS(inputVideoURL))) {
-            this.getId('rtmpStreamURL').value = '';
-            return this.userLog(
-                'warning',
-                'The provided URL is not valid. Please ensure it links to an .mp4 video file',
-                'top-end'
-            );
-        }
-
-        this.socket
-            .request('startRTMPfromURL', {
-                inputVideoURL: filterXSS(inputVideoURL),
-                peer_name: filterXSS(this.peer_name),
-                peer_uuid: filterXSS(this.peer_uuid),
-                customRtmpUrl: this.getCustomRtmpUrl(),
-            })
-            .then(function (rtmp) {
-                rc.event(_EVENTS.startRTMPfromURL);
-                rc.showRTMP(rtmp, 'url');
-                rc.rtmpUrlStreamer = true;
-            });
-    }
-
-    stopRTMPfromURL() {
-        if (this.rtmpUrlStreamer) {
-            this.socket.request('stopRTMPfromURL');
-            this.rtmpUrlStreamer = false;
-            this.cleanRTMPUrl();
-            console.log('RTMP from URL STOP');
-            this.event(_EVENTS.stopRTMPfromURL);
-        }
-    }
-
-    endRTMPfromURL(data) {
-        const rtmpMessage = `${data.rtmpUrl} processing finished!`;
-        this.rtmpUrlStreamer = false;
-        this.userLog('info', rtmpMessage, 'top-end');
-        console.log(rtmpMessage);
-        this.cleanRTMPUrl();
-        this.socket.request('endOrErrorRTMPfromURL');
-        this.event(_EVENTS.endRTMPfromURL);
-    }
-
-    errorRTMPfromURL(data) {
-        const rtmpError = `${data.message}`;
-        this.rtmpUrlStreamer = false;
-        this.userLog('error', rtmpError, 'top-end');
-        console.error(rtmpError);
-        this.cleanRTMPUrl();
-        this.socket.request('endOrErrorRTMPfromURL');
-        this.event(_EVENTS.endRTMPfromURL);
-    }
-
-    // ##############################################
-    // RTMP common
-    // ##############################################
-
-    initRtmpQualitySelect({ allowQualitySelection, videoQuality, maxVideoQuality }) {
-        const qualities = ['480p', '720p', '1080p', '1440p'];
-        const select = this.getId('rtmpQuality');
-        const field = this.getId('rtmpQualityField');
-        if (!select || !field) return;
-
-        field.style.display = allowQualitySelection ? '' : 'none';
-        const maxIndex = qualities.includes(maxVideoQuality) ? qualities.indexOf(maxVideoQuality) : 2; // 1080p
-        const defaultQuality = qualities.includes(videoQuality) ? videoQuality : '720p';
-
-        select.innerHTML = '';
-        select.appendChild(new Option(`Server default (${defaultQuality})`, ''));
-        qualities.slice(0, maxIndex + 1).forEach((q) => select.appendChild(new Option(q, q)));
-    }
-
-    openRTMPStreamer() {
-        const themeColor = encodeURIComponent(themeCustom.color);
-
-        const customRtmpUrl = this.getCustomRtmpUrl();
-
-        const activePreset = document.querySelector('.btn-rtmp-preset.active');
-        const streamType = activePreset ? activePreset.textContent.trim() : customRtmpUrl ? 'Custom' : '';
-
-        const options =
-            `&vr=${videoQuality.value}` +
-            `&vf=${videoFps.value}` +
-            `&sf=${screenFps.value}` +
-            `&ts=${selectTheme.value}` +
-            (this.getId('rtmpQuality')?.value ? `&rq=${encodeURIComponent(this.getId('rtmpQuality').value)}` : '') +
-            (themeCustom.keep ? `&tc=${themeColor}` : '') +
-            (customRtmpUrl ? `&customRtmpUrl=${encodeURIComponent(customRtmpUrl)}` : '') +
-            (streamType ? `&st=${encodeURIComponent(streamType)}` : '') +
-            (this.rtmpStreamToken ? `&rt=${encodeURIComponent(this.rtmpStreamToken)}` : '');
-
-        const url = `/rtmp?v=${videoSelect.value}&a=${microphoneSelect.value}${options}`;
-
-        openURL(url, true);
-    }
-
-    isRTMPVideoSupported(video) {
-        if (video.endsWith('.mp4') || video.endsWith('.webm')) return true;
-        return false;
-    }
-
-    copyRTMPUrl(url) {
-        if (!url) return this.userLog('info', 'No RTMP URL detected', 'top-end');
-        copyToClipboard(url);
-    }
-
-    cleanRTMPUrl() {
-        const rtmpUrl = rc.getId('rtmpLiveUrl');
-        rtmpUrl.value = '';
-        elemDisplay('rtmpUrlLiveContainer', true, 'grid');
-    }
-
-    showRTMP(rtmp, type = 'file') {
-        console.log('rtmp', rtmp);
-
-        if (!rtmp) {
-            switch (type) {
-                case 'file':
-                    this.event(_EVENTS.endRTMP);
-                    break;
-                case 'url':
-                    this.event(_EVENTS.endRTMPfromURL);
-                    break;
-                default:
-                    break;
-            }
-            return this.userLog(
-                'warning',
-                'Unable to start the RTMP stream. Please ensure the RTMP server is running. If the problem persists, contact the administrator',
-                'top-end',
-                6000
-            );
-        }
-
-        const isCustomDestination = this.getCustomRtmpUrl() !== null;
-
-        if (isCustomDestination) {
-            elemDisplay('rtmpUrlLiveContainer', false);
-        } else {
-            elemDisplay('rtmpUrlLiveContainer', true, 'grid');
-            const rtmpUrl = rc.getId('rtmpLiveUrl');
-            rtmpUrl.value = filterXSS(rtmp);
-        }
-
-        Swal.fire({
-            background: swalBackground,
-            imageUrl: image.rtmp,
-            position: 'center',
-            title: 'LIVE',
-            html: isCustomDestination
-                ? `<p style="background:transparent; color:rgb(8, 189, 89);">Streaming to external platform</p>`
-                : `<p style="background:transparent; color:rgb(8, 189, 89);">${rtmp}</p>`,
-            showDenyButton: false,
-            showCancelButton: false,
-            confirmButtonText: isCustomDestination ? 'OK' : 'Copy URL',
-            showClass: { popup: 'animate__animated animate__fadeInDown' },
-            hideClass: { popup: 'animate__animated animate__fadeOutUp' },
-        }).then((result) => {
-            if (result.isConfirmed && !isCustomDestination) {
-                copyToClipboard(rtmp);
-            }
-        });
     }
 
     // ####################################################

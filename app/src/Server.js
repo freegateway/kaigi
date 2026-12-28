@@ -22,15 +22,11 @@ process.once('uncaughtException', earlyStartupFailure);
 ███████ ███████ ██   ██   ████   ███████ ██   ██                                           
 
 prod dependencies: {
-    @mattermost/client      : https://www.npmjs.com/package/@mattermost/client
-    @ngrok/ngrok            : https://www.npmjs.com/package/@ngrok/ngrok
-    @sentry/node            : https://www.npmjs.com/package/@sentry/node
     axios                   : https://www.npmjs.com/package/axios
     chokidar                : https://www.npmjs.com/package/chokidar
     colors                  : https://www.npmjs.com/package/colors
     compression             : https://www.npmjs.com/package/compression
     cors                    : https://www.npmjs.com/package/cors
-    discord.js              : https://www.npmjs.com/package/discord.js
     dompurify               : https://www.npmjs.com/package/dompurify
     express                 : https://www.npmjs.com/package/express
     express-openid-connect  : https://www.npmjs.com/package/express-openid-connect
@@ -43,7 +39,6 @@ prod dependencies: {
     mediasoup               : https://www.npmjs.com/package/mediasoup
     mediasoup-client        : https://www.npmjs.com/package/mediasoup-client
     nodemailer              : https://www.npmjs.com/package/nodemailer
-    openai                  : https://www.npmjs.com/package/openai
     sanitize-filename       : https://www.npmjs.com/package/sanitize-filename
     socket.io               : https://www.npmjs.com/package/socket.io
     swagger-ui-express      : https://www.npmjs.com/package/swagger-ui-express
@@ -102,18 +97,7 @@ const config = require('./config');
 const runtimePaths = config.runtimePaths;
 const navigationCookieName = runtimePaths.navigationCookie;
 
-// Optional integrations are loaded only when enabled.  This allows package
-// builders to omit integration-specific dependencies from a core install.
-const sentryEnabled = config.integrations?.sentry?.enabled || false;
-const Sentry = sentryEnabled ? require('@sentry/node') : null;
-const Discord = config.integrations?.discord?.enabled ? require('./Discord') : null;
-const Mattermost = config.integrations?.mattermost?.enabled ? require('./Mattermost') : null;
-const ngrok = config.integrations?.ngrok?.enabled ? require('@ngrok/ngrok') : null;
-const s3Enabled = config.integrations?.s3?.enabled || false;
-const { S3Client } = s3Enabled ? require('@aws-sdk/client-s3') : { S3Client: null };
-const { Upload } = s3Enabled ? require('@aws-sdk/lib-storage') : { Upload: null };
 const checkXSS = require('./XSS');
-const mime = require('mime-types');
 const Host = require('./Host');
 const Room = require('./Room');
 const Peer = require('./Peer');
@@ -166,38 +150,10 @@ const scheduleMeetingMaxRecipients = scheduleMeetingCfg.maxRecipients || 20;
 // Branding configuration
 const brandHtmlInjection = config?.ui?.brand?.htmlInjection ?? true;
 
-// Incoming Stream to RTPM
-const { v4: uuidv4 } = require('uuid');
-const nodeCrypto = require('node:crypto');
-const RtmpStreamer = require('./RtmpStreamer.js'); // Import the RtmpStreamer class
-const rtmpCfg = config?.media?.rtmp;
-const rtmpDir = rtmpCfg?.dir || 'rtmp';
-
-// Reject known public default secrets so they cannot authorize a request.
-const RTMP_LEGACY_DEFAULT_API_SECRETS = ['mirotalkRtmpApiSecret'];
-
-function safeCompareSecret(provided, expected) {
-    const a = Buffer.from(String(provided));
-    const b = Buffer.from(String(expected));
-    if (a.length !== b.length) return false;
-    return nodeCrypto.timingSafeEqual(a, b);
-}
-
-// Compute total active RTMP streams from actual sources (live + file + URL)
-function getRtmpTotalActiveStreamsCount() {
-    let count = Object.keys(streams).length;
-    for (const [, room] of roomList) {
-        if (room.isRtmpFileStreamerActive()) count++;
-        if (room.isRtmpUrlStreamerActive()) count++;
-    }
-    return count;
-}
-
 // Email alerts and notifications
 const nodemailer = require('./lib/nodemailer');
 const { SCHEDULE_MEETING_LIMITS } = nodemailer;
 
-// Whisper transcription helpers (pure, unit-testable)
 // HARDENED does not load transcription helpers.
 
 // Authentication payload encryption
@@ -271,15 +227,6 @@ const JWT_VERIFY_OPTIONS = { algorithms: ['HS256'] };
 // Lifetime of the per-session server recording upload token (must outlive long recordings)
 const recUploadTokenExp = config?.media?.recording?.uploadTokenExp || '24h';
 
-// Create a signed token bound to a room, authorizing the /rtmp streamer page opened by
-// that peer to call the RTMP HTTP endpoints without sharing the server-wide apiSecret.
-function createRtmpStreamToken(roomId) {
-    const hours = parseInt(config?.media?.rtmp?.expirationHours, 10) || 4;
-    return jwt.sign({ scope: 'rtmp-stream', roomId: String(roomId) }, jwtKeys.rtmp, {
-        expiresIn: `${hours}h`,
-    });
-}
-
 // OpenID Connect
 const OIDC = config?.security?.oidc || { enabled: false };
 
@@ -290,17 +237,11 @@ const hostCfg = {
     authenticated: !config?.security?.host?.protected,
     user_auth: config?.security?.host?.user_auth,
     users: config?.security?.host?.users,
-    users_from_db: config?.security?.host?.users_from_db,
-    users_api_room_allowed: config?.security?.host?.users_api_room_allowed,
-    users_api_rooms_allowed: config?.security?.host?.users_api_rooms_allowed,
-    users_api_endpoint: config?.security?.host?.users_api_endpoint,
-    users_api_secret_key: config?.security?.host?.users_api_secret_key,
-    api_room_exists: config?.security?.host?.api_room_exists,
     presenters: config?.security?.host?.presenters,
 };
 
-if (ldapBackend && (!hostCfg.protected || !hostCfg.user_auth || OIDC.enabled || hostCfg.users_from_db)) {
-    throw new Error('LDAP requires HOST_PROTECTED=true, HOST_USER_AUTH=true, HOST_USERS_FROM_DB=false and OIDC disabled');
+if (ldapBackend && (!hostCfg.protected || !hostCfg.user_auth || OIDC.enabled)) {
+    throw new Error('LDAP requires HOST_PROTECTED=true, HOST_USER_AUTH=true and OIDC disabled');
 }
 
 // Validate host user passwords if host protection or user authentication is enabled
@@ -322,7 +263,6 @@ const PUBLIC_DEFAULT_CREDENTIALS = [
 ];
 if (
     (hostCfg.protected || hostCfg.user_auth) &&
-    !hostCfg.users_from_db &&
     hostCfg.users.some((u) =>
         PUBLIC_DEFAULT_CREDENTIALS.some((d) => u.username === d.username && u.password === d.password)
     )
@@ -331,100 +271,22 @@ if (
         file: path.join(runtimePaths.configDirectory, 'users'), reason: 'users_default', operation: 'validate' });
 }
 
-const widget = {
-    enabled: config?.ui?.brand?.widget?.enabled,
-    roomId: config?.ui?.brand?.widget?.roomId || 'support-room',
-    alert: {
-        enabled: config?.ui?.brand?.widget?.alert?.enabled,
-        type: config?.ui?.brand?.widget?.alert?.type || 'email',
-    },
-};
-
 const restApi = {
     basePath: '/api/v1', // api endpoint path
     docs: host + '/api/v1/docs', // api docs
     allowed: config.api?.allowed || {},
 };
 
-// Sentry monitoring
-const sentryDSN = config.integrations.sentry.DSN;
-const sentryTracesSampleRate = config.integrations.sentry.tracesSampleRate;
-if (sentryEnabled && typeof sentryDSN === 'string' && sentryDSN.trim()) {
-    log.info('Sentry monitoring started...');
-
-    Sentry.init({
-        dsn: sentryDSN,
-        tracesSampleRate: sentryTracesSampleRate,
-    });
-
-    // Accept logLevels as an array, e.g., ['warn', 'error']
-    const logLevels = config.integrations?.sentry?.logLevels || ['error'];
-
-    const stripAnsi = (str) => (typeof str === 'string' ? str.replace(/\u001b\[[\d;]*m/g, '') : str);
-
-    const sanitizeArgs = (args) =>
-        args
-            .map((arg) =>
-                typeof arg === 'string' ? stripAnsi(arg) : typeof arg === 'object' ? JSON.stringify(arg) : String(arg)
-            )
-            .join(' ');
-
-    const originalConsole = {};
-    logLevels.forEach((level) => {
-        originalConsole[level] = console[level];
-        console[level] = function (...args) {
-            switch (level) {
-                case 'warn':
-                    Sentry.captureMessage(sanitizeArgs(args), 'warning');
-                    break;
-                case 'error':
-                    args[0] instanceof Error
-                        ? Sentry.captureException(args[0])
-                        : Sentry.captureException(new Error(sanitizeArgs(args)));
-                    break;
-            }
-            originalConsole[level].apply(console, args);
-        };
-    });
-
-    // log.error('Sentry error', { foo: 'bar' });
-    // log.warn('Sentry warning');
-}
-
 // Handle WebHook
 const webhook = {
-    enabled: config?.integrations?.webhook?.enabled || false,
-    url: config?.integrations?.webhook?.url || 'http://localhost:8888/webhook-endpoint',
+    enabled: config?.integrations?.webhook?.enabled && !!config?.integrations?.webhook?.url,
+    url: config?.integrations?.webhook?.url || '',
 };
-
-// Discord Bot
-const { enabled, commands, token } = config?.integrations?.discord || {};
-
-if (enabled && commands.length > 0 && token) {
-    const discordBot = new Discord(token, commands);
-    log.info('Discord bot is enabled and starting');
-}
-
-// OpenAI/ChatGPT
-let chatGPT;
-if (config?.integrations?.chatGPT?.enabled) {
-    if (config?.integrations?.chatGPT?.apiKey) {
-        const { OpenAI } = require('openai');
-        const configuration = {
-            basePath: config?.integrations?.chatGPT?.basePath,
-            apiKey: config?.integrations?.chatGPT?.apiKey,
-        };
-        chatGPT = new OpenAI(configuration);
-    } else {
-        log.warn('ChatGPT seems enabled, but you missing the apiKey!');
-    }
-}
 
 // directory
 const dir = {
     public: path.join(__dirname, '../../public'),
     rec: path.resolve(__dirname, config?.media?.recording?.dir || '../rec'),
-    rtmp: path.join(__dirname, config?.media?.rtmp?.dir || 'rtmp'),
 };
 
 // Rec directory create and set max file size
@@ -440,29 +302,6 @@ if (serverRecordingEnabled) {
     }
 }
 
-// Rtmp directory create
-const rtmpEnabled = rtmpCfg && rtmpCfg.enabled;
-if (rtmpEnabled) {
-    log.debug('RTMP enabled creating dir', dir.rtmp);
-    if (!fs.existsSync(dir.rtmp)) {
-        fs.mkdirSync(dir.rtmp, { recursive: true });
-    }
-}
-
-// ####################################################
-// AWS S3 SETUP
-// ####################################################
-
-const s3Client = s3Enabled ? new S3Client({
-    region: config?.integrations?.s3?.region, // Set your AWS region
-    credentials: {
-        accessKeyId: config?.integrations?.s3?.accessKeyId,
-        secretAccessKey: config?.integrations?.s3?.secretAccessKey,
-    },
-    endpoint: config?.integrations?.s3?.endpoint || undefined,
-    forcePathStyle: config?.integrations?.s3?.forcePathStyle === true,
-}) : null;
-
 // html views
 const views = {
     html: path.join(__dirname, '../../public/views'),
@@ -476,7 +315,6 @@ const views = {
     privacy: path.join(__dirname, '../../', 'public/views/privacy.html'),
     about: path.join(__dirname, '../../', 'public/views/about.html'),
     room: path.join(__dirname, '../../', 'public/views/Room.html'),
-    rtmpStreamer: path.join(__dirname, '../../', 'public/views/RtmpStreamer.html'),
     whoAreYou: path.join(__dirname, '../../', 'public/views/whoAreYou.html'),
 };
 
@@ -641,8 +479,6 @@ function requestWhiteboardSnapshotFromPeer(requesterId, roomId) {
     pending.timer = setTimeout(() => requestWhiteboardSnapshotFromPeer(requesterId, roomId), 2500);
 }
 
-const streams = {}; // Collect all rtmp streams
-const STREAM_TIMEOUT_MS = 60 * 1000; // Cleanup orphaned streams after 60s of inactivity
 
 const webRtcServerActive = config.mediasoup.webRtcServerActive;
 
@@ -793,8 +629,6 @@ function startServer() {
     });
     */
 
-    // Mattermost
-    if (Mattermost) new Mattermost(app);
 
     // Remove trailing slashes in url handle bad requests
     app.use((err, req, res, next) => {
@@ -1018,15 +852,6 @@ function startServer() {
         return htmlInjector.injectHtml(OIDC.enabled ? views.landing : views.login, res);
     });
 
-    // Route to display rtmp streamer
-    app.get('/rtmp', OIDCAuth, (req, res) => {
-        if (!rtmpEnabled) return res.sendStatus(404);
-        if (!rtmpCfg || !rtmpCfg.fromStream) {
-            return res.json({ message: 'The RTMP Streamer is currently disabled.' });
-        }
-        return res.sendFile(views.rtmpStreamer);
-    });
-
     // set new room name and join
     app.get('/newroom', OIDCAuth, (req, res) => {
         //log.info('/newroom - hostCfg ----->', hostCfg);
@@ -1052,11 +877,6 @@ function startServer() {
 
     // Check if room active (exists)
     app.post('/isRoomActive', (req, res) => {
-        res.sendStatus(404);
-    });
-
-    // Check if Widget room active (exists)
-    app.post('/isWidgetRoomActive', (req, res) => {
         res.sendStatus(404);
     });
 
@@ -1388,52 +1208,6 @@ function startServer() {
     });
     const checkRecUploadToken = recordingCapabilities.authorize;
 
-    function deleteFile(filePath) {
-        if (!fs.existsSync(filePath)) return false;
-
-        try {
-            fs.unlinkSync(filePath);
-            log.info(`[Upload] File ${filePath} removed from local after S3 upload`);
-        } catch (err) {
-            log.error(`[Upload] Failed to delete local file ${filePath}`, err.message);
-        }
-    }
-
-    // ####################################################
-    // RECORDING HANDLERS
-    // ####################################################
-
-    async function uploadToS3(filePath, fileName, roomId, bucket, s3Client) {
-        if (!fs.existsSync(filePath)) return false;
-
-        return withFileLock(filePath, async () => {
-            const fileStream = fs.createReadStream(filePath);
-            const key = `recordings/${roomId}/${fileName}`;
-
-            const mimeType = mime.lookup(fileName) || 'application/octet-stream';
-
-            log.debug(`[Upload] Uploading ${fileName}`, { bucket: bucket, key: key, mimeType: mimeType });
-
-            const upload = new Upload({
-                client: s3Client,
-                params: {
-                    Bucket: bucket,
-                    Key: key,
-                    Body: fileStream,
-                    ContentType: mimeType,
-                    Metadata: {
-                        'room-id': roomId,
-                        'file-name': fileName,
-                    },
-                },
-            });
-
-            await upload.done();
-
-            return { success: true, fileName, key };
-        });
-    }
-
     async function saveLocally(filePath, req, recMaxFileSize) {
         return withFileLock(filePath, () => {
             return new Promise((resolve, reject) => {
@@ -1547,255 +1321,6 @@ function startServer() {
             return res.status(500).json({ message: 'Internal error' });
         }
     });
-
-    app.post('/recSyncFinalize', recSyncLimiter, checkRecUploadToken, async (req, res) => {
-        try {
-            const shouldUploadToS3 = config?.integrations?.s3?.enabled && config?.media?.recording?.uploadToS3;
-            if (!shouldUploadToS3 || !serverRecordingEnabled) {
-                return res.status(403).json({ error: 'Recording disabled' });
-            }
-            const start = Date.now();
-
-            const { fileName, durationMs } = checkXSS(req.query);
-            const roomId = getRoomIdFromFilename(fileName, req);
-
-            isValidRequest(req, fileName, roomId, durationMs, false);
-
-            // The upload token must have been issued for this exact room
-            if (req.recUploadRoomId !== roomId) {
-                return res.status(403).json({ error: 'Upload token room mismatch' });
-            }
-
-            const filePath = path.resolve(dir.rec, fileName);
-
-            if (!fs.existsSync(filePath)) {
-                return res.status(500).json({ error: 'Rec Finalization failed file not exists' });
-            }
-
-            if (durationMs && fs.existsSync(filePath)) {
-                try {
-                    fixDurationOrRemux(filePath, Number(durationMs));
-                } catch (e) {
-                    log.warn('Finalize fix skipped:', e?.message || e);
-                }
-            }
-
-            const bucket = config?.integrations?.s3?.bucket;
-            const s3 = await uploadToS3(filePath, fileName, roomId, bucket, s3Client);
-
-            const duration = ((Date.now() - start) / 1000).toFixed(2);
-
-            log.info(`[Rec Finalization] done ${fileName} in ${duration}s`, { ...s3 });
-
-            deleteFile(filePath); // Delete local file after successful upload
-
-            return res.status(200).json({ status: 's3_upload_complete', ...s3 });
-        } catch (error) {
-            log.error('Rec Finalization error', error.message);
-            return res.status(500).json({ error: 'Rec Finalization failed' });
-        }
-    });
-
-    // ###############################################################
-    // INCOMING STREAM (getUserMedia || getDisplayMedia) TO RTMP
-    // ###############################################################
-
-    function checkRTMPApiSecret(req, res, next) {
-        if (!rtmpEnabled) return res.status(403).send('RTMP disabled');
-        const authHeader = req.headers.authorization || '';
-
-        // Preferred path: per-session token issued on join to the peer that opened /rtmp.
-        if (authHeader.startsWith('Bearer ')) {
-            try {
-                const decoded = jwt.verify(authHeader.slice(7).trim(), jwtKeys.rtmp, JWT_VERIFY_OPTIONS);
-                if (decoded && decoded.scope === 'rtmp-stream' && decoded.roomId) {
-                    req.rtmpRoomId = String(decoded.roomId);
-                    return next();
-                }
-            } catch (err) {
-                log.warn('RTMP stream token rejected', { error: err.message });
-            }
-            return res.status(401).send('Unauthorized');
-        }
-
-        // Fallback for external/programmatic callers using the server-wide secret.
-        const expectedApiSecret = (rtmpCfg && rtmpCfg.apiSecret) || '';
-
-        // Fail closed: an unset or shipped-default secret is a public credential, not an authorization.
-        if (!expectedApiSecret || RTMP_LEGACY_DEFAULT_API_SECRETS.includes(expectedApiSecret)) {
-            log.warn('RTMP apiSecret not configured, rejecting request. Set a strong RTMP_API_SECRET');
-            return res.status(401).send('Unauthorized');
-        }
-
-        if (!authHeader || !safeCompareSecret(authHeader, expectedApiSecret)) {
-            log.warn('RTMP apiSecret Unauthorized');
-            return res.status(401).send('Unauthorized');
-        }
-        next();
-    }
-
-    function checkMaxStreams(req, res, next) {
-        const maxStreams = (rtmpCfg && rtmpCfg.maxStreams) || 1;
-        const activeStreams = getRtmpTotalActiveStreamsCount();
-        if (activeStreams >= maxStreams) {
-            log.warn('Maximum number of RTMP streams reached', { activeStreams, maxStreams });
-            return res.status(429).send('Maximum number of streams reached, please try later!');
-        }
-        next();
-    }
-
-    // A token-authorized caller may only feed/stop streams started by its own room.
-    function isRtmpStreamOwner(req, stream) {
-        if (!req.rtmpRoomId) return true; // server-wide apiSecret caller
-        return stream.ownerRoomId === req.rtmpRoomId;
-    }
-
-    app.get('/activeStreams', checkRTMPApiSecret, (req, res) => {
-        const total = getRtmpTotalActiveStreamsCount();
-        log.info('Active Streams', { total });
-        res.json({ total });
-    });
-
-    app.get('/rtmpEnabled', (req, res) => {
-        log.debug('RTMP enabled', rtmpEnabled);
-        res.json({ enabled: rtmpEnabled });
-    });
-
-    app.post('/initRTMP', checkRTMPApiSecret, checkMaxStreams, (req, res) => {
-        if (!rtmpCfg || !rtmpCfg.enabled) {
-            return res.status(400).send('RTMP server is not enabled or missing the config');
-        }
-
-        const customRtmpUrl = req.body?.customRtmpUrl || null;
-
-        let rtmp;
-        let rtmpStreamKey;
-
-        if (customRtmpUrl && rtmpCfg.allowCustomUrl) {
-            try {
-                const parsed = new URL(customRtmpUrl);
-                if (!['rtmp:', 'rtmps:'].includes(parsed.protocol)) {
-                    return res.status(400).send('Invalid RTMP URL scheme. Only rtmp:// and rtmps:// are allowed');
-                }
-            } catch (err) {
-                return res.status(400).send('Invalid custom RTMP URL');
-            }
-            rtmp = customRtmpUrl;
-            rtmpStreamKey = uuidv4();
-            log.info('initRTMP using custom RTMP URL', { rtmp });
-        } else {
-            const domainName = config?.integrations?.ngrok?.enabled
-                ? 'localhost'
-                : req.headers.host?.split(':')[0] || 'localhost';
-
-            const rtmpUseNodeMediaServer = rtmpCfg.useNodeMediaServer ?? true;
-            const rtmpServer = rtmpCfg.server != '' ? rtmpCfg.server : false;
-            const rtmpServerAppName = rtmpCfg.appName != '' ? rtmpCfg.appName : 'live';
-            rtmpStreamKey = rtmpCfg.streamKey != '' ? rtmpCfg.streamKey : uuidv4();
-            const rtmpServerSecret = rtmpCfg.secret != '' ? rtmpCfg.secret : false;
-            const expirationHours = rtmpCfg.expirationHours || 4;
-            const rtmpServerURL = rtmpServer ? rtmpServer : `rtmp://${domainName}:1935`;
-            const rtmpServerPath = '/' + rtmpServerAppName + '/' + rtmpStreamKey;
-
-            rtmp = rtmpUseNodeMediaServer
-                ? generateRTMPUrl(rtmpServerURL, rtmpServerPath, rtmpServerSecret, expirationHours)
-                : rtmpServerURL + rtmpServerPath;
-
-            log.info('initRTMP', {
-                headers: req.headers,
-                rtmpUseNodeMediaServer: rtmpUseNodeMediaServer,
-                rtmpServer,
-                rtmpServerSecret,
-                rtmpServerURL,
-                rtmpServerPath,
-                expirationHours,
-                rtmpStreamKey,
-                rtmp,
-            });
-        }
-
-        const stream = new RtmpStreamer(rtmp, rtmpStreamKey, {
-            quality: req.body?.quality,
-            hasAudio: req.body?.hasAudio !== false,
-        });
-        stream.lastActivity = Date.now();
-        stream.ownerRoomId = req.rtmpRoomId || null;
-        streams[rtmpStreamKey] = stream;
-
-        log.info('Active RTMP Streams', { total: getRtmpTotalActiveStreamsCount() });
-
-        const { quality, width, height, fps, videoBitrate, audioBitrate } = stream.settings;
-        return res.json({
-            rtmp,
-            rtmpStreamKey,
-            video: { quality, width, height, fps, videoBitrate, audioBitrate },
-        });
-    });
-
-    app.post('/streamRTMP', checkRTMPApiSecret, (req, res) => {
-        if (!rtmpCfg || !rtmpCfg.enabled) {
-            return res.status(400).send('RTMP server is not enabled');
-        }
-        if (!req.body || req.body.length === 0) {
-            return res.status(400).send('Invalid video data');
-        }
-
-        const rtmpStreamKey = req.query.key;
-        const stream = streams[rtmpStreamKey];
-
-        if (!stream || !stream.isRunning()) {
-            delete streams[rtmpStreamKey];
-            log.debug('Stream not found', { rtmpStreamKey, streams: Object.keys(streams).length });
-            return res.status(404).send('FFmpeg Stream not found');
-        }
-
-        if (!isRtmpStreamOwner(req, stream)) {
-            return res.status(403).send('Forbidden');
-        }
-
-        log.debug('Received video data', {
-            // data: req.body.slice(0, 20).toString('hex'),
-            key: rtmpStreamKey,
-            size: bytesToSize(req.headers['content-length']),
-        });
-
-        stream.lastActivity = Date.now();
-        stream.write(Buffer.from(req.body));
-        res.sendStatus(200);
-    });
-
-    app.post('/stopRTMP', checkRTMPApiSecret, (req, res) => {
-        if (!rtmpCfg || !rtmpCfg.enabled) {
-            return res.status(400).send('RTMP server is not enabled');
-        }
-
-        const rtmpStreamKey = req.query.key;
-        const stream = streams[rtmpStreamKey];
-
-        if (stream) {
-            if (!isRtmpStreamOwner(req, stream)) {
-                return res.status(403).send('Forbidden');
-            }
-            stream.end();
-            delete streams[rtmpStreamKey];
-            log.debug('Active RTMP Streams', { total: getRtmpTotalActiveStreamsCount() });
-        }
-
-        res.sendStatus(200);
-    });
-
-    // Cleanup orphaned RTMP streams that haven't received data
-    setInterval(() => {
-        const now = Date.now();
-        for (const [key, stream] of Object.entries(streams)) {
-            if (!stream.isRunning() || (stream.lastActivity && now - stream.lastActivity > STREAM_TIMEOUT_MS)) {
-                log.debug('Cleaning up orphaned RTMP stream', key);
-                stream.end();
-                delete streams[key];
-                log.debug('Active RTMP Streams', { total: getRtmpTotalActiveStreamsCount() });
-            }
-        }
-    }, STREAM_TIMEOUT_MS);
 
     app.get('/:roomId', (req, res) => sendError(req, res, 404));
 
@@ -2059,12 +1584,11 @@ function startServer() {
     // SERVER CONFIG
     // ####################################################
 
-    function getServerConfig(tunnel = false) {
+    function getServerConfig() {
         const safeConfig = {
             // Network & Connectivity
             network: {
                 server_listen: host,
-                server_tunnel: tunnel,
                 trust_proxy: trustProxy,
                 sfu: {
                     announcedIP: announcedAddress,
@@ -2073,7 +1597,6 @@ function startServer() {
                     rtcMinPort: config.mediasoup?.worker?.rtcMinPort,
                     rtcMaxPort: config.mediasoup?.worker?.rtcMaxPort,
                 },
-                ngrok_enabled: config.ngrok?.enabled ? config.ngrok : false,
             },
 
             // Security & Authentication
@@ -2106,17 +1629,11 @@ function startServer() {
                     listenInfos: config.mediasoup?.webRtcTransport?.listenInfos,
                     worker_bin: mediasoup?.workerBin,
                 },
-                rtmp: rtmpCfg?.enabled ? rtmpCfg : false,
-                videoAI: false,
                 server_recording: config?.media?.recording?.enabled ? config.media.recording : false,
             },
 
             // Communication Integrations
             integrations: {
-                discord: config.integrations?.discord?.enabled ? config.integrations.discord : false,
-                mattermost: config.integrations?.mattermost?.enabled ? config.integrations.mattermost : false,
-                chatGPT: config.integrations?.chatGPT?.enabled ? config.integrations.chatGPT : false,
-                deepSeek: config.integrations?.deepSeek?.enabled ? config.integrations.deepSeek : false,
                 email_alerts: config?.integrations?.email?.alert ? config.integrations.email : false,
             },
 
@@ -2128,8 +1645,6 @@ function startServer() {
 
             // Monitoring & Analytics
             monitoring: {
-                sentry: sentryEnabled ? config.integrations?.sentry : false,
-                stats: config.features?.stats?.enabled ? config.features.stats : false,
                 system_info: config.system?.info,
             },
 
@@ -2162,19 +1677,6 @@ function startServer() {
     // ####################################################
     // NGROK
     // ####################################################
-
-    async function ngrokStart() {
-        try {
-            await ngrok.authtoken(config?.integrations?.ngrok?.authToken);
-            const listener = await ngrok.forward({ addr: config?.server?.listen?.port });
-            const tunnelUrl = listener.url();
-            log.info('Server config', getServerConfig(tunnelUrl));
-        } catch (err) {
-            log.warn('Ngrok Start error', err);
-            await ngrok.kill();
-            process.exit(1);
-        }
-    }
 
     // ####################################################
     // HANDLE SERVER CLIENT ERRORS
@@ -2213,9 +1715,6 @@ function startServer() {
                 'font-family:monospace'
             );
 
-            if (config?.integrations?.ngrok?.enabled && config?.integrations?.ngrok?.authToken !== '') {
-                return ngrokStart();
-            }
             log.info('Server config', getServerConfig());
             require('./StartupSafety').signalReady();
             startupReady = true;
@@ -2223,14 +1722,6 @@ function startServer() {
             // Warn if default secrets are still in use
             if (config.api?.keySecret === 'mirotalksfu_default_secret') {
                 log.warn('WARNING: API_KEY_SECRET is set to the default value. Change it before deploying!');
-            }
-            if (rtmpEnabled) {
-                const rtmpApiSecret = rtmpCfg?.apiSecret || '';
-                if (!rtmpApiSecret || RTMP_LEGACY_DEFAULT_API_SECRETS.includes(rtmpApiSecret)) {
-                    log.warn(
-                        'WARNING: RTMP is enabled but RTMP_API_SECRET is unset or uses a known default. In-room streaming still works (per-session token), but external callers of the RTMP HTTP endpoints will be rejected until a strong secret is set!'
-                    );
-                }
             }
         });
     }
@@ -2619,9 +2110,7 @@ function startServer() {
 
             log.debug('[Join] - current active rooms', activeRooms);
 
-            const activeStreams = getRTMPActiveStreams();
 
-            log.debug('[Join] - current active RTMP streams', activeStreams);
 
             if (!(socket.room_id in presenters)) presenters[socket.room_id] = {};
 
@@ -2684,7 +2173,7 @@ function startServer() {
             const guestJoin = room.getPeersCount() === 2;
 
             // SCENARIO: Notify when the first user join room and is awaiting assistance (global email alert)
-            if (firstJoin && !widget.alert.enabled) {
+            if (firstJoin) {
                 nodemailer.sendEmailAlert('join', emailPayload);
             }
 
@@ -2694,18 +2183,6 @@ function startServer() {
                 log.debug('Room notifications on guest join', { notifications: notifications });
                 if (notifications?.mode?.email && notifications?.events?.join) {
                     nodemailer.sendEmailNotifications('join', emailPayload, notifications);
-                }
-            }
-
-            // SCENARIO: Notify when a user joins the widget room for expert assistance
-            if (firstJoin && widget.enabled && widget.alert && widget.alert.enabled && widget.roomId === room.id) {
-                switch (widget.alert.type) {
-                    case 'email':
-                        nodemailer.sendEmailAlert('widget', emailPayload);
-                        break;
-                    // case discord, webhook, ...
-                    default:
-                        log.warn('Unknown alert type for widget', { type: widget.type });
                 }
             }
 
@@ -2726,11 +2203,6 @@ function startServer() {
             // its own server recording chunks via the /recSync* endpoints.
             if (serverRecordingEnabled && roomJson.recordingAllowed) {
                 // File capabilities are issued when recording starts, never on join.
-            }
-
-            // Same for the /rtmp streamer page (camera/screen -> RTMP).
-            if (rtmpEnabled && rtmpCfg?.fromStream) {
-                roomJson.rtmpStreamToken = createRtmpStreamToken(room.id);
             }
 
             socket.authenticatedMeeting = true;
@@ -3744,8 +3216,6 @@ function startServer() {
                 case 'screen_annotations_cant_draw':
                 case 'chat_cant_privately':
                 case 'chat_cant_publicly':
-                case 'chat_cant_chatgpt':
-                case 'chat_cant_deep_seek':
                 case 'media_cant_sharing':
                 case 'polls_cant_create':
                     room.broadCast(socket.id, 'updateRoomModerator', moderator);
@@ -4550,28 +4020,7 @@ function startServer() {
 
             // Enforce moderator chat restrictions server-side
             const isPublicMessage = data.to_peer_id === 'all';
-            const isChatGPTMessage = data.to_peer_id === 'ChatGPT';
-            const isDeepSeekMessage = data.to_peer_id === 'DeepSeek';
-            if (room._moderator) {
-                if (isChatGPTMessage && room._moderator.chat_cant_chatgpt) {
-                    log.debug('Blocking ChatGPT message: disabled by moderator', { peer_name });
-                    return;
-                }
-                if (isDeepSeekMessage && room._moderator.chat_cant_deep_seek) {
-                    log.debug('Blocking DeepSeek message: disabled by moderator', { peer_name });
-                    return;
-                }
-                if (!isChatGPTMessage && !isDeepSeekMessage) {
-                    if (isPublicMessage && room._moderator.chat_cant_publicly) {
-                        log.debug('Blocking public message: disabled by moderator', { peer_name });
-                        return;
-                    }
-                    if (!isPublicMessage && room._moderator.chat_cant_privately) {
-                        log.debug('Blocking private message: disabled by moderator', { peer_name });
-                        return;
-                    }
-                }
-            }
+            if (room._moderator && (isPublicMessage ? room._moderator.chat_cant_publicly : room._moderator.chat_cant_privately)) return;
 
             if (data.to_peer_id === 'all') room.broadCast(socket.id, 'message', data);
             else if (room.getPeer(data.to_peer_id)) room.sendTo(data.to_peer_id, 'message', data);
@@ -4588,7 +4037,6 @@ function startServer() {
 
             const { to_peer_id, isTyping } = dataObject;
 
-            if (['ChatGPT', 'DeepSeek'].includes(to_peer_id)) return;
 
             // Throttle "typing" signals per socket, "stopped" signals are always relayed
             const now = Date.now();
@@ -4631,379 +4079,10 @@ function startServer() {
             room.broadCast(socket.id, 'chatReaction', data);
         });
 
-        socket.on('getChatGPT', async ({ time, room, name, prompt, context }, cb) => {
-            if (!roomExists(socket)) {
-                return cb({ message: 'Room not found' });
-            }
-
-            const roomObj = getRoom(socket);
-            if (roomObj && roomObj._moderator && roomObj._moderator.chat_cant_chatgpt) {
-                log.debug('Blocking ChatGPT request: disabled by moderator', { name });
-                return cb({ message: 'The moderator does not allow you to chat with ChatGPT' });
-            }
-
-            if (!config?.integrations?.chatGPT?.enabled) {
-                return cb({ message: 'ChatGPT integration is disabled. Please try again later!' });
-            }
-
-            // https://platform.openai.com/docs/api-reference/completions/create
-            try {
-                if (!prompt || !Array.isArray(context)) {
-                    throw new Error('Invalid input: Prompt or context is missing or invalid');
-                }
-                // Add the prompt to the context
-                context.push({ role: 'user', content: prompt });
-
-                // Call OpenAI's API to generate response (with retry on transient 5xx errors)
-                const MAX_RETRIES = 3;
-                let completion;
-                for (let attempt = 1; attempt <= MAX_RETRIES; attempt++) {
-                    try {
-                        completion = await chatGPT.chat.completions.create({
-                            model: config?.integrations?.chatGPT?.model || 'gpt-3.5-turbo',
-                            messages: context,
-                            max_tokens: config?.integrations?.chatGPT?.max_tokens || 1024,
-                            temperature: config?.integrations?.chatGPT?.temperature || 0.7,
-                        });
-                        break; // success
-                    } catch (retryError) {
-                        const isTransient = retryError.status >= 500 && retryError.status < 600;
-                        if (isTransient && attempt < MAX_RETRIES) {
-                            const delay = Math.pow(2, attempt) * 500; // 1s, 2s backoff
-                            log.warn(
-                                `ChatGPT transient error (attempt ${attempt}/${MAX_RETRIES}), retrying in ${delay}ms`,
-                                {
-                                    status: retryError.status,
-                                    message: retryError.message,
-                                }
-                            );
-                            await new Promise((resolve) => setTimeout(resolve, delay));
-                        } else {
-                            throw retryError;
-                        }
-                    }
-                }
-
-                // Extract the assistant's response
-                const message = completion.choices[0].message.content.trim();
-                if (!message) {
-                    throw new Error('ChatGPT returned an empty response.');
-                }
-
-                // Add response to context
-                context.push({ role: 'assistant', content: message });
-
-                // Log the conversation details
-                log.debug('ChatGPT Response', {
-                    time,
-                    room,
-                    name,
-                    prompt,
-                    response: message,
-                    context,
-                });
-
-                // Callback response to client
-                cb({ message, context });
-            } catch (error) {
-                if (error.name === 'APIError') {
-                    log.error('ChatGPT', {
-                        name: error.name,
-                        status: error.status,
-                        message: error.message,
-                        code: error.code,
-                        type: error.type,
-                    });
-                    return cb({ message: `ChatGPT API Error: ${error.message}` });
-                } else {
-                    // Handle general errors
-                    log.error('ChatGPT Error', error);
-                    cb({ message: `Error: ${error.message}` });
-                }
-            }
-        });
-
-        socket.on('getDeepSeek', async ({ time, room, name, prompt, context }, cb) => {
-            if (!roomExists(socket)) {
-                return cb({ message: 'Room not found' });
-            }
-
-            const roomObj = getRoom(socket);
-            if (roomObj && roomObj._moderator && roomObj._moderator.chat_cant_deep_seek) {
-                log.debug('Blocking DeepSeek request: disabled by moderator', { name });
-                return cb({ message: 'The moderator does not allow you to chat with DeepSeek' });
-            }
-
-            if (!config?.integrations?.deepSeek?.enabled) {
-                return cb({ message: 'DeepSeek integration is disabled. Please try again later!' });
-            }
-
-            try {
-                if (!prompt || !Array.isArray(context)) {
-                    throw new Error('Invalid input: Prompt or context is missing or invalid.');
-                }
-
-                // Add the prompt to the context
-                context.push({ role: 'user', content: prompt });
-
-                // Call DeepSeek's API to generate response
-                const response = await axios.post(
-                    `${config?.integrations?.deepSeek?.basePath}chat/completions`,
-                    {
-                        model: config?.integrations?.deepSeek?.model || 'deepseek-v4-flash',
-                        messages: context,
-                        max_tokens: config?.integrations?.deepSeek?.max_tokens || 1024,
-                        temperature: config?.integrations?.deepSeek?.temperature || 0.7,
-                    },
-                    {
-                        headers: {
-                            Authorization: `Bearer ${config?.integrations?.deepSeek?.apiKey}`,
-                            'Content-Type': 'application/json',
-                        },
-                    }
-                );
-
-                // Extract the assistant's response
-                // Reasoning models (e.g. deepseek-reasoner) may return text in `reasoning_content`
-                const choice = response.data?.choices?.[0];
-                const message = (choice?.message?.content || choice?.message?.reasoning_content || '').trim();
-                if (!message) {
-                    log.warn('DeepSeek empty response', {
-                        finishReason: choice?.finish_reason,
-                        data: response.data,
-                    });
-                    throw new Error('DeepSeek returned an empty response.');
-                }
-
-                // Add response to context
-                context.push({ role: 'assistant', content: message });
-
-                // Log the conversation details
-                log.debug('DeepSeek Response', {
-                    time,
-                    room,
-                    name,
-                    prompt,
-                    response: message,
-                    context,
-                });
-
-                // Send the response back to the client
-                cb({ message, context });
-            } catch (error) {
-                // Handle API-specific errors
-                if (error.response) {
-                    log.error('DeepSeek API Error', {
-                        status: error.response.status,
-                        data: error.response.data,
-                    });
-                    return cb({ message: `DeepSeek API Error: ${error.response.data?.message || error.message}` });
-                }
-
-                // Handle general errors
-                log.error('DeepSeek Error', error);
-                cb({ message: `Error: ${error.message}` });
-            }
-        });
-
-        // https://platform.openai.com/docs/api-reference/audio/createTranscription
         // Reject Whisper transcription without contacting a backend.
         socket.on('getWhisperTranscription', (_data, cb) => {
             // HARDENED: reject before decoding audio or contacting a backend.
             if (typeof cb === 'function') cb({ error: 'Transcription is disabled in HARDENED' });
-        });
-
-        socket.on('talkToOpenAI', async ({ text, context }, cb) => {
-            if (!roomExists(socket)) return;
-
-            if (!config?.integrations?.videoAI?.enabled) return cb({ error: 'Video AI seems disabled, try later!' });
-
-            try {
-                const systemLimit = config?.integrations?.videoAI?.systemLimit;
-                const arr = {
-                    messages: [...context, { role: 'system', content: systemLimit }, { role: 'user', content: text }],
-                    model: 'gpt-3.5-turbo',
-                };
-                const MAX_RETRIES = 3;
-                let chatCompletion;
-                for (let attempt = 1; attempt <= MAX_RETRIES; attempt++) {
-                    try {
-                        chatCompletion = await chatGPT.chat.completions.create(arr);
-                        break; // success
-                    } catch (retryError) {
-                        const isTransient = retryError.status >= 500 && retryError.status < 600;
-                        if (isTransient && attempt < MAX_RETRIES) {
-                            const delay = Math.pow(2, attempt) * 500; // 1s, 2s backoff
-                            log.warn(
-                                `talkToOpenAI transient error (attempt ${attempt}/${MAX_RETRIES}), retrying in ${delay}ms`,
-                                {
-                                    status: retryError.status,
-                                    message: retryError.message,
-                                }
-                            );
-                            await new Promise((resolve) => setTimeout(resolve, delay));
-                        } else {
-                            throw retryError;
-                        }
-                    }
-                }
-                const chatText = chatCompletion.choices[0].message.content;
-                context.push({ role: 'system', content: chatText });
-                context.push({ role: 'assistant', content: chatText });
-
-                const data = { response: chatText, context: context };
-
-                log.debug('talkToOpenAI', data);
-
-                cb(data);
-            } catch (error) {
-                log.error('talkToOpenAI', error.response?.data || error.message);
-                cb({
-                    error:
-                        error.response?.data?.message ||
-                        (error.response?.status === 500 ? 'Internal server error' : error.message),
-                });
-            }
-        });
-
-        socket.on('getRTMP', async ({}, cb) => {
-            if (!roomExists(socket)) return;
-
-            const room = getRoom(socket);
-
-            const rtmpFiles = await room.getRTMP(rtmpDir);
-
-            cb(rtmpFiles);
-        });
-
-        socket.on('startRTMP', async (dataObject, cb) => {
-            if (!roomExists(socket)) return;
-
-            const totalActive = getRtmpTotalActiveStreamsCount();
-            if (rtmpCfg && totalActive >= rtmpCfg.maxStreams) {
-                log.warn('RTMP max streams reached', { total: totalActive, maxStreams: rtmpCfg.maxStreams });
-                return cb(false);
-            }
-
-            let data;
-            try {
-                data = checkXSS(dataObject);
-            } catch {
-                securityEvent('socket_event_rejected', socket, 'sanitization_failed');
-                return;
-            }
-
-            if (!Validator.isValidData(data)) return cb(false);
-
-            const { peer_name, peer_uuid, file } = data;
-            const isPresenter = isPeerPresenter(socket.room_id, socket.id, peer_name, peer_uuid);
-            if (!isPresenter) return cb(false);
-
-            const room = getRoom(socket);
-
-            const DEFAULT_HOST = 'localhost';
-            const host = config?.ngrok?.enabled
-                ? DEFAULT_HOST
-                : socket?.handshake?.headers?.host?.split(':')[0] || DEFAULT_HOST;
-
-            const customRtmpUrl = data.customRtmpUrl || null;
-
-            const rtmp = await room.startRTMP(socket.id, room, host, 1935, `${rtmpDir}/${file}`, customRtmpUrl);
-
-            log.debug('startRTMP - rtmpTotalActiveStreamsCount ---->', getRtmpTotalActiveStreamsCount());
-
-            cb(rtmp);
-        });
-
-        socket.on('stopRTMP', async () => {
-            if (!roomExists(socket)) return;
-
-            const room = getRoom(socket);
-
-            const peer = room.getPeer(socket.id);
-            if (!peer) return;
-            const isPresenter = isPeerPresenter(
-                socket.room_id,
-                socket.id,
-                peer.peer_info?.peer_name,
-                peer.peer_info?.peer_uuid
-            );
-            if (!isPresenter) return;
-
-            await room.stopRTMP();
-
-            log.debug('stopRTMP - rtmpTotalActiveStreamsCount ---->', getRtmpTotalActiveStreamsCount());
-        });
-
-        socket.on('endOrErrorRTMP', async () => {
-            if (!roomExists(socket)) return;
-
-            log.debug('endRTMP - rtmpTotalActiveStreamsCount ---->', getRtmpTotalActiveStreamsCount());
-        });
-
-        socket.on('startRTMPfromURL', async (dataObject, cb) => {
-            if (!roomExists(socket)) return;
-
-            const totalActive = getRtmpTotalActiveStreamsCount();
-            if (rtmpCfg && totalActive >= rtmpCfg.maxStreams) {
-                log.warn('RTMP max streams reached', { total: totalActive, maxStreams: rtmpCfg.maxStreams });
-                return cb(false);
-            }
-
-            let data;
-            try {
-                data = checkXSS(dataObject);
-            } catch {
-                securityEvent('socket_event_rejected', socket, 'sanitization_failed');
-                return;
-            }
-
-            if (!Validator.isValidData(data)) return cb(false);
-
-            const { peer_name, peer_uuid, inputVideoURL } = data;
-            const isPresenter = isPeerPresenter(socket.room_id, socket.id, peer_name, peer_uuid);
-            if (!isPresenter) return cb(false);
-
-            const room = getRoom(socket);
-
-            const DEFAULT_HOST = 'localhost';
-            const host = config?.integrations?.ngrok?.enabled
-                ? DEFAULT_HOST
-                : socket?.handshake?.headers?.host?.split(':')[0] || DEFAULT_HOST;
-
-            const customRtmpUrl = data.customRtmpUrl || null;
-
-            const rtmp = await room.startRTMPfromURL(socket.id, room, host, 1935, inputVideoURL, customRtmpUrl);
-
-            log.debug('startRTMPfromURL - rtmpTotalActiveStreamsCount ---->', getRtmpTotalActiveStreamsCount());
-
-            cb(rtmp);
-        });
-
-        socket.on('stopRTMPfromURL', async () => {
-            if (!roomExists(socket)) return;
-
-            const room = getRoom(socket);
-
-            const peer = room.getPeer(socket.id);
-            if (!peer) return;
-            const isPresenter = isPeerPresenter(
-                socket.room_id,
-                socket.id,
-                peer.peer_info?.peer_name,
-                peer.peer_info?.peer_uuid
-            );
-            if (!isPresenter) return;
-
-            await room.stopRTMPfromURL();
-
-            log.debug('stopRTMPfromURL - rtmpTotalActiveStreamsCount ---->', getRtmpTotalActiveStreamsCount());
-        });
-
-        socket.on('endOrErrorRTMPfromURL', async () => {
-            if (!roomExists(socket)) return;
-
-            log.debug('endRTMPfromURL - rtmpTotalActiveStreamsCount ---->', getRtmpTotalActiveStreamsCount());
         });
 
         socket.on('createPoll', (dataObject, callback) => {
@@ -5111,7 +4190,7 @@ function startServer() {
                 };
                 // Trigger a POST request when a user disconnects
                 axios
-                    .post(webhook.url, { event: 'disconnect', data }, { timeout: 5000 })
+                    .post(webhook.url, { event: 'disconnect', data }, { timeout: 5000, maxRedirects: 0 })
                     .then((response) => log.debug('Disconnect event tracked:', response.data))
                     .catch((error) => log.error('Error tracking disconnect event:', error.message));
             }
@@ -5147,7 +4226,6 @@ function startServer() {
 
             if (room.getPeersCount() === 0) {
                 //
-                stopRTMPActiveStreams(isPresenter, room);
 
                 roomList.delete(socket.room_id);
 
@@ -5159,9 +4237,7 @@ function startServer() {
 
                 log.debug('[Disconnect] - Last peer - current active rooms', activeRooms);
 
-                const activeStreams = getRTMPActiveStreams();
 
-                log.debug('[Disconnect] - Last peer - current active RTMP streams', activeStreams);
             }
 
             removeIP(socket);
@@ -5200,7 +4276,7 @@ function startServer() {
                 };
                 // Trigger a POST request when a user exits
                 axios
-                    .post(webhook.url, { event: 'exit', data }, { timeout: 5000 })
+                    .post(webhook.url, { event: 'exit', data }, { timeout: 5000, maxRedirects: 0 })
                     .then((response) => log.debug('ExitRoom event tracked:', response.data))
                     .catch((error) => log.error('Error tracking exitRoom event:', error.message));
             }
@@ -5232,7 +4308,6 @@ function startServer() {
 
             if (room.getPeersCount() === 0) {
                 //
-                stopRTMPActiveStreams(isPresenter, room);
 
                 roomList.delete(socket.room_id);
 
@@ -5244,9 +4319,7 @@ function startServer() {
 
                 log.debug('[REMOVE ME] - Last peer - current active rooms', activeRooms);
 
-                const activeStreams = getRTMPActiveStreams();
 
-                log.debug('[REMOVE ME] - Last peer - current active RTMP streams', activeStreams);
             }
 
             removeIP(socket);
@@ -5270,7 +4343,7 @@ function startServer() {
                 };
 
                 axios
-                    .post(webhook.url, { event: 'join', data }, { timeout: 5000 })
+                    .post(webhook.url, { event: 'join', data }, { timeout: 5000, maxRedirects: 0 })
                     .then((response) => log.debug('Join event tracked:', response.data))
                     .catch((error) => log.error('Error tracking join event:', error.message));
             }
@@ -5371,50 +4444,6 @@ function startServer() {
         }
     });
 
-    function generateRTMPUrl(baseURL, streamPath, secretKey, expirationHours = 4) {
-        const currentTime = Math.floor(Date.now() / 1000);
-        const expirationTime = currentTime + expirationHours * 3600;
-        const hashValue = nodeCrypto.createHash('md5').update(`${streamPath}-${expirationTime}-${secretKey}`).digest('hex');
-        const rtmpUrl = `${baseURL}${streamPath}?sign=${expirationTime}-${hashValue}`;
-
-        log.debug('generateRTMPUrl', {
-            currentTime,
-            expirationTime,
-            hashValue,
-            rtmpUrl,
-        });
-
-        return rtmpUrl;
-    }
-
-    function getRTMPActiveStreams() {
-        return {
-            rtmpTotalActiveStreamsCount: getRtmpTotalActiveStreamsCount(),
-        };
-    }
-
-    function stopRTMPActiveStreams(isPresenter, room) {
-        // When the room is closing (last peer), clean up regardless of presenter status
-        const forceCleanup = room.getPeersCount() === 0;
-
-        if (isPresenter || forceCleanup) {
-            if (room.isRtmpFileStreamerActive()) {
-                room.stopRTMP();
-                log.debug(
-                    'stopRTMPActiveStreams - file stream stopped, rtmpTotalActiveStreamsCount',
-                    getRtmpTotalActiveStreamsCount()
-                );
-            }
-            if (room.isRtmpUrlStreamerActive()) {
-                room.stopRTMPfromURL();
-                log.debug(
-                    'stopRTMPActiveStreams - URL stream stopped, rtmpTotalActiveStreamsCount',
-                    getRtmpTotalActiveStreamsCount()
-                );
-            }
-        }
-    }
-
     function bytesToSize(bytes) {
         const sizes = ['Bytes', 'KB', 'MB', 'GB', 'TB'];
         if (bytes == 0) return '0 Byte';
@@ -5453,10 +4482,7 @@ function startServer() {
             const localMaxAge = authSessionCfg.maxAgeMs;
             return { ...identity, source: 'ldap', maxAgeMs: localMaxAge > 0 ? Math.min(localMaxAge, ldapBackend.maxAgeMs) : ldapBackend.maxAgeMs };
         }
-        if (!(await isAuthPeer(username, password))) return null;
-        const rooms = await getUserAllowedRooms(username, password);
-        if (!Array.isArray(rooms) || !rooms.every((room) => typeof room === 'string')) return null;
-        return { username, displayName: username, source: 'http', rooms };
+        return null;
     }
 
     function authenticatedSession(token) {
@@ -5472,51 +4498,20 @@ function startServer() {
     }
 
     async function localSessionMeetings(session) {
-        if (session.source === 'http') return session.rooms;
+        if (!['local', 'ldap'].includes(session.source)) return [];
         const user = session.source === 'local' ? hostCfg.users.find(user => user.username === session.username) : null;
         if (session.source === 'local' && !user) return [];
         return user ? (user.allowed_rooms || ['*']) : session.rooms;
     }
 
     async function localSessionAllowsRoom(session, roomId) {
-        if (session.source === 'http') return isRoomAllowedForUser('[session]', session.username, roomId);
+        if (!['local', 'ldap'].includes(session.source)) return false;
         const user = session.source === 'local' ? hostCfg.users.find((user) => user.username === session.username) : null;
+        if (session.source === 'local' && !user) return false;
         const rooms = user ? (user.allowed_rooms || ['*']) : session.rooms;
         const allowed = Array.isArray(rooms) && ((session.source === 'local' && rooms.includes('*')) || rooms.includes(roomId));
         if (session.source === 'ldap') log[allowed ? 'info' : 'warn']('LDAP meeting access decision', { loginName: session.username, ip: session.ip, meeting: roomId, allowed, meetings: rooms });
         return allowed;
-    }
-
-    async function isAuthPeer(username, password) {
-        if (!Validator.isValidPassword(password)) {
-            return false;
-        }
-
-        if (hostCfg.users_from_db && hostCfg.users_api_endpoint) {
-            try {
-                // Using either email or username, as the username can also be an email here.
-                const response = await axios.post(
-                    hostCfg.users_api_endpoint,
-                    {
-                        email: username,
-                        username: username,
-                        password: password,
-                        api_secret_key: hostCfg.users_api_secret_key,
-                    },
-                    {
-                        timeout: 5000, // Timeout set to 5 seconds (5000 milliseconds)
-                    }
-                );
-                return response.data && response.data.message === true;
-            } catch (error) {
-                log.error('AXIOS isAuthPeer error', error.message);
-                return false;
-            }
-        } else {
-            return (
-                hostCfg.users && hostCfg.users.some((user) => user.username === username && user.password === password)
-            );
-        }
     }
 
     function getActiveRooms() {
@@ -5532,194 +4527,6 @@ function startServer() {
             };
         });
         return roomPeersArray;
-    }
-
-    function isAllowedRoomAccess(logMessage, req, hostCfg, roomList, roomId) {
-        const OIDCUserAuthenticated = OIDC.enabled && req.oidc.isAuthenticated();
-        const hostUserAuthenticated = hostCfg.protected && hostCfg.authenticated;
-        const roomExist = roomList.has(roomId);
-        const roomCount = roomList.size;
-        const OIDCAllowRoomCreationForAuthUsers = OIDC.allow_rooms_creation_for_auth_users;
-
-        const allowRoomAccess =
-            (!hostCfg.protected && !OIDC.enabled) || // Default open access
-            (OIDCUserAuthenticated && roomExist) || // OIDC auth & room exists
-            (hostUserAuthenticated && roomExist) || // Host login auth & room exists
-            ((OIDCUserAuthenticated || hostUserAuthenticated) && roomCount === 0) || // First room creation
-            (OIDCUserAuthenticated && OIDCAllowRoomCreationForAuthUsers) || // Allow room creation if authenticated via OIDC
-            roomExist; // Fallback: allow anyone if room exists
-
-        log.debug(logMessage, {
-            OIDCUserAuthenticated,
-            hostUserAuthenticated,
-            roomExist,
-            roomCount,
-            extraInfo: {
-                roomId,
-                OIDCUserEnabled: OIDC.enabled,
-                hostProtected: hostCfg.protected,
-                hostAuthenticated: hostCfg.authenticated,
-                OIDCAllowRoomCreationForAuthUsers,
-            },
-            allowRoomAccess,
-        });
-
-        return allowRoomAccess;
-    }
-
-    // With OIDC enabled, the `name` query param is self-asserted and must never grant room access
-    function isDirectJoinAllowed(allowRoomAccess, roomAllowedForUser) {
-        return allowRoomAccess || (!OIDC.enabled && roomAllowedForUser);
-    }
-
-    async function roomExistsForUser(room) {
-        if (hostCfg.protected || hostCfg.user_auth) {
-            // Check if passed room exists
-            if (hostCfg.users_from_db && hostCfg.api_room_exists) {
-                try {
-                    const response = await axios.post(
-                        hostCfg.api_room_exists,
-                        {
-                            room: room,
-                            api_secret_key: hostCfg.users_api_secret_key,
-                        },
-                        {
-                            timeout: 5000, // Timeout set to 5 seconds (5000 milliseconds)
-                        }
-                    );
-                    log.debug('AXIOS roomExistsForUser', { room: room, exists: true });
-                    return response.data && response.data.message === true;
-                } catch (error) {
-                    log.error('AXIOS roomExistsForUser error', error.message);
-                    return false;
-                }
-            }
-        }
-    }
-
-    async function getUserAllowedRooms(username, password) {
-        // Gel user allowed rooms from db...
-        if (hostCfg.protected && hostCfg.users_from_db && hostCfg.users_api_rooms_allowed) {
-            try {
-                // Using either email or username, as the username can also be an email here.
-                const response = await axios.post(
-                    hostCfg.users_api_rooms_allowed,
-                    {
-                        email: username,
-                        username: username,
-                        password: password,
-                        api_secret_key: hostCfg.users_api_secret_key,
-                    },
-                    {
-                        timeout: 5000, // Timeout set to 5 seconds (5000 milliseconds)
-                    }
-                );
-                const allowedRooms = response.data ? response.data.message : {};
-                log.debug('AXIOS getUserAllowedRooms', allowedRooms);
-                return allowedRooms;
-            } catch (error) {
-                log.error('AXIOS getUserAllowedRooms error', error.message);
-                return {};
-            }
-        }
-
-        // Get allowed rooms for user from config.js file
-        if (hostCfg.protected && !hostCfg.users_from_db) {
-            const isOIDCEnabled = config?.security?.oidc?.enabled;
-
-            const user = hostCfg.users.find((user) => user.displayname === username || user.username === username);
-
-            if (!isOIDCEnabled && !user) {
-                log.debug('getUserAllowedRooms - user not found', username);
-                return false;
-            }
-            log.debug('CONFIG getUserAllowedRooms', user.allowed_rooms);
-            return user.allowed_rooms;
-        }
-
-        log.debug('getUserAllowedRooms *');
-        return ['*'];
-    }
-
-    async function isRoomAllowedForUser(message, username, room) {
-        if (!username || !room) {
-            log.debug('isRoomAllowedForUser - missing username or room', { username, room });
-            return false;
-        }
-
-        const logData = { message, username, room };
-        log.debug('isRoomAllowedForUser ------>', logData);
-
-        try {
-            const isOIDCEnabled = config?.security?.oidc?.enabled;
-
-            if (hostCfg.protected || hostCfg.user_auth) {
-                // Check API first if configured
-                if (hostCfg.users_from_db && hostCfg.users_api_room_allowed) {
-                    try {
-                        const response = await axios.post(
-                            hostCfg.users_api_room_allowed,
-                            {
-                                email: username,
-                                username: username,
-                                room: room,
-                                api_secret_key: hostCfg.users_api_secret_key,
-                            },
-                            {
-                                timeout: hostCfg.users_api_timeout || 5000,
-                            }
-                        );
-
-                        if (response.data && (response.data === true || response.data.message === true)) {
-                            log.debug('AXIOS isRoomAllowedForUser - allowed access', { room, username });
-                            return true;
-                        }
-                        log.debug('AXIOS isRoomAllowedForUser - denied access', { room, username });
-                        return false;
-                    } catch (error) {
-                        log.error('AXIOS isRoomAllowedForUser - check failed', error.message);
-                        // Fail closed (deny access) if API check fails
-                        return false;
-                    }
-                }
-
-                // Check presenter list
-                if (hostCfg?.presenters?.list?.includes(username)) {
-                    log.debug('isRoomAllowedForUser - User in presenters list', { username });
-                    return true;
-                }
-
-                // Find user in configuration
-                const user = hostCfg.users?.find((u) => u.displayname === username || u.username === username);
-
-                // For OIDC, we might want additional checks even when enabled
-                if (isOIDCEnabled) {
-                    log.debug('isRoomAllowedForUser - OIDC enabled, allowing access', { username });
-                    return true;
-                }
-
-                if (!user) {
-                    log.debug('isRoomAllowedForUser - User not found in configuration', { username });
-                    return false;
-                }
-
-                // Check allowed rooms
-                const isAllowed =
-                    !user.allowed_rooms || user.allowed_rooms.includes('*') || user.allowed_rooms.includes(room);
-
-                log.debug(
-                    isAllowed ? 'isRoomAllowedForUser - Room allowed' : 'isRoomAllowedForUser - Room not allowed',
-                    { room, username }
-                );
-                return isAllowed;
-            }
-
-            log.debug('isRoomAllowedForUser - No protection enabled, allowing access', { room, username });
-            return true;
-        } catch (error) {
-            log.error('isRoomAllowedForUser - Unexpected error', error);
-            return false; // Fail closed
-        }
     }
 
     function getIP(req) { return peerAddress(req); }
@@ -5890,14 +4697,6 @@ async function gracefulShutdown(signal) {
         log.debug(`Closing ${roomList.size} active rooms...`);
         for (const [roomId, room] of roomList.entries()) {
             try {
-                // Stop any active RTMP streams
-                if (room.isRtmpFileStreamerActive()) {
-                    await room.stopRTMP();
-                }
-                if (room.isRtmpUrlStreamerActive()) {
-                    await room.stopRTMPfromURL();
-                }
-
                 // Remove all peers from the room
                 const peers = room.getPeers();
                 for (const [peerId] of peers) {
@@ -5907,19 +4706,6 @@ async function gracefulShutdown(signal) {
                 roomList.delete(roomId);
             } catch (err) {
                 log.error(`Error closing room ${roomId}:`, err.message);
-            }
-        }
-
-        // 3. Close all RTMP streams
-        log.debug(`Closing ${Object.keys(streams).length} RTMP streams...`);
-        for (const [key, stream] of Object.entries(streams)) {
-            try {
-                if (stream && typeof stream.end === 'function') {
-                    stream.end();
-                }
-                delete streams[key];
-            } catch (err) {
-                log.error(`Error closing RTMP stream ${key}:`, err.message);
             }
         }
 
@@ -5940,12 +4726,6 @@ async function gracefulShutdown(signal) {
         // 7. Cleanup HTML injector
         log.debug('Cleaning up HTML injector...');
         htmlInjector.cleanup();
-
-        // 8. Close ngrok if active
-        if (config?.integrations?.ngrok?.enabled) {
-            log.debug('Closing ngrok tunnel...');
-            await ngrok.kill();
-        }
 
         log.info('Graceful shutdown completed successfully');
         process.exit(0);

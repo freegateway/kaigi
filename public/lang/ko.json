@@ -486,6 +486,7 @@
         "Play shared media": "Play shared media"
     },
     "labels": {
+        "Local read-aloud unavailable": "Local read-aloud unavailable",
         "Auto-open chat": "채팅 자동 열기",
         "Read aloud": "소리 내어 읽기",
         "(You)": "(나)",

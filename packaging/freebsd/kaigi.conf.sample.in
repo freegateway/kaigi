@@ -26,7 +26,7 @@
 #   before daemon(8) switches to the service user. Keep it root-owned and private.
 #   The daemon rejects missing secrets, secrets shorter than 32 characters,
 #   and the published default. An existing secret is not rotated.
-#   Separate authentication, recording-upload and RTMP keys are derived from it.
+#   Separate authentication and recording-upload keys are derived from it.
 #   Changing the secret invalidates outstanding signed tokens after restart.
 # - With LDAP enabled, ldap/ldap.conf names LDAP_BIND_PASSWORD_FILE. That is
 #   a separate administrator-managed search-account password file, read directly
@@ -143,7 +143,6 @@ MEDIA_MAX_PORT=40100
 # root-only users file.
 HOST_PROTECTED=true
 HOST_USER_AUTH=true
-HOST_USERS_FROM_DB=false
 
 # Local authenticated-session lifetime.  AUTH_IDLE_TIMEOUT is refreshed by
 # meaningful browser activity.  While connected to an active meeting, Kaigi

@@ -173,7 +173,7 @@ function diagnose(error, stage, resource) {
         'Invalid service identity': 'account_identity', 'Service identity must be unprivileged': 'account_identity',
         'Privilege drop failed': 'privilege', 'Cannot validate service account': 'privilege',
         'HOST_USERS passwords must contain between 1 and 36 characters': 'users_password',
-        'LDAP requires HOST_PROTECTED=true, HOST_USER_AUTH=true, HOST_USERS_FROM_DB=false and OIDC disabled': 'ldap_auth',
+        'LDAP requires HOST_PROTECTED=true, HOST_USER_AUTH=true and OIDC disabled': 'ldap_auth',
         'LDAP_ENABLED=true requires LDAP support': 'ldap_support', 'LDAP_ENABLED belongs only in kaigi.conf': 'ldap_setting',
         'Invalid listener': 'listener', 'Invalid readiness receipt': 'receipt', 'Not ready': 'not_ready',
         'Readiness deadline expired': 'ready_timeout', 'Unsafe launch metadata': 'metadata',

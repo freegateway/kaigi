@@ -268,43 +268,6 @@ describe('toast hover timers with native translation', () => {
         assert.equal(shown.length, 3);
     });
 
-    it('shows immediate Whisper mode feedback only for successful mode changes', () => {
-        const window = dom.window;
-        window.rc = client;
-        window.transcription = {
-            transcriptionRunning: false,
-            whisper: { toggleMode: (enabled) => enabled },
-            updateSelectorsVisibility() {},
-        };
-        const checkbox = window.document.createElement('input');
-        checkbox.type = 'checkbox';
-        window.document.body.appendChild(checkbox);
-        window.transcriptWhisperMode = checkbox;
-        const source = readScript('Room.js');
-        const start = source.indexOf('    transcriptWhisperMode.onchange =');
-        const end = source.indexOf('    // whiteboard options', start);
-        assert.ok(start >= 0 && end > start);
-        window.eval(source.slice(start, end));
-        for (const enabled of [true, false]) {
-            checkbox.checked = enabled;
-            checkbox.dispatchEvent(new window.Event('change'));
-            assert.equal(options.title, `Whisper mode ${enabled ? 'ON' : 'OFF'}`);
-            assert.equal(options.icon, enabled ? 'success' : 'info');
-            assert.equal(options.timer, 1800);
-            assert.equal(options.timerProgressBar, false);
-        }
-        window.transcription.transcriptionRunning = true;
-        window.transcription.whisper.toggleMode = () => false;
-        checkbox.checked = true;
-        checkbox.dispatchEvent(new window.Event('change'));
-        assert.equal(shown.length, 2, 'blocked changes must not show success feedback');
-        assert.equal(checkbox.checked, false);
-        window.transcription.transcriptionRunning = false;
-        checkbox.checked = true;
-        checkbox.dispatchEvent(new window.Event('change'));
-        assert.equal(shown.length, 2, 'unavailable Whisper must not show success feedback');
-    });
-
     it('shows immediate whiteboard participant-name feedback only for the presenter', () => {
         const window = dom.window;
         const actions = [];

@@ -53,7 +53,6 @@ let BUTTONS = {
         joinLockButton: true, // presenter
         sendEmailInvitation: true, // presenter
         micOptionsButton: true,
-        tabRTMPStreamingBtn: true, // presenter
         tabNotificationsBtn: true, // presenter
         tabNetworkBtn: true,
         tabModerator: true, // presenter
@@ -120,8 +119,6 @@ let BUTTONS = {
         chatEmojiButton: true,
         chatMarkdownButton: true,
         chatSpeechStartButton: true,
-        chatGPT: true,
-        deepSeek: true,
         chatTyping: false,
         reactions: true,
     },
@@ -173,7 +170,6 @@ function handleRules(isPresenter, roomSetup = true) {
         BUTTONS.settings.lobbyButton = false;
         BUTTONS.settings.joinLockButton = false;
         BUTTONS.settings.sendEmailInvitation = false;
-        BUTTONS.settings.tabRTMPStreamingBtn = false;
         BUTTONS.settings.tabModerator = false;
         BUTTONS.settings.tabNotificationsBtn = false;
         BUTTONS.videoOff.muteAudioButton = false;
@@ -197,14 +193,6 @@ function handleRules(isPresenter, roomSetup = true) {
     }
     // main. settings...
     BUTTONS.main.shareButton ? show(shareButton) : hide(shareButton);
-    if (BUTTONS.settings.tabRTMPStreamingBtn) {
-        show(tabRTMPStreamingBtn);
-        show(startRtmpButton);
-        show(startRtmpURLButton);
-        show(streamerRtmpButton);
-    } else {
-        hide(tabRTMPStreamingBtn);
-    }
     BUTTONS.settings.lockRoomButton ? show(lockRoomButton) : hide(lockRoomButton);
     BUTTONS.settings.unlockRoomButton ? show(unlockRoomButton) : hide(unlockRoomButton);
     BUTTONS.settings.broadcastingButton ? show(broadcastingButton) : hide(broadcastingButton);
@@ -248,8 +236,6 @@ function loadModeratorData() {
     switchEveryoneCantDrawScreenAnnotations.checked = localStorageSettings.moderator_screen_annotations_cant_draw;
     switchEveryoneCantChatPrivately.checked = localStorageSettings.moderator_chat_cant_privately;
     switchEveryoneCantChatPublicly.checked = localStorageSettings.moderator_chat_cant_publicly;
-    switchEveryoneCantChatChatGPT.checked = localStorageSettings.moderator_chat_cant_chatgpt;
-    switchEveryoneCantChatDeepSeek.checked = localStorageSettings.moderator_chat_cant_deep_seek;
     switchEveryoneCantMediaSharing.checked = localStorageSettings.moderator_media_cant_sharing;
     switchEveryoneCantPolls.checked = localStorageSettings.moderator_polls_cant_create;
     switchDisconnectAllOnLeave.checked = localStorageSettings.moderator_disconnect_all_on_leave;
@@ -273,8 +259,6 @@ function loadModeratorDataFromRoom() {
     switchEveryoneCantDrawScreenAnnotations.checked = !!moderator.screen_annotations_cant_draw;
     switchEveryoneCantChatPrivately.checked = !!moderator.chat_cant_privately;
     switchEveryoneCantChatPublicly.checked = !!moderator.chat_cant_publicly;
-    switchEveryoneCantChatChatGPT.checked = !!moderator.chat_cant_chatgpt;
-    switchEveryoneCantChatDeepSeek.checked = !!moderator.chat_cant_deep_seek;
     switchEveryoneCantMediaSharing.checked = !!moderator.media_cant_sharing;
     switchEveryoneCantPolls.checked = !!moderator.polls_cant_create;
 }
@@ -294,8 +278,6 @@ function updateModeratorSwitchUI(type, status) {
         screen_annotations_cant_draw: switchEveryoneCantDrawScreenAnnotations,
         chat_cant_privately: switchEveryoneCantChatPrivately,
         chat_cant_publicly: switchEveryoneCantChatPublicly,
-        chat_cant_chatgpt: switchEveryoneCantChatChatGPT,
-        chat_cant_deep_seek: switchEveryoneCantChatDeepSeek,
         media_cant_sharing: switchEveryoneCantMediaSharing,
         polls_cant_create: switchEveryoneCantPolls,
     };
@@ -315,8 +297,6 @@ function getModeratorData() {
         screen_annotations_cant_draw: switchEveryoneCantDrawScreenAnnotations.checked,
         chat_cant_privately: switchEveryoneCantChatPrivately.checked,
         chat_cant_publicly: switchEveryoneCantChatPublicly.checked,
-        chat_cant_chatgpt: switchEveryoneCantChatChatGPT.checked,
-        chat_cant_deep_seek: switchEveryoneCantChatDeepSeek.checked,
         media_cant_sharing: switchEveryoneCantMediaSharing.checked,
         polls_cant_create: switchEveryoneCantPolls.checked,
     };
@@ -344,7 +324,6 @@ function handleRulesBroadcasting() {
     BUTTONS.settings.unlockRoomButton = false;
     BUTTONS.settings.lobbyButton = false;
     BUTTONS.settings.joinLockButton = false;
-    BUTTONS.settings.tabRTMPStreamingBtn = false;
     BUTTONS.settings.tabNotificationsBtn = false;
     BUTTONS.videoOff.muteAudioButton = false;
     BUTTONS.videoOff.banButton = false;
@@ -382,7 +361,6 @@ function handleRulesBroadcasting() {
     elemDisplay('joinLockButton', false);
     elemDisplay('joinUnlockButton', false);
     elemDisplay('settingsButton', false);
-    elemDisplay('tabRTMPStreamingBtn', false);
     elemDisplay('tabNotificationsBtn', false);
 
     elemDisplay('startVideoDeviceDropdown', false);

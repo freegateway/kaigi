@@ -6,6 +6,21 @@ administrator's control. This guide describes current Kaigi behavior and
 administrator responsibilities. Historical source inputs and reconciliation
 decisions are recorded separately in `docs/BASELINE.md` and `docs/UPSTREAM.md`.
 
+## Architectural policy: Digital Sovereignty
+
+The FreeGateway Digital Sovereignty policy is a permanent Kaigi architectural requirement:
+
+1. Kaigi must remain fully operational on self-hosted infrastructure, without mandatory external services.
+2. Do not implement or retain proprietary service integrations, including disabled optional integrations. Any third-party service integration must be open-source and support self-hosting.
+3. No automatic transmission of meeting information, participant data, credentials, recordings or chat messages to external services.
+4. Remove unused implementation, routes, configuration, dependencies and UI instead of maintaining disabled code. Preserve required attribution and licences.
+5. Assess every upstream change against both this policy and the HARDENING security policy.
+6. Verify outbound network activity during deployment testing, including browser/OS-mediated services.
+
+Open protocols such as LDAP, SMTP, STUN/TURN and OIDC are not themselves proprietary services. Administrators must select explicitly approved, self-hosted open-source endpoints; the application cannot determine a remote installation's ownership, software licence or hosting arrangement from its URL. User-initiated external links and required legal attribution are distinct from service integrations.
+
+Browser read-aloud submits text only to a voice explicitly reporting localService === true; when voices are unavailable or only remote voices exist, read-aloud fails closed without muting the microphone or sending text to speech synthesis. Local microphone protection remains in force during actual speech. The legacy HTTP-based user/meeting authorization API is removed; local and LDAP accounts remain supported.
+
 ## Network and privacy behavior
 
 ### Public user help
@@ -62,7 +77,7 @@ contact their destinations only when opened by the user.
   external sites, including upstream attribution links, remain links and may
   contact those sites when opened.
 - Cloud-dependent features, including S3 upload, hosted AI services, external
-  IP geolocation, Sentry, Discord, Mattermost, and ngrok, are disabled in
+  IP geolocation, Sentry, Discord, Mattermost, and ngrok, are excluded from
   Kaigi. The associated unused Node packages are removed from its curated
   dependency set where possible. This is not a claim that every remaining
   dependency has been independently audited.
@@ -231,7 +246,7 @@ missing settings and invalid values cause startup failure. The sample contains
 placeholders for directory-specific settings; no current FreeGateway DNs,
 object classes, attribute names or group layout are assumed.
 
-LDAP requires HOST_PROTECTED=true, HOST_USER_AUTH=true, HOST_USERS_FROM_DB=false
+LDAP requires HOST_PROTECTED=true, HOST_USER_AUTH=true
 and OIDC disabled. The existing HTTP and OIDC integrations remain available
 when LDAP is disabled. Empty local users files produce no example accounts.
 
@@ -345,8 +360,7 @@ ldap-starttls and ldap-plain; plaintext remains loopback-only.
 
 The deployed source version is fixed by the FreeBSD port's application pin.
 Kaigi excludes SIP controls, browser client and initialization, and excludes
-Anam's browser SDK, provider and server handlers. The new shared VideoAI provider
-modules are not installed; the existing disabled external VideoAI policy remains.
+Anam's browser SDK, provider and server handlers. Hosted VideoAI and other proprietary service implementations are removed.
 Native translation is mandatory: no Google translation selector or browser mode
 override is included. The local WebRTC network monitor is retained and does not
 send its measurements to an external analytics service.

@@ -11,7 +11,7 @@ describe('local read-aloud microphone privacy', () => {
     beforeEach(() => {
         clock = sinon.useFakeTimers();
         utterances = [];
-        synthesis = { speaking: true, pending: false, speak: s => utterances.push(s), cancel() { this.speaking = false; this.pending = false; } };
+        synthesis = { getVoices: () => [{localService: true, lang: 'en-CA', default: true}], speaking: true, pending: false, speak: s => utterances.push(s), cancel() { this.speaking = false; this.pending = false; } };
         context = vm.createContext({ window: { speechSynthesis: synthesis }, SpeechSynthesisUtterance: class { constructor(text) { this.text = text; } },
             setInterval, clearInterval, console: { log() {}, warn() {}, error() {} },
             BUTTONS: { main: { startAudioButton: true }, settings: { customNoiseSuppression: false } },
@@ -28,6 +28,20 @@ describe('local read-aloud microphone privacy', () => {
     });
     afterEach(() => { client.disposeSpeech(); clock.restore(); });
 
+    it('never submits text or mutes the microphone when only remote or unknown voices are available', () => {
+        synthesis.getVoices = () => [{localService: false, lang: 'en-CA', default: true}, {lang: 'en-CA'}];
+        client.speechText('private');
+        assert.equal(utterances.length, 0);
+        assert.equal(producer.track.enabled, true);
+        synthesis.getVoices = () => [];
+        client.speechText('private');
+        assert.equal(utterances.length, 0);
+        const local = {localService: true, lang: 'ja-JP'};
+        synthesis.getVoices = () => [{localService: false, lang: 'en-CA', default: true}, local];
+        client.speechText('private');
+        assert.equal(utterances[0].voice, local);
+        assert.equal(utterances[0].lang, 'ja-JP');
+    });
     it('silences queued private messages until the last end/error and never changes peer mute state', () => {
         client.speechMessage(false, 'Alice', 'private');
         client.speechText('second');
