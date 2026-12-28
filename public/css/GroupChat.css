@@ -580,7 +580,7 @@
     padding: 20px;
     flex: 1 1 auto;
     height: auto;
-    min-height: calc(var(--msger-height) - 240px) !important;
+    min-height: 0;
     max-height: none;
     /* border-bottom: var(--border); */
     overflow-y: auto;
@@ -755,6 +755,8 @@
 /* Textarea */
 .chat-input-textarea {
     flex: 1;
+    min-width: 0;
+    box-sizing: border-box;
     border: none !important;
     outline: none !important;
     background: transparent !important;
@@ -763,11 +765,11 @@
     line-height: 1.5;
     padding: 8px 4px;
     resize: none;
-    max-height: 120px;
-    min-height: 24px;
+    max-height: min(120px, 25dvh);
+    min-height: 37px;
+    overflow-y: auto;
     font-family: system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Noto Sans', 'Noto Sans CJK JP', sans-serif;
     box-shadow: none !important;
-    transition: height 0.2s ease;
 }
 
 .chat-input-textarea::placeholder {
@@ -949,6 +951,17 @@
     box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--chat-accent) 40%, transparent);
 }
 
+/* One accessible inline action at a time, with a stable width. */
+.chat-input-action {
+    flex: 0 0 34px;
+    align-self: flex-start;
+    margin: 2px 0 0 4px;
+}
+.chat-input-textarea:placeholder-shown ~ #chatCleanTextButton,
+.chat-input-textarea:not(:placeholder-shown) ~ #chatPasteButton {
+    display: none;
+}
+
 .chat-clear-text-btn:hover {
     background: rgba(239, 68, 68, 0.16);
     color: #fca5a5;
@@ -974,7 +987,9 @@
     z-index: 0;
     position: absolute;
     left: 5px;
-    bottom: 132px;
+    bottom: calc(var(--chat-composer-height, 132px) + 4px);
+    max-height: calc(100% - var(--chat-composer-height, 132px) - 80px);
+    overflow-y: auto;
     background: var(--body-bg);
     border: var(--border);
     border-radius: 10px;
